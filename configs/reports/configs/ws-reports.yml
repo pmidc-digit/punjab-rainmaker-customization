@@ -2140,26 +2140,24 @@ ReportDefinitions:
     total: true   
   query: |
     -- Use CTE to force query plan, compute & use CTE later
-    select  a.*, b.*,c.*, d.*,e.*,f.*,g.*,h.*,i.*, j.*,k.*,l.*,m.*,
-    n.*,o.*,p.*,q.*,r.*,s.* from (select count (*) as totalwaterconnections from eg_ws_connection where tenantid=$tenantid)a,
-    (select count (*) as totalsewerageconnections from eg_sw_connection where tenantid=$tenantid)b,
-    (SELECT SUM(cnt) AS bothconnection FROM ( SELECT COUNT(*) AS cnt FROM eg_ws_connection where tenantid=$tenantid UNION ALL SELECT COUNT(*) AS cnt FROM eg_sw_connection where tenantid=$tenantid) AS Both_Connection)c,
-    (select count(*) as totalwateractive from eg_ws_connection where status='Active' and tenantid=$tenantid)d,
-    (select count(*) as totalsewerageactive from eg_sw_connection where status='Active' and tenantid=$tenantid)e,
-    (SELECT SUM(cnt) AS bothactiveconnection FROM (SELECT COUNT(*) AS cnt FROM eg_ws_connection where tenantid=$tenantid  and status='Active' UNION ALL SELECT COUNT(*) AS cnt FROM eg_sw_connection where tenantid=$tenantid  and status='Active') AS "Both ACTIVE Connection")f,
-    (select count(*) as totalactiveresidentialinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where status='ACTIVE' and usagecategory in ('RESIDENTIAL')) and status='Active' and tenantid=$tenantid)g,
-    (select count(*) as totalactiveresidentialinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where status='ACTIVE' and usagecategory in ('RESIDENTIAL')) and status='Active' and tenantid=$tenantid)h,
-    (select count(*) as totalactivenonresidentialinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where status='ACTIVE' and usagecategory in ('NONRESIDENTIAL.COMMERCIAL','NONRESIDENTIAL')) and status='Active' and tenantid=$tenantid)i,
-    (select count(*) as totalactivenonresidentialinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where status='ACTIVE' and usagecategory in ('NONRESIDENTIAL.COMMERCIAL','NONRESIDENTIAL')) and status='Active' and tenantid=$tenantid)j,
-    (select count(*) as totalmeteredconnections from eg_ws_connection where tenantid=$tenantid  and additionaldetails->>'meterId' is not null)k,
-    (select count(*) as totalexemptedinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 0 and 125 and status='ACTIVE' and usagecategory='RESIDENTIAL')and status='Active' and tenantid=$tenantid)l,
-    (select count(*) as totalexemptedinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  0 and 125 and status='ACTIVE' and usagecategory='RESIDENTIAL')and status='Active' and tenantid=$tenantid)m,
-    (select count(*) as betweenfivemarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 0 and 125 and status='ACTIVE')and status='Active' and tenantid=$tenantid)n,
-    (select count(*) as betweenfivemarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  0 and 125 and status='ACTIVE')and status='Active' and tenantid=$tenantid)o,
-    (select count(*) as betweensixmarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 126 and 250 and status='ACTIVE')and status='Active' and tenantid=$tenantid)p,
-    (select count(*) as betweensixandtenmarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  126 and 250 and status='ACTIVE')and status='Active' and tenantid=$tenantid)q,
-    (select count(*) as morethantenmarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea>=251 and status='ACTIVE')and status='Active' and tenantid=$tenantid)r,
-    (select count(*) as morethantenmarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea>=251 and status='ACTIVE') and status='Active' and tenantid=$tenantid)s;
+    select  a.*, b.*, d.*,e.*,g.*,h.*,i.*, j.*,k.*,l.*,m.*,n.*,o.*,p.*,q.*,r.*,s.*  from
+    (select  count (*) as totalwaterconnections from eg_ws_connection where tenantid=$tenantid)a,
+    (select  count (*)  as totalsewerageconnections from eg_sw_connection where tenantid=$tenantid)b,
+    (select   count (*) as totalwateractive from eg_ws_connection where status='Active' and tenantid=$tenantid)d,
+    (select  count (*) as totalsewerageactive from eg_sw_connection where status='Active' and tenantid=$tenantid)e,
+    (select  count (*) as totalactiveresidentialinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where status IN('ACTIVE','PENDINGWS') and usagecategory in ('RESIDENTIAL') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)g,
+    (select   count (*) as totalactiveresidentialinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where status IN ('ACTIVE','PENDINGWS') and usagecategory in ('RESIDENTIAL') and tenantid=$tenantid ) and status='Active' and tenantid=$tenantid)h, 
+    (select  count (*) as totalactivenonresidentialinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where status IN ('ACTIVE','PENDINGWS') and usagecategory like  ('NONRESIDENTIAL%') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)i,
+    (select count  (*) as totalactivenonresidentialinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where status IN ('ACTIVE','PENDINGWS') and usagecategory like ('NONRESIDENTIAL%') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)j,
+    (select  count (*) as totalmeteredconnections from eg_ws_connection , eg_ws_service where  id = connection_id  and connectiontype = 'Metered' and status='Active'  and tenantid=$tenantid)k,
+    (select count  (*) as totalexemptedinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 0 and 125 and status IN ('ACTIVE','PENDINGWS') and usagecategory='RESIDENTIAL' and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)l,
+    (select  count (*) as totalexemptedinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  0 and 125 and status IN ('ACTIVE','PENDINGWS') and usagecategory='RESIDENTIAL'and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)m,
+    (select  count (*) as betweenfivemarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 0 and 125 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid )and status='Active' and tenantid=$tenantid)n,
+    (select count (*)  as betweenfivemarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  0 and 125 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid )and status='Active' and tenantid=$tenantid)o,
+    (select count  (*) as betweensixmarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 126 and 250 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)p,
+    (select  count  (*) as betweensixandtenmarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  126 and 250 and status='ACTIVE' and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)q,
+    (select  count  (*)  as morethantenmarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea>=251 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)r,
+    (select count (*)  as morethantenmarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea>=251 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)s;
 
 - reportName: WsDefaulterReport
   summary: Ws Defaulter Report
@@ -2633,8 +2631,53 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
-  - name: usagecategory
-    label: reports.ws.usagecategory
+  - name: propertyusagetype
+    label: reports.ws.propertyusagetype
+    type: string
+    source: ws
+    total: false
+  - name: meterstatus
+    label: reports.ws.meterstatus
+    type: string
+    source: ws
+    total: false
+  - name: lastreading
+    label: reports.ws.lastreading
+    type: string
+    source: ws
+    total: false
+  - name: lastreadingdate
+    label: reports.ws.lastreadingdate
+    type: string
+    source: ws
+    total: false
+  - name: ownername
+    label: reports.ws.ownername
+    type: string
+    source: ws
+    total: false
+  - name: mobileno
+    label: reports.ws.mobileno
+    type: string
+    source: ws
+    total: false
+  - name: locality
+    label: reports.ws.locality
+    type: string
+    source: ws
+    total: false
+  - name: ward
+    label: reports.ws.ward
+    type: string
+    source: ws
+    total: false
+  - name: address
+    label: reports.ws.address
+    type: string
+    source: ws
+    total: false
+  - name: currentmeterstatus
+    label: reports.ws.currentmeterstatus
     type: string
     source: ws
     total: false
@@ -2648,59 +2691,45 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
-  - name: ownername
-    label: reports.ws.ownername
-    type: string
-    source: ws
-    total: false
-  - name: mobilenumber
-    label: reports.ws.mobilenumber
-    type: string
-    source: ws
-    total: false
-  - name: locality
-    label: reports.ws.locality
-    type: string
-    source: ws
-    total: false
-  - name: doorno
-    label: reports.ws.doorno
-    type: string
-    source: ws
-    total: false
-  - name: buildingname
-    label: reports.ws.buildingname
-    type: string
-    source: ws
-    total: false
+  searchParams:
+  - name: localityArray
+    label: reports.pt.zoneList
+    type: boundarylist
+    source: pt
+    isMandatory: false
+    searchClause: AND p.localitycode IN ($localityArray)
   query: |
-    WITH connection_details AS (SELECT b1.connectionno, b1.property_id,b4.currentreading, b4.currentreadingdate 
+    WITH latest_readings AS (SELECT connectionno,  MAX(currentreadingdate) AS latest_reading_date FROM eg_ws_meterreading WHERE tenantid = $tenantid
+    GROUP BY connectionno),
+    connection_details AS ( SELECT b1.connectionno,b1.property_id, b4.currentreading as lastreading, b4.currentreadingdate as lastReadingDate, b4.meterstatus 
     FROM eg_ws_connection b1 JOIN eg_pt_property b2 ON b1.property_id = b2.propertyid
     JOIN eg_ws_service b3 ON b1.id = b3.connection_id
     JOIN eg_ws_meterreading b4 ON b1.connectionno = b4.connectionno
-    JOIN (
-    SELECT 
-    connectionno,
-    MAX(currentreadingdate) AS latest_reading_date FROM eg_ws_meterreading WHERE tenantid = $tenantid
-    GROUP BY connectionno
-    ) AS latest_readings ON b4.connectionno = latest_readings.connectionno 
-    AND b4.currentreadingdate = latest_readings.latest_reading_date WHERE b1.tenantid = $tenantid AND b2.tenantid = $tenantid AND b3.connectiontype = 'Metered' AND
-    b1.status = 'Active'
-    ) SELECT
-    c.connectionno ,p.propertyid AS propertyuid,p.usagecategory, c.currentreading, c.currentreadingdate,
+    JOIN latest_readings lr ON b4.connectionno = lr.connectionno
+    AND b4.currentreadingdate = lr.latest_reading_date
+    WHERE b1.tenantid = $tenantid AND b2.tenantid = $tenantid
+    AND b3.connectiontype = 'Metered' AND b1.status = 'Active')SELECT
+    c.connectionno as connectionno,
+    p.propertyid AS propertyuid,
+    p.propertyusagetype as propertyusagetype,
+    c.meterstatus as meterstatus,
+    c.lastreading as lastreading,
+    to_char((To_timestamp(c.lastReadingDate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as lastreadingdate,
     split_part(string_agg(u.name, ','), ',', 1) AS ownername,
-    split_part(string_agg(u.mobilenumber, ','), ',', 1) AS mobilenumber,
-    split_part(string_agg(a.locality, ','), ',', 1) AS locality,
-    split_part(string_agg(a.doorno, ','), ',', 1) AS doorno,
-    split_part(string_agg(a.buildingname, ','), ',', 1) AS buildingname
-    FROM eg_pt_property p
-    LEFT JOIN eg_pt_document d ON d.entityid = p.id AND d.tenantid = $tenantid
-    INNER JOIN eg_pt_owner o ON o.propertyid = p.id
-    INNER JOIN eg_user u ON u.uuid = o.userid
-    INNER JOIN eg_pt_address a ON a.propertyid = p.id
-    JOIN connection_details c ON c.property_id = p.propertyid
-    WHERE p.tenantid = $tenantid AND p.status = 'ACTIVE'
-    GROUP BY p.propertyid, c.connectionno , c.currentreading, c.currentreadingdate,p.usagecategory
+    split_part(string_agg(u.mobilenumber, ','), ',', 1) AS mobileno,
+    split_part(string_agg(p.localityname, ','), ',', 1) AS locality,
+    split_part(string_agg(p.blockname, ','), ',', 1) AS ward,
+    split_part(string_agg(p.address, ','), ',', 1) AS address,
+    NULL as currentmeterstatus,
+    NULL as currentreading,
+    NULL as currentreadingdate 
+    FROM report_properties p INNER JOIN connection_details c ON c.property_id = p.propertyid
+    INNER JOIN eg_pt_owner o ON o.propertyid = p.pt_uuid
+    INNER JOIN eg_user u ON u.uuid = o.userid 
+    WHERE p.tenantid = $tenantid AND p.propertystatus = 'ACTIVE'
+  groupby: GROUP BY   p.propertyid,c.connectionno,c.lastreading,c.lastReadingDate,p.propertyusagetype,c.meterstatus
+
+    
     
 - reportName: BillSchedulerReport
   decryptionPathId: ULBPTDataDumpReport_V2

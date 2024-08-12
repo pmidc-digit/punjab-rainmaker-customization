@@ -155,3 +155,65 @@ SearchDefinitions:
     jsonFormat: {"ResponseInfo": {}}
     outJsonPath: $.data
     responseInfoPath: $.ResponseInfo
+ 
+ 
+ 
+ - name: searchGisMap
+   query:
+    baseQuery: |
+      select array_to_json(array_agg(row_to_json(data))) from (
+        with units as
+        (
+          select
+            propertyuuid,
+            string_agg(occupancytype,',') as occupancy,
+            sum(builtuparea) as builtup_area
+          from report_units
+          where propertyuuid in (select pt_uuid from report_properties rp $where)
+          group by propertyuuid
+          )
+          select 
+            surveyid as plot_map_id, 
+            upper(split_part(rp.tenantid,'.',2)) as town,
+            split_part(replace(surveyid,upper(split_part(rp.tenantid,'.',2)),''),'-',1) as sector,
+            split_part(surveyid,'-',2) as subsector,
+            split_part(surveyid,'-',3) as plot,
+            split_part(rp.tenantid,'.',2) as city,
+            rp.propertyid as property_id,
+            oldpropertyid as oldpropertyid,
+            'uidno' as uid_no,
+            blockname as wardno,
+            builtup_area as builtup_area,
+            plotsize as land_area,
+            'area' as area,
+            nooffloors as no_of_floors,
+            propertyusagetype as usage_category,
+            occupancy as occupancy,
+            ownershipcategory as ownership_category,
+            assessmentyears as financial_year,
+            rpay.amoutpaid as amunt_paid,
+            rpay.receiptdate as date_of_payment
+          from report_properties rp
+          inner join units ru on rp.pt_uuid=ru.propertyuuid
+          inner join report_assessments ra on (ra.propertyid=rp.propertyid and ra.demandstatus!='CANCELLED')
+          inner join report_payments rpay on (rpay.propertyid=rp.propertyid and rpay.amoutpaid=ra.amount)
+          $where) data
+    groupBy:
+    orderBy:
+   searchParams:
+    condition: AND
+    params:
+    - name: rp.tenantid
+      isMandatory: true
+      jsonPath: $.searchCriteria.town
+      operator: =
+    - name: surveyid
+      isMandatory: false
+      jsonPath: $.searchCriteria.plot_map_id
+      operator: =
+    
+    
+   output:
+    jsonFormat: {"ResponseInfo": {}}
+    outJsonPath: $.data
+    responseInfoPath: $.ResponseInfo
