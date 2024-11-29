@@ -128,7 +128,7 @@ ReportDefinitions:
     inner join egcl_bill as bill on bill.id=pd.billid    
     inner join egcl_payment as payment on payment.id=pd.paymentid    
     inner join eg_user as usr on usr.id=payment.createdby::integer and payment.paymentstatus!='CANCELLED'
-    where payment.tenantid=$tenantid and pd.businessservice in ('WS','SW') and bill.status='ACTIVE'
+    where payment.tenantid=$tenantid and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE') and bill.status='ACTIVE'
   orderby: order by pd.receiptdate desc
 
 
@@ -1838,8 +1838,8 @@ ReportDefinitions:
     type: string
     source: ws
     total: true
-  - name: catergory
-    label: reports.ws.catergory
+  - name: category
+    label: reports.ws.category
     type: string
     source: ws
     total: false
@@ -1862,8 +1862,16 @@ ReportDefinitions:
     isMandatory: true
     searchClause: AND ws.createdtime<= $toDate
   query: |
-    select count(*) as no_of_applications, pt.usagecategory as catergory,
-    ws.status as water_status  from eg_ws_connection ws, eg_pt_property pt  where ws.property_id=pt.propertyid
+    SELECT 
+    COUNT(*) AS no_of_applications, 
+    pt.usagecategory AS category,
+    ws.status AS water_status  
+    FROM 
+       eg_ws_connection ws
+    JOIN 
+       eg_pt_property pt ON ws.property_id = pt.propertyid
+    WHERE 
+    ws.property_id=pt.propertyid
     and ws.createdtime>=$fromDate
     and ws.createdtime<=$toDate
     and ws.tenantid=$tenantid
@@ -1882,21 +1890,6 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
-  - name: tax_period_from_date
-    label: reports.ws.tax_period_from_date
-    type: string
-    source: ws
-    total: false
-  - name: total_demand_amount
-    label: reports.ws.total_demand_amount
-    type: string
-    source: ws
-    total: true
-  - name: total_collected_amount
-    label: reports.ws.total_collected_amount
-    type: string
-    source: ws
-    total: true
   - name: distinct_consumercode_count
     label: reports.ws.distinct_consumercode_count
     type: string
@@ -1914,49 +1907,39 @@ ReportDefinitions:
     source: pt
     isMandatory: true
     searchClause: and 1=1
-  - name: serviceType
-    label: serviceType
-    type: singlevaluelist
-    pattern: 'list://WS:Water'
-    source: pt
-    isMandatory: true
-    searchClause: AND 1=1
   query: |
     WITH quarterly_data AS (
     SELECT
-    EXTRACT(YEAR FROM to_timestamp(d1.taxperiodfrom / 1000)) AS year,
-    CASE
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 04 THEN 'Quarter 1'
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 07 THEN 'Quarter 2'
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 10 THEN 'Quarter 3'
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 01 THEN 'Quarter 4'
-    END AS quarter,
-    to_char(to_timestamp(d1.taxperiodfrom / 1000), 'YYYY-MM-DD') AS tax_period_from_date,
-    COUNT(DISTINCT d1.consumercode) AS distinct_consumercode_count,
-    SUM(d2.taxamount) AS total_demand_amount,
-    SUM(d2.collectionamount) AS total_collected_amount,d5.usagecategory AS UsageType
+        EXTRACT(YEAR FROM to_timestamp(d1.taxperiodfrom / 1000)) AS year,
+        CASE
+            WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) BETWEEN 4 AND 6 THEN 'Quarter 1'
+            WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) BETWEEN 7 AND 9 THEN 'Quarter 2'
+            WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) BETWEEN 10 AND 12 THEN 'Quarter 3'
+            ELSE 'Quarter 4'
+        END AS quarter,
+        COUNT(DISTINCT d1.consumercode) AS distinct_consumercode_count,
+        d5.usagecategory AS UsageType
     FROM
         egbs_demand_v1 d1
-        LEFT JOIN egbs_demanddetail_v1 d2 ON d1.id = d2.demandid
-        LEFT JOIN eg_ws_connection d4 ON d4.connectionno = d1.consumercode
-        LEFT JOIN eg_pt_property  d5 ON d4.property_id = d5.propertyid 
-    WHERE  d1.taxperiodfrom >= $fromDate
-    AND  d1.businessservice = $serviceType
+    LEFT JOIN eg_ws_connection d4 ON d4.connectionno = d1.consumercode
+    LEFT JOIN eg_ws_service ser ON d4.id = ser.connection_id
+    LEFT JOIN eg_pt_property d5 ON d4.property_id = d5.propertyid
+    WHERE d1.taxperiodfrom >= $fromDate
     AND d1.tenantid = $tenantid
-    AND d1.status !='CANCELLED'
+      AND d1.status != 'CANCELLED'
+      AND d1.businessservice = 'WS' and ser.connectiontype!='Metered'
+      AND d5.usagecategory IS NOT NULL
     GROUP BY
-        year, quarter, tax_period_from_date,UsageType
+        year, quarter, ser.connectiontype, d5.usagecategory
     )
 
     SELECT
-     year || '->' || quarter AS quarter,
-     tax_period_from_date,
-     COALESCE(CAST(total_demand_amount AS TEXT), 'No Tax amount') AS total_demand_amount,
-     COALESCE(CAST(total_collected_amount AS TEXT), 'No Collection Amount') AS total_collected_amount,
-     COALESCE(CAST(distinct_consumercode_count AS TEXT), '0') AS distinct_consumercode_count,
-     UsageType
+        year || '->' || quarter AS quarter,
+        COALESCE(CAST(distinct_consumercode_count AS TEXT), '0') AS distinct_consumercode_count,
+        UsageType
     FROM
-    quarterly_data where 1=1
+        quarterly_data
+     where 1=1
     
 - reportName: GeneratSWDemandReport
   summary: Sewerage Demand Report
@@ -1971,21 +1954,6 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
-  - name: tax_period_from_date
-    label: reports.ws.tax_period_from_date
-    type: string
-    source: ws
-    total: false
-  - name: total_demand_amount
-    label: reports.ws.total_demand_amount
-    type: string
-    source: ws
-    total: true
-  - name: total_collected_amount
-    label: reports.ws.total_collected_amount
-    type: string
-    source: ws
-    total: true
   - name: distinct_consumercode_count
     label: reports.ws.distinct_consumercode_count
     type: string
@@ -2006,39 +1974,36 @@ ReportDefinitions:
   query: |
     WITH quarterly_data AS (
     SELECT
-    EXTRACT(YEAR FROM to_timestamp(d1.taxperiodfrom / 1000)) AS year,
-    CASE
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 04 THEN 'Quarter 1'
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 07 THEN 'Quarter 2'
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 10 THEN 'Quarter 3'
-        WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) = 01 THEN 'Quarter 4'
-    END AS quarter,
-    to_char(to_timestamp(d1.taxperiodfrom / 1000), 'YYYY-MM-DD') AS tax_period_from_date,
-    COUNT(DISTINCT d1.consumercode) AS distinct_consumercode_count,
-    SUM(d2.taxamount) AS total_demand_amount,
-    SUM(d2.collectionamount) AS total_collected_amount,d5.usagecategory AS UsageType
+        EXTRACT(YEAR FROM to_timestamp(d1.taxperiodfrom / 1000)) AS year,
+        CASE
+            WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) BETWEEN 4 AND 6 THEN 'Quarter 1'
+            WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) BETWEEN 7 AND 9 THEN 'Quarter 2'
+            WHEN EXTRACT(MONTH FROM to_timestamp(d1.taxperiodfrom / 1000)) BETWEEN 10 AND 12 THEN 'Quarter 3'
+            ELSE 'Quarter 4'
+        END AS quarter,
+        COUNT(DISTINCT d1.consumercode) AS distinct_consumercode_count,
+        d5.usagecategory AS UsageType
     FROM
         egbs_demand_v1 d1
-        LEFT JOIN egbs_demanddetail_v1 d2 ON d1.id = d2.demandid
-        LEFT JOIN eg_sw_connection d4 ON d4.connectionno = d1.consumercode
-        LEFT JOIN eg_pt_property  d5 ON d4.property_id = d5.propertyid 
-    WHERE  d1.taxperiodfrom >= $fromDate
-    AND  d1.businessservice = 'SW'
+    LEFT JOIN eg_sw_connection d4 ON d4.connectionno = d1.consumercode
+    LEFT JOIN eg_sw_service ser ON d4.id = ser.connection_id
+    LEFT JOIN eg_pt_property d5 ON d4.property_id = d5.propertyid
+    WHERE d1.taxperiodfrom >= $fromDate
     AND d1.tenantid = $tenantid
-    AND d1.status !='CANCELLED'
+      AND d1.status != 'CANCELLED'
+      AND d1.businessservice = 'SW' and ser.connectiontype!='Metered'
+      AND d5.usagecategory IS NOT NULL
     GROUP BY
-        year, quarter, tax_period_from_date,UsageType
+        year, quarter, ser.connectiontype, d5.usagecategory
     )
 
     SELECT
-     year || '->' || quarter AS quarter,
-     tax_period_from_date,
-     COALESCE(CAST(total_demand_amount AS TEXT), 'No Tax amount') AS total_demand_amount,
-     COALESCE(CAST(total_collected_amount AS TEXT), 'No Collection Amount') AS total_collected_amount,
-     COALESCE(CAST(distinct_consumercode_count AS TEXT), '0') AS distinct_consumercode_count,
-     UsageType
+        year || '->' || quarter AS quarter,
+        COALESCE(CAST(distinct_consumercode_count AS TEXT), '0') AS distinct_consumercode_count,
+        UsageType
     FROM
-    quarterly_data where 1=1     
+        quarterly_data
+     where 1=1     
 
 - reportName: Connectioncountreport
   summary: Connection Count  Report
@@ -2139,28 +2104,45 @@ ReportDefinitions:
     source: ws
     total: true   
   query: |
-    -- Use CTE to force query plan, compute & use CTE later
-    select  a.*, b.*, d.*,e.*,g.*,h.*,i.*, j.*,k.*,l.*,m.*,n.*,o.*,p.*,q.*,r.*,s.*  from
-    (select  count (*) as totalwaterconnections from eg_ws_connection where tenantid=$tenantid)a,
-    (select  count (*)  as totalsewerageconnections from eg_sw_connection where tenantid=$tenantid)b,
-    (select   count (*) as totalwateractive from eg_ws_connection where status='Active' and tenantid=$tenantid)d,
-    (select  count (*) as totalsewerageactive from eg_sw_connection where status='Active' and tenantid=$tenantid)e,
-    (select  count (*) as totalactiveresidentialinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where status IN('ACTIVE','PENDINGWS') and usagecategory in ('RESIDENTIAL') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)g,
-    (select   count (*) as totalactiveresidentialinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where status IN ('ACTIVE','PENDINGWS') and usagecategory in ('RESIDENTIAL') and tenantid=$tenantid ) and status='Active' and tenantid=$tenantid)h, 
-    (select  count (*) as totalactivenonresidentialinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where status IN ('ACTIVE','PENDINGWS') and usagecategory like  ('NONRESIDENTIAL%') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)i,
-    (select count  (*) as totalactivenonresidentialinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where status IN ('ACTIVE','PENDINGWS') and usagecategory like ('NONRESIDENTIAL%') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)j,
-    (select  count (*) as totalmeteredconnections from eg_ws_connection , eg_ws_service where  id = connection_id  and connectiontype = 'Metered' and status='Active'  and tenantid=$tenantid)k,
-    (select count  (*) as totalexemptedinwater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 0 and 125 and status IN ('ACTIVE','PENDINGWS') and usagecategory='RESIDENTIAL' and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)l,
-    (select  count (*) as totalexemptedinsewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  0 and 125 and status IN ('ACTIVE','PENDINGWS') and usagecategory='RESIDENTIAL'and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)m,
-    (select  count (*) as betweenfivemarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 0 and 125 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid )and status='Active' and tenantid=$tenantid)n,
-    (select count (*)  as betweenfivemarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  0 and 125 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid )and status='Active' and tenantid=$tenantid)o,
-    (select count  (*) as betweensixmarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea between 126 and 250 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)p,
-    (select  count  (*) as betweensixandtenmarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea between  126 and 250 and status='ACTIVE' and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)q,
-    (select  count  (*)  as morethantenmarlawater from eg_ws_connection where property_id in (select propertyid from eg_pt_property where landarea>=251 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid)and status='Active' and tenantid=$tenantid)r,
-    (select count (*)  as morethantenmarlasewerage from eg_sw_connection where property_id in (select propertyid from eg_pt_property where landarea>=251 and status IN ('ACTIVE','PENDINGWS') and tenantid=$tenantid) and status='Active' and tenantid=$tenantid)s;
+    WITH connection_data AS (
+    SELECT
+        ws.connectionno,
+        ws.property_id,
+        ws.status AS water_status,
+        sw.status AS sewerage_status,
+        ws.tenantid,
+        prop.usagecategory,
+        prop.landarea,
+        prop.status AS property_status,
+        ws_service.connectiontype
+    FROM eg_ws_connection ws
+    LEFT JOIN eg_sw_connection sw ON ws.property_id = sw.property_id AND sw.tenantid = ws.tenantid
+    LEFT JOIN eg_pt_property prop ON ws.property_id = prop.propertyid AND prop.tenantid = ws.tenantid
+    LEFT JOIN eg_ws_service ws_service ON ws.id = ws_service.connection_id
+    WHERE ws.tenantid = $tenantid )
 
+    SELECT
+        (SELECT COUNT(*) FROM connection_data) AS totalwaterconnections,
+        (SELECT COUNT(*) FROM eg_sw_connection WHERE tenantid = $tenantid) AS totalsewerageconnections,
+        (SELECT COUNT(*) FROM connection_data WHERE water_status = 'Active') AS totalwateractive,
+        (SELECT COUNT(*) FROM eg_sw_connection WHERE status = 'Active' AND tenantid = $tenantid) AS totalsewerageactive,
+        (SELECT COUNT(*) FROM connection_data WHERE water_status = 'Active' AND property_status IN ('ACTIVE', 'PENDINGWS') AND usagecategory = 'RESIDENTIAL') AS totalactiveresidentialinwater,
+        (SELECT COUNT(*) FROM connection_data WHERE sewerage_status = 'Active' AND property_status IN ('ACTIVE', 'PENDINGWS') AND usagecategory = 'RESIDENTIAL') AS totalactiveresidentialinsewerage,
+        (SELECT COUNT(*) FROM connection_data WHERE sewerage_status = 'Active' AND property_status IN ('ACTIVE', 'PENDINGWS') AND usagecategory LIKE 'NONRESIDENTIAL%') AS totalactivenonresidentialinsewerage,
+        (SELECT COUNT(*) FROM connection_data WHERE water_status = 'Active' AND property_status IN ('ACTIVE', 'PENDINGWS') AND usagecategory LIKE 'NONRESIDENTIAL%') AS totalactivenonresidentialinwater,
+        (SELECT COUNT(*) FROM connection_data WHERE connectiontype = 'Metered' AND water_status = 'Active') AS totalmeteredconnections,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea BETWEEN 0 AND 125 AND usagecategory = 'RESIDENTIAL' AND water_status = 'Active') AS totalexemptedinwater,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea BETWEEN 0 AND 125 AND usagecategory = 'RESIDENTIAL' AND sewerage_status = 'Active') AS totalexemptedinsewerage,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea BETWEEN 0 AND 125 AND water_status = 'Active') AS betweenfivemarlawater,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea BETWEEN 0 AND 125 AND sewerage_status = 'Active') AS betweenfivemarlasewerage,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea BETWEEN 126 AND 250 AND water_status = 'Active') AS betweensixmarlawater,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea BETWEEN 126 AND 250 AND sewerage_status = 'Active') AS betweensixandtenmarlasewerage,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea >= 251 AND water_status = 'Active') AS morethantenmarlawater,
+        (SELECT COUNT(*) FROM connection_data WHERE landarea >= 251 AND sewerage_status = 'Active') AS morethantenmarlasewerage
+        
 - reportName: WsDefaulterReport
   summary: Ws Defaulter Report
+  decryptionPathId: MiscReceiptULB_v2
   version: 1.0.0
   moduleName: rainmaker-ws
   additionalConfig:
@@ -2172,75 +2154,67 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
-  - name: total_arrear_demand_amount
-    label: reports.ws.total_arrear_demand_amount
+  - name: usagecat
+    label: reports.ws.usagecat
     type: string
     source: ws
     total: false
-  - name: current_charges_demand_amount
-    label: reports.ws.current_charges_demand_amount
+  - name: zonename
+    label: reports.ws.zonename
+    type: string
+    source: ws
+    total: false
+  - name: propertyid
+    label: reports.ws.propertyid
+    type: string
+    source: ws
+    total: false
+  - name: address
+    label: reports.ws.address
+    type: string
+    source: ws
+    total: false
+  - name: blockname
+    label: reports.ws.blockname
+    type: string
+    source: ws
+    total: false
+  - name: total_tax_amount
+    label: reports.ws.total_tax_amount
     type: string
     source: ws
     total: true
-  - name: arrear_usage_type
-    label: reports.ws.arrear_usage_type
-    type: string
-    source: ws
-    total: false
-  - name: current_charges_usage_type
-    label: reports.ws.current_charges_usage_type
-    type: string
-    source: ws
-    total: false
-    
-  searchParams:
-  - name: fromDate
-    label: reports.pt.fromDate
-    type: epoch
-    source: pt
-    isMandatory: false
-    searchClause: AND ws.createdtime>= $fromDate
-  - name: toDate
-    label: reports.pt.toDate
-    type: epoch
-    source: pt
-    isMandatory: false
-    searchClause: AND ws.createdtime<= $toDate
   query: |
-    WITH quarterly_data AS (
-    SELECT
-    d1.consumercode,
-    CASE
-        WHEN to_timestamp(d1.taxperiodfrom / 1000) < '2023-10-01'::timestamp THEN 'Arrear'
-        ELSE 'Current Charges'
-        END AS charge_category,
-        to_char(to_timestamp(d1.taxperiodfrom / 1000), 'YYYY-MM-DD') AS tax_period_from_date,
-    d2.taxamount AS demand_amount,
-    d2.collectionamount AS collected_amount,
-    d5.usagecategory AS UsageType,
-    ROW_NUMBER() OVER (PARTITION BY d1.consumercode ORDER BY to_timestamp(d1.taxperiodfrom / 1000) DESC) AS row_num
-    FROM    
-        egbs_demand_v1 d1
-        LEFT JOIN egbs_demanddetail_v1 d2 ON d1.id = d2.demandid
-        LEFT JOIN eg_ws_connection d4 ON d4.connectionno = d1.consumercode
-        LEFT JOIN eg_pt_property  d5 ON d4.property_id = d5.propertyid 
-    WHERE  d1.taxperiodfrom >= '1672531200000'
-    AND  d1.businessservice = 'WS'
-    AND d1.tenantid = $tenantid
-    AND (d2.collectionamount IS NULL OR d2.collectionamount = 0)) -- Include only pending amounts)
-    SELECT
-        consumercode,
-    SUM(CASE WHEN charge_category = 'Arrear' THEN demand_amount ELSE 0 END) AS total_arrear_demand_amount,
-    MAX(CASE WHEN charge_category = 'Current Charges' THEN demand_amount else 0 END) AS current_charges_demand_amount,
-    MAX(CASE WHEN charge_category = 'Arrear' AND row_num = 1 THEN UsageType else 'NA' END) AS arrear_usage_type,
-    MAX(CASE WHEN charge_category = 'Current Charges' AND row_num = 1 THEN UsageType else 'NA' END) AS current_charges_usage_type
-    FROM
-     
-    quarterly_data    
-    GROUP BY
-    consumercode
-    ORDER BY
-    consumercode;     
+    WITH demand_summary AS (
+    SELECT 
+        consumercode, 
+        SUM(minimumamountpayable) AS total_tax_amount
+    FROM 
+        egbs_demand_v1
+    WHERE 
+        businessservice = 'WS'
+        AND tenantid =  $tenantid
+        AND ispaymentcompleted = 'false'
+        AND status = 'ACTIVE'
+        AND minimumamountpayable != 0
+    GROUP BY 
+        consumercode
+    )
+    SELECT 
+        ws.connectionno AS consumercode, 
+        addd.propertyusagetype AS usagecat, 
+        addd.zonename,
+        addd.propertyid,
+        addd.address,
+        addd.blockname,
+        demand_summary.total_tax_amount
+    FROM 
+        eg_ws_connection AS ws
+    JOIN 
+        demand_summary ON ws.connectionno = demand_summary.consumercode
+    JOIN 
+        report_properties AS addd ON ws.property_id = addd.propertyid
+            
 - reportName: SwDefaulterReport
   summary: Sw Defaulter Report
   version: 1.0.0
@@ -2254,53 +2228,66 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
-  - name: total_arrear_demand_amount
-    label: reports.ws.total_arrear_demand_amount
+  - name: usagecat
+    label: reports.ws.usagecat
     type: string
     source: ws
     total: false
-  - name: current_charges_demand_amount
-    label: reports.ws.current_charges_demand_amount
+  - name: zonename
+    label: reports.ws.zonename
+    type: string
+    source: ws
+    total: false
+  - name: propertyid
+    label: reports.ws.propertyid
+    type: string
+    source: ws
+    total: false
+  - name: address
+    label: reports.ws.address
+    type: string
+    source: ws
+    total: false
+  - name: blockname
+    label: reports.ws.blockname
+    type: string
+    source: ws
+    total: false
+  - name: total_tax_amount
+    label: reports.ws.total_tax_amount
     type: string
     source: ws
     total: true
-  - name: arrear_usage_type
-    label: reports.ws.arrear_usage_type
-    type: string
-    source: ws
-    total: false
-  - name: current_charges_usage_type
-    label: reports.ws.current_charges_usage_type
-    type: string
-    source: ws
-    total: false
   query: |
-    WITH quarterly_data AS (
-    SELECT
-        d1.consumercode,
-        CASE WHEN to_timestamp(d1.taxperiodfrom / 1000) < '2023-10-01'::timestamp THEN 'Arrear' ELSE 'Current Charges' END AS charge_category,
-        to_char(to_timestamp(d1.taxperiodfrom / 1000), 'YYYY-MM-DD') AS tax_period_from_date,
-        d2.taxamount AS demand_amount,
-        d2.collectionamount AS collected_amount,
-        d5.usagecategory AS UsageType,
-        ROW_NUMBER() OVER (PARTITION BY d1.consumercode ORDER BY to_timestamp(d1.taxperiodfrom / 1000) DESC) AS row_num
-    FROM egbs_demand_v1 d1
-    LEFT JOIN egbs_demanddetail_v1 d2 ON d1.id = d2.demandid
-    LEFT JOIN eg_sw_connection d4 ON d4.connectionno = d1.consumercode
-    LEFT JOIN eg_pt_property  d5 ON d4.property_id = d5.propertyid 
-    WHERE  d1.taxperiodfrom >= '1672531200000'
-    AND  d1.businessservice = 'SW'
-    AND d1.tenantid = $tenantid
-    AND (d2.collectionamount IS NULL OR d2.collectionamount = 0)) -- Include only pending amounts)
-    SELECT
-        consumercode,
-        SUM(CASE WHEN charge_category = 'Arrear' THEN demand_amount ELSE 0 END) AS total_arrear_demand_amount,
-        MAX(CASE WHEN charge_category = 'Current Charges' THEN demand_amount else 0 END) AS current_charges_demand_amount,
-        MAX(CASE WHEN charge_category = 'Arrear' AND row_num = 1 THEN UsageType else 'NA' END) AS arrear_usage_type,
-        MAX(CASE WHEN charge_category = 'Current Charges' AND row_num = 1 THEN UsageType else 'NA' END) AS current_charges_usage_type
-    FROM quarterly_data
-  groupby: GROUP BY consumercode
-  orderby: ORDER BY consumercode
+    WITH demand_summary AS (
+    SELECT 
+        consumercode, 
+        SUM(minimumamountpayable) AS total_tax_amount
+    FROM 
+        egbs_demand_v1
+    WHERE 
+        businessservice = 'SW'
+        AND tenantid =  $tenantid
+        AND ispaymentcompleted = 'false'
+        AND status = 'ACTIVE'
+        AND minimumamountpayable != 0
+    GROUP BY 
+        consumercode
+    )
+    SELECT 
+        ws.connectionno AS consumercode, 
+        addd.propertyusagetype AS usagecat, 
+        addd.zonename,
+        addd.propertyid,
+        addd.address,
+        addd.blockname,
+        demand_summary.total_tax_amount
+    FROM 
+        eg_sw_connection AS ws
+    JOIN 
+        demand_summary ON ws.connectionno = demand_summary.consumercode
+    JOIN 
+        report_properties AS addd ON ws.property_id = addd.propertyid
   
 - reportName: WsandSwDumpReport
   decryptionPathId: ULBPTDataDumpReport_V2
@@ -2626,70 +2613,71 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
-  - name: propertyuid
-    label: reports.ws.propertyuid
+    
+  - name: billingperiod
+    label: reports.ws.billingperiod
     type: string
     source: ws
     total: false
-  - name: propertyusagetype
-    label: reports.ws.propertyusagetype
+
+  - name: propertyid
+    label: reports.ws.propertyid
+    type: string
+    source: pt
+    total: false
+
+  - name: currentReading
+    label: reports.ws.currentreading
     type: string
     source: ws
     total: false
+
+  - name: lastReading
+    label: reports.ws.lastreading
+    type: string
+    source: ws
+    total: false
+
   - name: meterstatus
     label: reports.ws.meterstatus
     type: string
     source: ws
     total: false
-  - name: lastreading
-    label: reports.ws.lastreading
-    type: string
-    source: ws
-    total: false
-  - name: lastreadingdate
-    label: reports.ws.lastreadingdate
-    type: string
-    source: ws
-    total: false
-  - name: ownername
-    label: reports.ws.ownername
-    type: string
-    source: ws
-    total: false
-  - name: mobileno
-    label: reports.ws.mobileno
-    type: string
-    source: ws
-    total: false
-  - name: locality
-    label: reports.ws.locality
-    type: string
-    source: ws
-    total: false
-  - name: ward
-    label: reports.ws.ward
-    type: string
-    source: ws
-    total: false
+
   - name: address
     label: reports.ws.address
     type: string
-    source: ws
+    source: pt
     total: false
-  - name: currentmeterstatus
-    label: reports.ws.currentmeterstatus
+
+  - name: blockname
+    label: reports.ws.blockname
     type: string
-    source: ws
+    source: pt
     total: false
-  - name: currentreading
-    label: reports.ws.currentreading
+
+  - name: zonename
+    label: reports.ws.zonename
     type: string
-    source: ws
+    source: pt
     total: false
-  - name: currentreadingdate
-    label: reports.ws.currentreadingdate
+
+  - name: zonecode
+    label: reports.ws.zonecode
     type: string
-    source: ws
+    source: pt
+    total: false
+
+  - name: propertyusagetype
+    label: reports.ws.propertyusagetype
+    type: string
+    source: pt
+    total: false
+
+  - name: propertytype
+    label: reports.ws.propertytype
+    type: string
+    source: pt
     total: false
   searchParams:
   - name: localityArray
@@ -2697,37 +2685,34 @@ ReportDefinitions:
     type: boundarylist
     source: pt
     isMandatory: false
-    searchClause: AND p.localitycode IN ($localityArray)
+    searchClause: AND pt.localitycode IN ($localityArray)
   query: |
-    WITH latest_readings AS (SELECT connectionno,  MAX(currentreadingdate) AS latest_reading_date FROM eg_ws_meterreading WHERE tenantid = $tenantid
-    GROUP BY connectionno),
-    connection_details AS ( SELECT b1.connectionno,b1.property_id, b4.currentreading as lastreading, b4.currentreadingdate as lastReadingDate, b4.meterstatus 
-    FROM eg_ws_connection b1 JOIN eg_pt_property b2 ON b1.property_id = b2.propertyid
-    JOIN eg_ws_service b3 ON b1.id = b3.connection_id
-    JOIN eg_ws_meterreading b4 ON b1.connectionno = b4.connectionno
-    JOIN latest_readings lr ON b4.connectionno = lr.connectionno
-    AND b4.currentreadingdate = lr.latest_reading_date
-    WHERE b1.tenantid = $tenantid AND b2.tenantid = $tenantid
-    AND b3.connectiontype = 'Metered' AND b1.status = 'Active')SELECT
-    c.connectionno as connectionno,
-    p.propertyid AS propertyuid,
-    p.propertyusagetype as propertyusagetype,
-    c.meterstatus as meterstatus,
-    c.lastreading as lastreading,
-    to_char((To_timestamp(c.lastReadingDate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as lastreadingdate,
-    split_part(string_agg(u.name, ','), ',', 1) AS ownername,
-    split_part(string_agg(u.mobilenumber, ','), ',', 1) AS mobileno,
-    split_part(string_agg(p.localityname, ','), ',', 1) AS locality,
-    split_part(string_agg(p.blockname, ','), ',', 1) AS ward,
-    split_part(string_agg(p.address, ','), ',', 1) AS address,
-    NULL as currentmeterstatus,
-    NULL as currentreading,
-    NULL as currentreadingdate 
-    FROM report_properties p INNER JOIN connection_details c ON c.property_id = p.propertyid
-    INNER JOIN eg_pt_owner o ON o.propertyid = p.pt_uuid
-    INNER JOIN eg_user u ON u.uuid = o.userid 
-    WHERE p.tenantid = $tenantid AND p.propertystatus = 'ACTIVE'
-  groupby: GROUP BY   p.propertyid,c.connectionno,c.lastreading,c.lastReadingDate,p.propertyusagetype,c.meterstatus
+    SELECT 
+    conn.connectionno, 
+    MAX(mt.billingperiod) AS billingperiod,  
+    MAX(pt.propertyid) AS propertyid,
+    MAX(mt.currentreading) AS currentReading,
+    MAX(mt.lastreading) AS lastReading,
+    MAX(mt.meterstatus) AS meterstatus,
+    MAX(pt.address) AS address, 
+    MAX(pt.blockname) AS blockname,  
+    MAX(pt.zonename) AS zonename, 
+    MAX(pt.zonecode) AS zonecode, 
+    MAX(pt.propertyusagetype) AS propertyusagetype, 
+    MAX(pt.propertytype) AS propertytype    FROM  eg_ws_meterreading AS mt
+    INNER JOIN 
+        eg_ws_connection AS conn ON mt.connectionno = conn.connectionno
+    INNER JOIN 
+        report_properties AS pt ON pt.propertyid = conn.property_id
+    WHERE 
+        conn.tenantid = $tenantid
+    AND 
+        mt.currentreadingdate = (
+            SELECT MAX(currentreadingdate)
+            FROM eg_ws_meterreading
+            WHERE connectionno = mt.connectionno
+        )
+  groupby: GROUP BY   conn.connectionno
 
     
     
@@ -2956,8 +2941,767 @@ ReportDefinitions:
     AND bill.status = 'ACTIVE' AND pd.receiptdate > '1711929599000'
     GROUP BY cd.usage,bill.businessservice,payment.paymentmode
     ORDER BY cd.usage,bill.businessservice,payment.paymentmode
- 
-
-
-
     
+- reportName:  QaurterlyReport
+  summary:  Qaurter Report
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: property_id
+    label: reports.ws.property_id
+    type: string
+    source: ws
+    total: false
+  - name: connectionno
+    label: reports.ws.connectionno
+    type: string
+    source: ws
+    total: false
+  - name: connection_status
+    label: reports.ws.connection_status
+    type: string
+    source: ws
+    total: false
+  - name: usagecategory
+    label: reports.ws.usagecategory
+    type: string
+    source: ws
+    total: false
+  - name: plotsize
+    label: reports.ws.plotsize
+    type: string
+    source: ws
+    total: false
+  - name: demandid
+    label: reports.ws.demandid
+    type: string
+    source: ws
+    total: false
+  - name: businessservice
+    label: reports.ws.businessservice
+    type: string
+    source: ws
+    total: false
+  - name: taxperiodfrom
+    label: reports.ws.taxperiodfrom
+    type: string
+    source: ws
+    total: false
+  - name: taxperiodto
+    label: reports.ws.taxperiodto
+    type: string
+    source: ws
+    total: false
+  - name: demand_tenantid
+    label: reports.ws.demand_tenantid
+    type: string
+    source: ws
+    total: false
+  - name: minimumamountpayable
+    label: reports.ws.minimumamountpayable
+    type: string
+    source: ws
+    total: false
+  - name: demand_status
+    label: reports.ws.demand_status
+    type: string
+    source: ws
+    total: false
+  - name: ispaymentcompleted
+    label: reports.ws.ispaymentcompleted
+    type: string
+    source: ws
+    total: false
+  searchParams:
+  - name: quarter
+    label: Quarter
+    type: singlevaluelist
+    pattern: 'list://1704067200000:Q1_2024,1711929600000:Q2_2024,1719792000000:Q3_2024'
+    source: ws
+    isMandatory: true
+    searchClause: AND 1=1
+  query: |
+    SELECT 
+      w.property_id,
+      w.connectionno,
+      w.status AS connection_status,
+      p.usagecategory,
+      p.landarea  As plotsize,
+      d.id  AS demandid , 
+      d.businessservice,
+      d.taxperiodfrom,
+      d.taxperiodto,
+      d.tenantid AS demand_tenantid,
+      d.minimumamountpayable,
+      d.status AS demand_status,
+      d.ispaymentcompleted
+    FROM eg_ws_connection w
+    LEFT JOIN eg_pt_property p ON w.property_id = p.propertyid
+    LEFT JOIN  egbs_demand_v1 d ON (d.consumercode = w.connectionno AND d.businessservice = 'WS' AND d.taxperiodfrom = $quarter AND d.tenantid = $tenantid)
+    WHERE 
+      w.tenantid = $tenantid
+      AND w.status = 'Active'
+      AND w.connectionno IS NOT NULL
+      AND (d.status IS NULL OR d.status != 'CANCELLED')
+
+- reportName: SWQaurterlyReport
+  summary:  SW Qaurter Report
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: property_id
+    label: reports.ws.property_id
+    type: string
+    source: ws
+    total: false
+  - name: connectionno
+    label: reports.ws.connectionno
+    type: string
+    source: ws
+    total: false
+  - name: connection_status
+    label: reports.ws.connection_status
+    type: string
+    source: ws
+    total: false
+  - name: usagecategory
+    label: reports.ws.usagecategory
+    type: string
+    source: ws
+    total: false
+  - name: plotsize
+    label: reports.ws.plotsize
+    type: string
+    source: ws
+    total: false
+  - name: demandid
+    label: reports.ws.demandid
+    type: string
+    source: ws
+    total: false
+  - name: businessservice
+    label: reports.ws.businessservice
+    type: string
+    source: ws
+    total: false
+  - name: taxperiodfrom
+    label: reports.ws.taxperiodfrom
+    type: string
+    source: ws
+    total: false
+  - name: taxperiodto
+    label: reports.ws.taxperiodto
+    type: string
+    source: ws
+    total: false
+  - name: demand_tenantid
+    label: reports.ws.demand_tenantid
+    type: string
+    source: ws
+    total: false
+  - name: minimumamountpayable
+    label: reports.ws.minimumamountpayable
+    type: string
+    source: ws
+    total: false
+  - name: demand_status
+    label: reports.ws.demand_status
+    type: string
+    source: ws
+    total: false
+  - name: ispaymentcompleted
+    label: reports.ws.ispaymentcompleted
+    type: string
+    source: ws
+    total: false
+  searchParams:
+  - name: quarter
+    label: Quarter
+    type: singlevaluelist
+    pattern: 'list://1704067200000:Q1_2024,1711929600000:Q2_2024,1719792000000:Q3_2024'
+    source: ws
+    isMandatory: true
+    searchClause: AND 1=1
+  query: |
+    SELECT 
+      w.property_id,
+      w.connectionno,
+      w.status AS connection_status,
+      p.usagecategory,
+      p.landarea  As plotsize,
+      d.id  AS demandid , 
+      d.businessservice,
+      d.taxperiodfrom,
+      d.taxperiodto,
+      d.tenantid AS demand_tenantid,
+      d.minimumamountpayable,
+      d.status AS demand_status,
+      d.ispaymentcompleted
+    FROM eg_sw_connection w
+    LEFT JOIN eg_pt_property p ON w.property_id = p.propertyid
+    LEFT JOIN  egbs_demand_v1 d ON (d.consumercode = w.connectionno AND d.businessservice = 'SW' AND d.taxperiodfrom = $quarter AND d.tenantid = $tenantid)
+    WHERE 
+      w.tenantid = $tenantid
+      AND w.status = 'Active'
+      AND w.connectionno IS NOT NULL
+      AND (d.status IS NULL OR d.status != 'CANCELLED')
+
+- reportName: WaterReportUlb
+  decryptionPathId: ReceiptRegisterShort_V2
+  summary:  Water Report Ulb
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: tenantid
+    label: reports.ws.tenantid
+    type: string
+    source: ws
+    total: false
+  - name: applicationno
+    label: reports.ws.applicationno
+    type: string
+    source: ws
+    total: false
+  - name: connectionno
+    label: reports.ws.connectionno
+    type: string
+    source: ws
+    total: false
+  - name: receiptdate
+    label: reports.ws.receiptdate
+    type: string
+    source: ws
+    total: false
+  - name: receiptnumber
+    label: reports.ws.receiptnumber
+    type: string
+    source: ws
+    total: false
+  - name: amount
+    label: reports.ws.amount
+    type: string
+    source: ws
+    total: false
+  - name: instrumenttype
+    label: reports.ws.instrumenttype
+    type: string
+    source: ws
+    total: false
+  - name: transactionnumber
+    label: reports.ws.transactionnumber
+    type: string
+    source: ws
+    total: false
+  - name: securityfee
+    label: reports.ws.securityfee
+    type: string
+    source: ws
+    total: false
+  - name: connectionfee
+    label: reports.ws.connectionfee
+    type: string
+    source: ws
+    total: false
+  - name: othefee
+    label: reports.ws.othefee
+    type: string
+    source: ws
+    total: false
+  - name: roadcutting
+    label: reports.ws.roadcutting
+    type: string
+    source: ws
+    total: false
+  - name: usagetype
+    label: reports.ws.usagetype
+    type: string
+    source: ws
+    total: false
+  - name: ledgerid
+    label: reports.ws.ledgerid
+    type: string
+    source: ws
+    total: false
+  - name: ownername
+    label: reports.ws.ownername
+    type: string
+    source: ws
+    total: false
+  - name: connectioncategory
+    label: reports.ws.connectioncategory
+    type: string
+    source: ws
+    total: false
+  - name: propertyid
+    label: reports.ws.propertyid
+    type: string
+    source: ws
+    total: false
+  - name: plotsize
+    label: reports.ws.plotsize
+    type: string
+    source: ws
+    total: false
+  - name: address
+    label: reports.ws.address
+    type: string
+    source: ws
+    total: false
+  - name: g8issuedate
+    label: reports.ws.g8issuedate
+    type: string
+    source: ws
+    total: false
+  - name: g8receiptno
+    label: reports.ws.g8receiptno
+    type: string
+    source: ws
+    total: false
+  - name: collectorname
+    label: reports.ws.approvedby
+    type: string
+    source: ws
+    total: false
+  - name: approvaldate
+    label: reports.ws.approvaldate
+    type: string
+    source: ws
+    total: false
+  searchParams:
+  - name: fromDate
+    label: reports.pt.fromDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND pd.receiptdate >= $fromDate
+  - name: toDate
+    label: reports.pt.toDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND pd.receiptdate <= $toDate
+  query: |
+    WITH receipt_breakup AS (
+    SELECT
+        pd.id AS pdid,                    
+        SUM(CASE WHEN taxheadcode LIKE 'WS_SECURITY_DEPOSIT' THEN adjustedamount ELSE 0 END) AS securityfee, 
+        SUM(CASE WHEN taxheadcode LIKE 'WS_CONNECTION_FEE' THEN adjustedamount ELSE 0 END) AS connectionfee, 
+        SUM(CASE WHEN taxheadcode LIKE 'WS_OTHER_FEE' THEN adjustedamount ELSE 0 END) AS othefee, 
+        SUM(CASE WHEN taxheadcode LIKE 'WS_ROAD_CUTTING_CHARGE' THEN adjustedamount ELSE 0 END) AS roadcutting                    
+    FROM egcl_billaccountdetail AS bad
+    INNER JOIN egcl_billdetial AS bd ON bd.id = bad.billdetailid
+    INNER JOIN egcl_paymentdetail AS pd ON pd.billid = bd.billid
+    INNER JOIN egcl_payment AS payment ON pd.paymentid = payment.id                  
+    WHERE payment.tenantid =$tenantid 
+      AND payment.paymentstatus != 'CANCELLED' 
+      AND pd.businessservice = 'WS.ONE_TIME_FEE'
+      AND pd.receiptdate >= $fromDate 
+      AND pd.receiptdate <= $toDate
+    GROUP BY pdid
+    )
+    SELECT 
+    pd.tenantid AS tenantid,
+    pd.id,
+    TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate,
+    pd.receiptnumber,
+    payment.totalamountpaid AS amount, 
+    payment.paymentmode AS instrumenttype, 
+    payment.transactionnumber,
+    receipt_breakup.*,
+    TO_CHAR(TO_TIMESTAMP(pd.manualreceiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS g8issuedate, 
+    pd.manualreceiptnumber AS g8receiptno,
+    ws.additionaldetails->>'waterSubUsageType' as usageType,
+    ws.additionaldetails->>'ledgerId' as ledgerid,
+    ws.connectionno as connectionno,
+    ws.applicationno as applicationno,
+    pt.propertyid as propertyid,
+    pt.landarea as plotsize,
+    concat(doorno,',',buildingname,',',street,',',city) as address,
+    ws.additionaldetails->>'connectionCategory' as connectioncategory,
+    ws.additionaldetails->>'ownerName' as ownername,
+    eu.name as collectorname,
+    TO_CHAR(TO_TIMESTAMP(pi.lastmodifiedtime / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') as approvaldate
+    FROM egcl_paymentdetail pd
+    INNER JOIN egcl_payment payment ON pd.paymentid = payment.id
+    INNER JOIN egcl_bill bill ON bill.id = pd.billid
+    INNER JOIN receipt_breakup ON receipt_breakup.pdid = pd.id
+    INNER JOIN eg_ws_connection ws ON ws.applicationno = bill.consumercode
+    inner join eg_pt_property pt on (ws.property_id=pt.propertyid and pt.status!='INACTIVE')
+    inner join eg_pt_address pta on (pta.propertyid=pt.id)
+    inner join eg_wf_processinstance_v2 pi on (pi.businessid=ws.applicationno and pi.action='APPROVE_FOR_CONNECTION')
+    inner join eg_user eu on eu.uuid=pi.lastmodifiedby
+    WHERE payment.paymentstatus != 'CANCELLED'
+    AND pd.businessservice = 'WS.ONE_TIME_FEE'
+    AND payment.tenantid =$tenantid
+  orderby:  ORDER BY pd.receiptdate DESC;
+    
+- reportName: SewerageReportUlb
+  decryptionPathId: ReceiptRegisterShort_V2
+  summary:  Sewerage Report Ulb
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: tenantid
+    label: reports.ws.tenantid
+    type: string
+    source: ws
+    total: false
+  - name: applicationno
+    label: reports.ws.applicationno
+    type: string
+    source: ws
+    total: false
+  - name: connectionno
+    label: reports.ws.connectionno
+    type: string
+    source: ws
+    total: false
+  - name: receiptdate
+    label: reports.ws.receiptdate
+    type: string
+    source: ws
+    total: false
+  - name: receiptnumber
+    label: reports.ws.receiptnumber
+    type: string
+    source: ws
+    total: false
+  - name: amount
+    label: reports.ws.amount
+    type: string
+    source: ws
+    total: false
+  - name: instrumenttype
+    label: reports.ws.instrumenttype
+    type: string
+    source: ws
+    total: false
+  - name: transactionnumber
+    label: reports.ws.transactionnumber
+    type: string
+    source: ws
+    total: false
+  - name: securityfee
+    label: reports.ws.securityfee
+    type: string
+    source: ws
+    total: false
+  - name: connectionfee
+    label: reports.ws.connectionfee
+    type: string
+    source: ws
+    total: false
+  - name: othefee
+    label: reports.ws.othefee
+    type: string
+    source: ws
+    total: false
+  - name: roadcutting
+    label: reports.ws.roadcutting
+    type: string
+    source: ws
+    total: false
+  - name: usagetype
+    label: reports.ws.usagetype
+    type: string
+    source: ws
+    total: false
+  - name: ledgerid
+    label: reports.ws.ledgerid
+    type: string
+    source: ws
+    total: false
+  - name: ownername
+    label: reports.ws.ownername
+    type: string
+    source: ws
+    total: false
+  - name: connectioncategory
+    label: reports.ws.connectioncategory
+    type: string
+    source: ws
+    total: false
+  - name: propertyid
+    label: reports.ws.propertyid
+    type: string
+    source: ws
+    total: false
+  - name: plotsize
+    label: reports.ws.plotsize
+    type: string
+    source: ws
+    total: false
+  - name: address
+    label: reports.ws.address
+    type: string
+    source: ws
+    total: false
+  - name: g8issuedate
+    label: reports.ws.g8issuedate
+    type: string
+    source: ws
+    total: false
+  - name: g8receiptno
+    label: reports.ws.g8receiptno
+    type: string
+    source: ws
+    total: false 
+  - name: collectorname
+    label: reports.ws.approvedby
+    type: string
+    source: ws
+    total: false
+  - name: approvaldate
+    label: reports.ws.approvaldate
+    type: string
+    source: ws
+    total: false
+  searchParams:
+  - name: fromDate
+    label: reports.pt.fromDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND pd.receiptdate >= $fromDate
+  - name: toDate
+    label: reports.pt.toDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND pd.receiptdate <= $toDate
+  query: |
+    WITH receipt_breakup AS (
+    SELECT
+        pd.id AS pdid,                    
+        SUM(CASE WHEN taxheadcode LIKE 'SW_SECURITY_DEPOSIT' THEN adjustedamount ELSE 0 END) AS securityfee, 
+        SUM(CASE WHEN taxheadcode LIKE 'SW_CONNECTION_FEE' THEN adjustedamount ELSE 0 END) AS connectionfee, 
+        SUM(CASE WHEN taxheadcode LIKE 'SW_OTHER_FEE' THEN adjustedamount ELSE 0 END) AS othefee, 
+        SUM(CASE WHEN taxheadcode LIKE 'SW_ROAD_CUTTING_CHARGE' THEN adjustedamount ELSE 0 END) AS roadcutting                    
+    FROM egcl_billaccountdetail AS bad
+    INNER JOIN egcl_billdetial AS bd ON bd.id = bad.billdetailid
+    INNER JOIN egcl_paymentdetail AS pd ON pd.billid = bd.billid
+    INNER JOIN egcl_payment AS payment ON pd.paymentid = payment.id                  
+    WHERE payment.tenantid =$tenantid 
+      AND payment.paymentstatus != 'CANCELLED' 
+      AND pd.businessservice = 'SW.ONE_TIME_FEE'
+      AND pd.receiptdate >= $fromDate 
+      AND pd.receiptdate <= $toDate
+    GROUP BY pdid
+    )
+    SELECT 
+    pd.tenantid AS tenantid,
+    pd.id,
+    TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate,
+    pd.receiptnumber,
+    payment.totalamountpaid AS amount, 
+    payment.paymentmode AS instrumenttype, 
+    payment.transactionnumber,
+    receipt_breakup.*,
+    TO_CHAR(TO_TIMESTAMP(pd.manualreceiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS g8issuedate, 
+    pd.manualreceiptnumber AS g8receiptno,
+    sw.additionaldetails->>'waterSubUsageType' as usageType,
+    sw.additionaldetails->>'ledgerId' as ledgerid,
+    sw.connectionno  as connectionno,
+    sw.applicationno as applicationno,
+    pt.propertyid as propertyid,
+    pt.landarea as plotsize,
+    concat(doorno,',',buildingname,',',street,',',city) as address,
+    sw.additionaldetails->>'connectionCategory' as connectioncategory,
+    sw.additionaldetails->>'ownerName' as ownername,
+    eu.name as collectorname,
+    TO_CHAR(TO_TIMESTAMP(pi.lastmodifiedtime / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') as approvaldate
+    FROM egcl_paymentdetail pd
+    INNER JOIN egcl_payment payment ON pd.paymentid = payment.id
+    INNER JOIN egcl_bill bill ON bill.id = pd.billid
+    INNER JOIN receipt_breakup ON receipt_breakup.pdid = pd.id
+    INNER JOIN eg_sw_connection sw ON sw.applicationno = bill.consumercode
+    inner join eg_pt_property pt on (sw.property_id=pt.propertyid and pt.status!='INACTIVE')
+    inner join eg_pt_address pta on (pta.propertyid=pt.id)
+    inner join eg_wf_processinstance_v2 pi on (pi.businessid=sw.applicationno and pi.action='APPROVE_FOR_CONNECTION')
+    inner join eg_user eu on eu.uuid=pi.lastmodifiedby
+    WHERE payment.paymentstatus != 'CANCELLED'
+    AND pd.businessservice = 'SW.ONE_TIME_FEE'
+    AND payment.tenantid =$tenantid
+  orderby:  ORDER BY pd.receiptdate DESC
+
+- reportName: waterApplicationStatusReport
+  summary:  Water Application Status
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: applicationstatus
+    label: reports.ws.applicationstatus
+    type: string
+    source: ws
+    total: false
+  - name: totalcount
+    label: reports.ws.total
+    type: string
+    source: ws
+    total: true
+  query: |
+    select applicationstatus,count(*) as totalcount from eg_ws_connection where tenantid=$tenantid and applicationstatus not in ('INITIATED')
+  groupby: group by applicationstatus
+
+- reportName: sewerageApplicationStatusReport
+  summary:  Sewerage Application Status
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: applicationstatus
+    label: reports.ws.applicationstatus
+    type: string
+    source: ws
+    total: false
+  - name: totalcount
+    label: reports.ws.total
+    type: string
+    source: ws
+    total: true
+  query: |
+    select applicationstatus,count(*) as totalcount from eg_sw_connection where tenantid=$tenantid and applicationstatus not in ('INITIATED')
+  groupby: group by applicationstatus
+
+- reportName: wssummaryregistercollection
+  decryptionPathId: MiscReceiptULB_v2
+  summary:  WS Summary register collection
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: collectorname
+    label: reports.ws.collectorname
+    type: string
+    source: ws
+    total: false
+  - name: count
+    label: reports.ws.count
+    type: string
+    source: ws
+    total: true
+  - name: sum
+    label: reports.ws.sum
+    type: string
+    source: ws
+    total: true
+  - name: paymentmode
+    label: reports.ws.paymentmode
+    type: string
+    source: ws
+    total: false
+  - name: type
+    label: reports.ws.type
+    type: string
+    source: ws
+    total: false
+  searchParams:
+  - name: fromDate
+    label: reports.pt.fromDate
+    type: epoch
+    source: pt
+    isMandatory: false
+    searchClause: AND pd.receiptdate >= $fromDate
+  - name: toDate
+    label: reports.pt.toDate
+    type: epoch
+    source: pt
+    isMandatory: false
+    searchClause: AND pd.receiptdate <= $toDate    
+  query: |
+    SELECT 
+    SUM(pd.amountpaid) AS sum,
+    COUNT(*) AS count,
+    CASE WHEN payment.paymentmode!= 'CASH' THEN 'ONLINE' ELSE payment.paymentmode END as paymentmode,
+    eu.name AS collectorname,
+    eu.type as type
+    FROM egcl_paymentdetail pd
+    INNER JOIN  egcl_bill AS bill ON bill.id = pd.billid
+    INNER JOIN  eg_user as eu ON eu.id::text = pd.createdby::text
+    INNER JOIN egcl_payment as payment ON payment.id = pd.paymentid
+    WHERE pd.tenantid = $tenantid AND bill.status = 'ACTIVE' AND eu.type in ('EMPLOYEE','CITIZEN','SYSTEM') AND pd.businessservice IN ('WS', 'WS.ONE_TIME_FEE') AND payment.paymentstatus != 'CANCELLED'
+  groupby: GROUP BY eu.username, eu.name, CASE WHEN payment.paymentmode!= 'CASH' THEN 'ONLINE' ELSE payment.paymentmode END,eu.type
+  orderby: ORDER BY CASE WHEN payment.paymentmode!= 'CASH' THEN 'ONLINE' ELSE payment.paymentmode END DESC,eu.username;
+     
+- reportName: swsummaryregistercollection
+  decryptionPathId: MiscReceiptULB_v2
+  summary:  SW Summary register collection
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+  - name: collectorname
+    label: reports.ws.collectorname
+    type: string
+    source: ws
+    total: false
+  - name: count
+    label: reports.ws.count
+    type: string
+    source: ws
+    total: true
+  - name: sum
+    label: reports.ws.sum
+    type: string
+    source: ws
+    total: true
+  - name: paymentmode
+    label: reports.ws.paymentmode
+    type: string
+    source: ws
+    total: false
+  - name: type
+    label: reports.ws.type
+    type: string
+    source: ws
+    total: false
+  searchParams:
+  - name: fromDate
+    label: reports.pt.fromDate
+    type: epoch
+    source: pt
+    isMandatory: false
+    searchClause: AND pd.receiptdate >= $fromDate
+  - name: toDate
+    label: reports.pt.toDate
+    type: epoch
+    source: pt
+    isMandatory: false
+    searchClause: AND pd.receiptdate <= $toDate
+  query: |
+    SELECT 
+    SUM(pd.amountpaid) AS sum,
+    COUNT(*) AS count,
+    CASE WHEN payment.paymentmode!= 'CASH' THEN 'ONLINE' ELSE payment.paymentmode END as paymentmode,
+    eu.name AS collectorname,
+    eu.type as type
+    FROM egcl_paymentdetail pd
+    INNER JOIN  egcl_bill AS bill ON bill.id = pd.billid
+    INNER JOIN  eg_user as eu ON eu.id::text = pd.createdby::text
+    INNER JOIN egcl_payment as payment ON payment.id = pd.paymentid 
+    WHERE pd.tenantid = $tenantid AND bill.status = 'ACTIVE' AND eu.type in ('EMPLOYEE','CITIZEN','SYSTEM') and pd.businessservice IN ('SW', 'SW.ONE_TIME_FEE') AND payment.paymentstatus != 'CANCELLED'
+  groupby: GROUP BY eu.username, eu.name, CASE WHEN payment.paymentmode!= 'CASH' THEN 'ONLINE' ELSE payment.paymentmode END,eu.type
+  orderby: ORDER BY CASE WHEN payment.paymentmode!= 'CASH' THEN 'ONLINE' ELSE payment.paymentmode END DESC,eu.username; 
+     
+     
