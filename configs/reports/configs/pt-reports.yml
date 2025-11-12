@@ -485,7 +485,7 @@ ReportDefinitions:
       (SELECT consumercode, totalamount, amount FROM egcl_receiptheader_v1 AS rh 
       LEFT OUTER JOIN egcl_receiptinstrument_v1 AS ri ON rh.id = ri.receiptheader 
       LEFT OUTER JOIN egcl_instrumentheader_v1 AS ih ON ri.instrumentheader = ih.id 
-      and ih.instrumentstatus	 != 'CANCELLED' 
+      and ih.instrumentstatus     != 'CANCELLED' 
       where rh.status != 'Cancelled'
       ) AS instrument_data ON (pd.property || ':' || pd.assessmentnumber) = instrument_data.consumercode 
     WHERE tenantid = $tenantid
@@ -784,7 +784,7 @@ ReportDefinitions:
       FROM eg_pt_propertydetail_v2 AS pd 
       LEFT OUTER JOIN (SELECT consumercode, totalamount, amount, collectiontype, receiptdate FROM egcl_receiptheader_v1 AS rh 
       LEFT OUTER JOIN egcl_receiptinstrument_v1 AS ri ON rh.id = ri.receiptheader 
-      LEFT OUTER JOIN egcl_instrumentheader_v1 AS ih ON ri.instrumentheader = ih.id and ih.instrumentstatus	 != 'CANCELLED' 
+      LEFT OUTER JOIN egcl_instrumentheader_v1 AS ih ON ri.instrumentheader = ih.id and ih.instrumentstatus     != 'CANCELLED' 
       where rh.status != 'Cancelled' and rh.tenantid != 'pb.testing'  and businessdetails='PT'
       ) AS tbl_amounts ON (pd.property || ':' || pd.assessmentnumber) = tbl_amounts.consumercode 
       WHERE tenantid not in ('pb.testing','pb.ludhiana_legacy')
@@ -874,7 +874,7 @@ ReportDefinitions:
       FROM eg_pt_propertydetail_v2 AS pd 
       LEFT OUTER JOIN (SELECT consumercode, totalamount, amount, collectiontype, receiptdate FROM egcl_receiptheader_v1 AS rh 
       LEFT OUTER JOIN egcl_receiptinstrument_v1 AS ri ON rh.id = ri.receiptheader 
-      LEFT OUTER JOIN egcl_instrumentheader_v1 AS ih ON ri.instrumentheader = ih.id and ih.instrumentstatus	 != 'CANCELLED' 
+      LEFT OUTER JOIN egcl_instrumentheader_v1 AS ih ON ri.instrumentheader = ih.id and ih.instrumentstatus     != 'CANCELLED' 
       where rh.status != 'Cancelled'
       ) AS tbl_amounts ON (pd.property || ':' || pd.assessmentnumber) = tbl_amounts.consumercode 
       WHERE tenantid LIKE CONCAT(SPLIT_PART($tenantid, '.', 1), '%') and tenantid = $tenantid
@@ -1006,7 +1006,7 @@ ReportDefinitions:
     isMandatory: true
     searchClause: AND rh.receiptdate <= $toDate
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with eg_pt_unit_v2_ot as (
       select 
         propertydetail, 
@@ -1363,7 +1363,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND pta.locality IN ($localityArray)
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with eg_pt_unit_v2_ot as (
       select 
         propertydetail, 
@@ -2038,7 +2038,7 @@ ReportDefinitions:
     isMandatory: true
     searchClause: AND pta.locality IN ($localityArray)
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     with eg_pt_unit_v2_ot as (
      select
        propertydetail,
@@ -2439,13 +2439,13 @@ ReportDefinitions:
     type: epoch
     source: pt
     isMandatory: true
-    searchClause: AND pd.receiptdate >= $fromDate
+    searchClause: AND (EXTRACT(EPOCH FROM TO_TIMESTAMP(receiptdate, 'DD-MM-YYYY')) * 1000) >= $fromDate
   - name: toDate
     label: reports.pt.toDate
     type: epoch
     source: pt
     isMandatory: true
-    searchClause: AND pd.receiptdate <= $toDate
+    searchClause: AND (EXTRACT(EPOCH FROM TO_TIMESTAMP(receiptdate, 'DD-MM-YYYY')) * 1000) <= $toDate
   - name: financialyear
     label: Financial Year
     type: singlevaluelist
@@ -2453,69 +2453,25 @@ ReportDefinitions:
     source: pt
     wrapper: true
     isMandatory: false
-    searchClause: AND concat(to_char((To_timestamp(get_fromperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YYYY'),'-', to_char((To_timestamp(get_toperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YY')) = $financialyear
+    searchClause: AND financialyear =$financialyear
   - name: paymentMode
     label: Payment Mode
     type: singlevaluelist
     pattern: 'list://CARD:Card,CASH:Cash,CHEQUE:Cheque,DD:DD,OFFLINE_NEFT:NEFT,OFFLINE_RTGS:RTGS,ONLINE:Online,POSTAL_ORDER:PostalOrder'
     source: pt
     isMandatory: false
-    searchClause: AND payment.paymentmode = replace($paymentMode,',','_')
+    searchClause: AND instrumenttype = replace($paymentMode,',','_')
   query: |
-      -- Use CTE to force query plan, compute & use CTE later
-      WITH receipt_breakup AS (
-                  SELECT
-                    pd.id as pdid,                    
-                    SUM(CASE WHEN taxheadcode = 'PT_ADHOC_PENALTY' THEN adjustedamount ELSE 0 END) as adhocpenalty, 
-                    SUM(CASE WHEN taxheadcode = 'PT_ADHOC_REBATE' THEN adjustedamount ELSE 0 END) as adhocrebate, 
-                    SUM(CASE WHEN taxheadcode = 'PT_FIRE_CESS' THEN adjustedamount ELSE 0 END) as firecess, 
-                    SUM(CASE WHEN taxheadcode = 'PT_CANCER_CESS' THEN adjustedamount ELSE 0 END) as cancercess, 
-                    SUM(CASE WHEN taxheadcode = 'PT_TIME_INTEREST' THEN adjustedamount ELSE 0 END) as interest, 
-                    SUM(CASE WHEN taxheadcode = 'PT_TIME_PENALTY' THEN adjustedamount ELSE 0 END) as penalty, 
-                    SUM(CASE WHEN taxheadcode = 'PT_TIME_REBATE' THEN adjustedamount ELSE 0 END) as rebate,
-                    SUM(CASE WHEN taxheadcode = 'PT_TAX' THEN bad.amount ELSE 0 END) as propertytax,
-                    SUM(CASE WHEN taxheadcode = 'PT_TAX' THEN adjustedamount ELSE 0 END) as paidpropertytax, 
-                    (SUM(CASE WHEN taxheadcode = 'PT_UNIT_USAGE_EXEMPTION' THEN bad.amount ELSE 0 END)
-                    + SUM(CASE WHEN taxheadcode = 'PT_OWNER_EXEMPTION' THEN bad.amount ELSE 0 END) ) as exemption,
-                    (SUM(CASE WHEN taxheadcode = 'PT_ROUNDOFF' THEN adjustedamount ELSE 0 END)
-                    + SUM(CASE WHEN taxheadcode = 'PT_DECIMAL_CEILING_DEBIT' THEN adjustedamount ELSE 0 END)
-                    + SUM(CASE WHEN taxheadcode = 'PT_DECIMAL_CEILING_CREDIT' THEN adjustedamount ELSE 0 END)) as adjustment
-                  FROM egcl_billaccountdetail as bad
-                  INNER JOIN egcl_billdetial as bd on bd.id = bad.billdetailid
-                  INNER JOIN egcl_paymentdetail as pd on pd.billid = bd.billid
-                  INNER JOIN egcl_payment as payment on pd.paymentid=payment.id                  
-                  WHERE payment.tenantid = $tenantid and payment.paymentstatus != 'CANCELLED' and  pd.businessservice='PT'
-                  AND pd.receiptdate >= $fromDate AND pd.receiptdate <= $toDate
-                  GROUP BY pdid
-      )
-      SELECT 
-        pd.tenantid AS tenantid,
-        pd.id,
-        pt.propertyid as consumercode,
-        pt.surveyid as surveyid,
-        to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY')  AS receiptdate,
-        --payment.ifsccode AS bankname,
-        concat(bank_branches.bank_name,' ',bank_branches.branch) as bankname, 
-        receiptnumber,
-        payment.totalamountpaid as amount, 
-        payment.paymentmode as instrumenttype, 
-        payment.transactionnumber,
-        concat(to_char((To_timestamp(get_fromperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YYYY'),'-', to_char((To_timestamp(get_toperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YY')) as financialyear, 
-        to_char((To_timestamp(payment.instrumentdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS transactiondate, 
-        payment.totaldue - payment.totalamountpaid AS pendingamount,
-        Initcap(case when pt.usagecategory like '%.%' then split_part(pt.usagecategory,'.',2) else pt.usagecategory end) as usagetype,
-        (case when eg_user.name is null then '30048|21Fj+c3k2ldB0X3AzIh7atXB' else eg_user.name end)  as collectorname,
-        receipt_breakup.*,
-        to_char((To_timestamp(pd.manualreceiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS g8issuedate, 
-        manualreceiptnumber as g8receiptno
-      FROM egcl_paymentdetail pd Left outer join eg_user on eg_user.id = pd.createdby::INTEGER, egcl_payment payment left outer join bank_branches on bank_branches.ifsc=payment.ifsccode, 
-      (select * from (select *,(row_number() over(partition by propertyid order by lastmodifiedtime desc)) as rw from eg_pt_property  where tenantid=$tenantid) pts where rw=1) as pt, 
-      receipt_breakup, egcl_bill bill
-      --,(select string_agg(distinct propertyid,',') as propertyid, string_agg(distinct locality,',') as locality from eg_pt_address where tenantid=$tenantid group by propertyid ) pt_addr
-      where pd.paymentid=payment.id and bill.id=pd.billid and payment.paymentstatus != 'CANCELLED' and pd.businessservice='PT' and payment.tenantid=$tenantid 
-      and pt.propertyid = bill.consumercode and receipt_breakup.pdid=pd.id  --and pt.status!='INACTIVE' 
-      --and pt_addr.propertyid=pt.id 
-  orderby: ORDER BY pd.receiptdate DESC;
+      -- Use CTE to force query plan, compute & use CTE later 
+      Select receiptnumber as receiptnumber,receiptdate as receiptdate,g8issuedate as g8issuedate,
+      g8receiptno as g8receiptno,amount as amount,propertytax as propertytax,firecess as firecess,
+      cancercess as cancercess,rebate as rebate,adhocrebate as adhocrebate,penalty as penalty,
+      adhocpenalty as adhocpenalty,interest as interest,exemption as exemption,adjustment as adjustment,
+      pendingamount as pendingamount,consumercode as consumercode,usagetype as usagetype,
+      instrumenttype as instrumenttype,transactionnumber as transactionnumber,transactiondate as transactiondate, 
+      bankname as bankname, collectorname as collectorname,financialyear as financialyear from public.mv_pt_receipt_regiester 
+      where tenantid=$tenantid
+  orderby: ORDER BY receiptnumber DESC;
   
   
 - reportName: CancelledReceiptRegister_V2
@@ -2695,9 +2651,9 @@ ReportDefinitions:
                     + SUM(CASE WHEN taxheadcode = 'PT_DECIMAL_CEILING_DEBIT' THEN adjustedamount ELSE 0 END)
                     + SUM(CASE WHEN taxheadcode = 'PT_DECIMAL_CEILING_CREDIT' THEN adjustedamount ELSE 0 END)) as adjustment
                   FROM egcl_billaccountdetail as bad
-                  INNER JOIN egcl_billdetial as bd on bd.id = bad.billdetailid
-                  INNER JOIN egcl_paymentdetail as pd on pd.billid = bd.billid
-                  INNER JOIN egcl_payment as payment on pd.paymentid=payment.id
+                  INNER JOIN egcl_billdetial as bd on bd.id = bad.billdetailid and bd.tenantid=bad.tenantid
+                  INNER JOIN egcl_paymentdetail as pd on pd.billid = bd.billid and bd.tenantid=pd.tenantid
+                  INNER JOIN egcl_payment as payment on pd.paymentid=payment.id and payment.tenantid =bad.tenantid
                   WHERE payment.tenantid = $tenantid and payment.paymentstatus = 'CANCELLED' and  pd.businessservice='PT'
                   GROUP BY pdid
       )
@@ -2778,7 +2734,7 @@ ReportDefinitions:
       (SELECT consumercode, totalamount, amount FROM egcl_receiptheader_v1 AS rh 
       LEFT OUTER JOIN egcl_receiptinstrument_v1 AS ri ON rh.id = ri.receiptheader 
       LEFT OUTER JOIN egcl_instrumentheader_v1 AS ih ON ri.instrumentheader = ih.id 
-      and ih.instrumentstatus	 != 'CANCELLED' 
+      and ih.instrumentstatus     != 'CANCELLED' 
       where rh.status != 'Cancelled'
       ) AS instrument_data ON (pd.property || ':' || pd.assessmentnumber) = instrument_data.consumercode 
     WHERE tenantid = $tenantid
@@ -2985,7 +2941,7 @@ ReportDefinitions:
         Initcap(case when pt.usagecategory like '%.%' then split_part(pt.usagecategory,'.',2) else pt.usagecategory end) as usagetype,
         (CASE WHEN billd.collectiontype='COUNTER' THEN eg_user.name ELSE '30048|23/xn3x2FAxn8vYAN0IdplsOxaE=' END) as collectorname,
         receipt_breakup.*,
-        to_char((To_timestamp(pd.manualreceiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS g8issuedate, 		manualreceiptnumber as g8receiptno,
+        to_char((To_timestamp(pd.manualreceiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS g8issuedate,         manualreceiptnumber as g8receiptno,
         payment.paymentstatus as paystatus
       FROM egcl_paymentdetail pd, eg_user, eg_pt_property    as pt, egcl_billdetial as billd, egcl_payment payment,receipt_breakup, egcl_bill bill, (select bill.id as billid, min(bd.fromperiod) fromperiod, max(bd.toperiod) toperiod from egcl_billdetial bd, egcl_bill bill where bill.id=bd.billid group by bill.id) bd
       WHERE pd.paymentid=payment.id and  eg_user.id = pd.createdby::INTEGER and pt.propertyid = bill.consumercode and bill.id=pd.billid and bill.id=billd.billid and bd.billid=bill.id and payment.paymentstatus = 'CANCELLED' and pd.businessservice='PT' and payment.tenantid not in ('pb.testing','pb.ludhiana_legacy') and receipt_breakup.pdid=pd.id
@@ -3130,7 +3086,7 @@ ReportDefinitions:
     source: pt
     wrapper: true
     isMandatory: false
-    searchClause: AND upper(split_part(pt.usagecategory,'.',1)) = $usage
+    searchClause: AND upper(pt.usagecategory) = $usage
   query: |
     SELECT 
         --initcap(split_part(payment.tenantid, '.', 2)) as tenantid, 
@@ -3266,20 +3222,20 @@ ReportDefinitions:
     searchClause: AND eg_user.id = $collectorname::INTEGER
   query: |
       -- Use CTE to force query plan, compute & use CTE later
-      SELECT 	
-        pt.propertyid as propertyid,	
-        to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as transactiondate,	
-        payment.ifsccode AS bankname, 	
-        receiptnumber,	
-        payment.totalamountpaid as amount, 	
-        payment.paymentmode as instrumenttype, 	
-        payment.transactionnumber as transactionnumber,	
+      SELECT     
+        pt.propertyid as propertyid,    
+        to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as transactiondate,    
+        payment.ifsccode AS bankname,     
+        receiptnumber,    
+        payment.totalamountpaid as amount,     
+        payment.paymentmode as instrumenttype,     
+        payment.transactionnumber as transactionnumber,    
         --concat(to_char((To_timestamp(bd.fromperiod/1000) at time Zone 'Asia/Kolkata'),'YYYY'),'-', to_char((To_timestamp(bd.toperiod/1000) at time Zone 'Asia/Kolkata'),'YYYY')) AS financialyear,
         --concat(to_char((To_timestamp(get_fromperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YYYY'),'-', to_char((To_timestamp(get_toperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YY')) as financialyear,
         getfinancialyear(pd.billid) as financialyear,
         (case when eg_user.name is null then '30048|23/xn3x2FAxn8vYAN0IdplsOxaE=' else eg_user.name end)  as collectorname,
-        --receipt_breakup.*,	
-        to_char((To_timestamp(pd.manualreceiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS g8issuedate, 	
+        --receipt_breakup.*,    
+        to_char((To_timestamp(pd.manualreceiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS g8issuedate,     
         manualreceiptnumber as g8receiptno,
         'NA' as remarks
       FROM egcl_paymentdetail pd Left outer join eg_user on eg_user.id = pd.createdby::INTEGER, egcl_payment payment, eg_pt_property as pt, 
@@ -3404,7 +3360,7 @@ ReportDefinitions:
     searchClause: AND eg_user.id = $collectorname::INTEGER
   query: |
       -- Use CTE to force query plan, compute & use CTE later
-      SELECT 	
+      SELECT     
         pt.propertyid as propertyid,
         oldpropertyid,
         to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as transactiondate,
@@ -3424,7 +3380,7 @@ ReportDefinitions:
       FROM egcl_paymentdetail pd Left outer join eg_user on eg_user.id = pd.createdby::INTEGER, egcl_payment payment, 
       (select * from (select *,(row_number() over(partition by propertyid order by lastmodifiedtime desc)) as rw from eg_pt_property  where tenantid=$tenantid) pts where rw=1) as pt, 
       (select bill.id as billid, bill.consumercode as consumercodei, min(bd.fromperiod) fromperiod, max(bd.toperiod) toperiod from egcl_billdetial bd, egcl_bill bill 
-      where bill.id=bd.billid and bill.tenantid = $tenantid group by bill.id) bd
+      where bill.id=bd.billid and bill.tenantid = $tenantid group by bill.id,bill.consumercode) bd
       where pd.paymentid=payment.id and bd.billid=pd.billid and payment.paymentstatus != 'CANCELLED' and pd.businessservice='PT' and payment.tenantid=$tenantid 
       and pt.propertyid = bd.consumercodei --and pt.status!='INACTIVE'
   orderby: ORDER BY pd.receiptdate DESC;
@@ -3460,7 +3416,7 @@ ReportDefinitions:
     label: reports.pt.paymentamount
     type: string
     source: pt
-    total: false       
+    total: true       
   - name: ownername
     label: reports.pt.ownername
     type: string
@@ -3531,7 +3487,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND pta.locality IN ($localityArray)
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with eg_pt_unit_v2_ot as (
       select 
         propertyid 
@@ -3572,7 +3528,7 @@ ReportDefinitions:
     from egcl_paymentdetail as payd
     inner join egcl_payment as payment on payment.id = payd.paymentid        
     inner join egcl_bill as bill on bill.id = payd.billid 
-    inner join egcl_billdetial as billd on billd.billid=bill.id		 
+    inner join egcl_billdetial as billd on billd.billid=bill.id         
     inner join eg_pt_property    as pt on pt.propertyid = bill.consumercode
     inner join eg_pt_owner as po on po.propertyid = pt.id  and po.status='ACTIVE'
     inner join eg_user as eu on eu.uuid     = po.userid
@@ -3828,6 +3784,11 @@ ReportDefinitions:
     type: string
     source: pt
     total: false
+  - name: paymentmode
+    label: reports.pt.paymentmode
+    type: string
+    source: pt
+    total: false
   - name: adhocpenalty
     label: reports.pt.adhocpenalty
     type: string
@@ -3919,13 +3880,13 @@ ReportDefinitions:
     type: epoch
     source: pt
     isMandatory: true
-    searchClause: AND pd.receiptdate >= $fromDate
+    searchClause: AND (EXTRACT(EPOCH FROM TO_TIMESTAMP(receiptdate, 'DD-MM-YYYY')) * 1000) >= $fromDate
   - name: toDate
     label: reports.pt.toDate
     type: epoch
     source: pt
     isMandatory: true
-    searchClause: AND pd.receiptdate <= $toDate
+    searchClause: AND (EXTRACT(EPOCH FROM TO_TIMESTAMP(receiptdate, 'DD-MM-YYYY')) * 1000) <= $toDate
   - name: collectorname
     label: reports.pt.collectorname
     type: singlevaluelist
@@ -3933,38 +3894,23 @@ ReportDefinitions:
     source: pt
     wrapper: true
     isMandatory: false
-    searchClause: AND eg_user.id = $collectorname::INTEGER
+    searchClause: AND collectorname = $collectorname::INTEGER
   query: |
       -- Use CTE to force query plan, compute & use CTE later
-      SELECT
-        split_part(bd.tenantid,'.',2) as ulb,
-        Count (distinct pd.paymentid) as noofassessments,
-        SUM(CASE WHEN taxheadcode = 'PT_ADHOC_PENALTY' THEN adjustedamount ELSE 0 END) as adhocpenalty,
-        SUM(CASE WHEN taxheadcode = 'PT_ADHOC_REBATE' THEN adjustedamount ELSE 0 END) as adhocrebate,
-        SUM(CASE WHEN taxheadcode = 'PT_FIRE_CESS' THEN adjustedamount ELSE 0 END) as firecess,
-        SUM(CASE WHEN taxheadcode = 'PT_CANCER_CESS' THEN adjustedamount ELSE 0 END) as cancercess,
-        SUM(CASE WHEN taxheadcode = 'PT_TIME_INTEREST' THEN adjustedamount ELSE 0 END) as interest,
-        SUM(CASE WHEN taxheadcode = 'PT_TIME_PENALTY' THEN adjustedamount ELSE 0 END) as penalty,
-        SUM(CASE WHEN taxheadcode = 'PT_TIME_REBATE' THEN adjustedamount ELSE 0 END) as rebate,
-        SUM(CASE WHEN taxheadcode = 'PT_TAX' THEN adjustedamount ELSE 0 END) as propertytax,
-        (SUM(CASE WHEN taxheadcode = 'PT_UNIT_USAGE_EXEMPTION' THEN adjustedamount ELSE 0 END)
-        + SUM(CASE WHEN taxheadcode = 'PT_OWNER_EXEMPTION' THEN adjustedamount ELSE 0 END) )as exemption,
-        ( SUM(CASE WHEN taxheadcode = 'PT_ROUNDOFF' THEN adjustedamount ELSE 0 END)
-        + SUM(CASE WHEN taxheadcode = 'PT_DECIMAL_CEILING_DEBIT' THEN adjustedamount ELSE 0 END)
-        + SUM(CASE WHEN taxheadcode = 'PT_DECIMAL_CEILING_CREDIT' THEN adjustedamount ELSE 0 END)) as adjustment,
-        sum(case when payment.paymentmode='CASH' then bad.adjustedamount else 0 end) as sumcash,
-        sum(case when payment.paymentmode='CHEQUE' then bad.adjustedamount else 0 end) as sumcheque,
-        COUNT(distinct case when payment.paymentmode='CHEQUE' then  concat(payment.paymentmode,payment.instrumentnumber,payment.ifsccode,payment.totalamountpaid)  end) as countcheque,
-        sum(case when payment.paymentmode='ONLINE' then bad.adjustedamount else 0 end) as sumonline,
-        (CASE WHEN payment.paymentmode!='ONLINE' THEN eg_user.name ELSE '30048|23/xn3x2FAxn8vYAN0IdplsOxaE=' END) as collectorname, --for Online collecion show None as collectorname,
-        sum(bad.adjustedamount) as totalamount
-      FROM egcl_billaccountdetail as bad
-      INNER JOIN egcl_billdetial as bd on bd.id = bad.billdetailid
-      INNER JOIN egcl_paymentdetail as pd on pd.billid = bd.billid
-      INNER JOIN egcl_payment as payment on pd.paymentid=payment.id
-      LEFT OUTER JOIN eg_user ON eg_user.id = pd.createdby::INTEGER
-      WHERE bd.tenantid = $tenantid  and payment.paymentstatus != 'CANCELLED' and pd.businessservice='PT'
-  groupby: group by collectorname,bd.tenantid
+      SELECT tenantid AS ulb,instrumenttype AS paymentmode,COUNT(DISTINCT pdid) AS noofassessments, 
+      SUM(adhocpenalty) AS adhocpenalty,SUM(adhocrebate) AS adhocrebate,
+      SUM(firecess) AS firecess,SUM(cancercess) AS cancercess,SUM(interest) AS interest,
+      SUM(penalty) AS penalty,SUM(rebate) AS rebate,SUM(propertytax) AS propertytax,
+      SUM(exemption) AS exemption,SUM(adjustment) AS adjustment,
+      SUM(CASE WHEN instrumenttype = 'CASH' THEN amount ELSE 0 END) AS sumcash,
+      SUM(CASE WHEN instrumenttype = 'CHEQUE' THEN amount ELSE 0 END) AS sumcheque,
+      COUNT(DISTINCT CASE WHEN instrumenttype = 'CHEQUE' THEN CONCAT(instrumenttype, amount) END) AS countcheque,
+      SUM(CASE WHEN instrumenttype = 'ONLINE' THEN amount ELSE 0 END) AS sumonline,
+      CASE WHEN instrumenttype != 'ONLINE' THEN collectorname ELSE '30048|23/xn3x2FAxn8vYAN0IdplsOxaE=' END AS collectorname,
+      SUM(amount) AS totalamount
+      FROM public.mv_pt_receipt_regiester
+      WHERE tenantid = $tenantid
+  groupby: group by CASE WHEN instrumenttype != 'ONLINE' THEN collectorname ELSE '30048|23/xn3x2FAxn8vYAN0IdplsOxaE=' END,tenantid,instrumenttype
   
 - reportName: StateReceiptRegisterSummary_V2
   summary: Receipt Register Summary
@@ -4423,7 +4369,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND pta.locality IN ($localityArray)
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
    with eg_pt_unit_v2_ot as (
      select 
         propertyid, 
@@ -4451,7 +4397,7 @@ ReportDefinitions:
      
      inner join egcl_payment as payment on payment.id = payd.paymentid        
      inner join egcl_bill as bill on bill.id = payd.billid 
-     inner join egcl_billdetial as billd on billd.billid=bill.id		 
+     inner join egcl_billdetial as billd on billd.billid=bill.id         
      inner join eg_pt_property    as pt on pt.propertyid = bill.consumercode
      inner join eg_pt_owner as po on po.propertyid = pt.id  and po.status='ACTIVE'
      inner join eg_user as eu on eu.uuid     = po.userid
@@ -4505,7 +4451,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND pta.locality IN ($localityArray)
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     with eg_pt_unit_v2_ot as (
       select 
         propertyid, 
@@ -4534,7 +4480,7 @@ ReportDefinitions:
     from eg_pt_property pt
     --inner join egcl_payment as payment on payment.id = payd.paymentid        
     --inner join egcl_bill as bill on bill.id = payd.billid 
-    --inner join egcl_billdetial as billd on billd.billid=bill.id		 
+    --inner join egcl_billdetial as billd on billd.billid=bill.id         
     --inner join     as pt on pt.propertyid = bill.consumercode
     inner join eg_pt_owner as po on po.propertyid = pt.id  and po.status='ACTIVE' 
     inner join eg_user as eu on eu.uuid = po.userid
@@ -4599,7 +4545,7 @@ ReportDefinitions:
     source: pt
     total: false
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     with props as 
      (select 
        pt.propertyid as "propertytaxuniqueid",
@@ -4721,12 +4667,12 @@ ReportDefinitions:
   - name: finYear
     label: Financial Year
     type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25'
+    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26'
     source: pt
     isMandatory: true
     searchClause: AND 1=1
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     with props as 
      (select 
        pt.propertyid as "propertytaxuniqueid",
@@ -4828,7 +4774,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND pt.tenantid = $ulb
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     with eg_pt_unit_v2_ot as (
       select 
         propertyid, 
@@ -4866,7 +4812,7 @@ ReportDefinitions:
     from eg_pt_property pt
     --inner join egcl_payment as payment on payment.id = payd.paymentid        
     --inner join egcl_bill as bill on bill.id = payd.billid 
-    --inner join egcl_billdetial as billd on billd.billid=bill.id		 
+    --inner join egcl_billdetial as billd on billd.billid=bill.id         
     --inner join     as pt on pt.propertyid = bill.consumercode
     inner join eg_pt_owner as po on po.propertyid = pt.id  and po.status='ACTIVE' 
     inner join eg_user as eu on eu.uuid     = po.userid
@@ -4879,19 +4825,19 @@ ReportDefinitions:
     and pt.propertyid not in (select propertyid from prop2019 where oldpropertyid in (select concat('RID',previous_returnid) from ikon_2020_21_non_migrated_records where tenantid=$ulb))
   groupby: group by pt.propertyid
   
-- reportName: ULBDEFAULTERPTREPORT_MINI_STATE_V2
+- reportName: Username_mobilenumber_report
   decryptionPathId: ULBDEFAULTERPTREPORT_V2
-  summary: ULB Defaulter Pt report
+  summary: User Name and Mobile Number Report 
   version: 1.0.0
   moduleName: rainmaker-pt
   sourceColumns:
-  - name: ownername
-    label: reports.pt.ownername
+  - name: name
+    label: ownername
     type: string
     source: pt
     total: false  
-  - name: mobileno
-    label: reports.pt.mobileno
+  - name: mobilenumber
+    label: mobileno
     type: string
     source: pt
     total: false   
@@ -4902,14 +4848,14 @@ ReportDefinitions:
     pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
     source: pt
     wrapper: true
-    isMandatory: false
+    isMandatory: true
     searchClause: AND 1=1
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     select mobilenumber,name from eg_user 
     where uuid in (select userid from eg_pt_owner where propertyid in
     (select id from eg_pt_property where status='ACTIVE' and tenantid=$ulb 
-    and propertyid in (select consumercode from egcl_bill where id in (select billid from egcl_billdetial where fromperiod=1554076800000 and toperiod=1585699199000 and tenantid=$ulb and amountpaid>100000) and businessservice='PT')
+    and propertyid in (select consumercode from egcl_bill where id in (select billid from egcl_billdetial where fromperiod=1554076800000 and toperiod=1585699199000 and tenantid=$ulb) and businessservice='PT')
     and propertyid not in (select consumercode from egcl_bill where id in (select billid from egcl_billdetial where fromperiod=1585699200000 and toperiod=1617215399000 and tenantid=$ulb ) and businessservice='PT')
     ))
         
@@ -5241,6 +5187,22 @@ ReportDefinitions:
       and pd.receiptdate>=$fromDate and pd.receiptdate<=$toDate
       GROUP BY financialyear,zonecode
     ),
+        fy2025 as
+    (
+      SELECT 
+        zonecode,
+        sum(payment.totalamountpaid) as amount,
+        count(payment.totalamountpaid) as totalcount,
+        concat(to_char((To_timestamp(get_fromperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YYYY'),'-', to_char((To_timestamp(get_toperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YY')) as financialyear
+      FROM egcl_paymentdetail pd Left outer join eg_user on eg_user.id = pd.createdby::INTEGER, egcl_payment payment, eg_pt_property as pt, egcl_bill bill,
+      (select string_agg(distinct propertyid,',') as propertyid, string_agg(distinct locality,',') as locality from eg_pt_address where tenantid=$tenantid group by propertyid ) pt_addr
+      INNER JOIN eg_bndry_mohalla on eg_bndry_mohalla.localitycode= pt_addr.locality and eg_bndry_mohalla.tenantid=$tenantid
+      where pd.paymentid=payment.id and bill.id=pd.billid and payment.paymentstatus != 'CANCELLED' and pd.businessservice='PT' and payment.tenantid=$tenantid
+      and pt.propertyid = bill.consumercode and pt.status!='INACTIVE' and pt_addr.propertyid=pt.id
+      and concat(to_char((To_timestamp(get_fromperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YYYY'),'-', to_char((To_timestamp(get_toperiod(pd.billid)/1000) at time Zone 'Asia/Kolkata'),'YY'))='2024-25'
+      and pd.receiptdate>=$fromDate and pd.receiptdate<=$toDate
+      GROUP BY financialyear,zonecode
+    ),
     zones as
     (
     select zonecode,string_agg(distinct zonename,',') as zname from eg_bndry_mohalla where tenantid=$tenantid group by zonecode
@@ -5270,11 +5232,12 @@ ReportDefinitions:
       coalesce(fy2022.amount,0) as "2022_23Collection",
       coalesce(fy2023.totalcount,0) as "2023_24PTR",
       coalesce(fy2023.amount,0) as "2023_24Collection",      
-      coalesce(fy2023.totalcount,0) as "2024_25PTR",
-      coalesce(fy2023.amount,0) as "2024_25Collection",      
-      
-      coalesce(fy2013.totalcount,0)+coalesce(fy2014.totalcount,0)+coalesce(fy2015.totalcount,0)+coalesce(fy2016.totalcount,0)+coalesce(fy2017.totalcount,0)+coalesce(fy2018.totalcount,0)+coalesce(fy2019.totalcount,0)+coalesce(fy2020.totalcount,0)+coalesce(fy2021.totalcount,0)+coalesce(fy2022.totalcount,0)+coalesce(fy2023.totalcount,0)+coalesce(fy2024.totalcount,0) as "totalptr",
-      coalesce(fy2013.amount,0)+coalesce(fy2014.amount,0)+coalesce(fy2015.amount,0)+coalesce(fy2016.amount,0)+coalesce(fy2017.amount,0)+coalesce(fy2018.amount,0)+coalesce(fy2019.amount,0)+coalesce(fy2020.amount,0)+coalesce(fy2021.amount,0)+coalesce(fy2022.amount,0)+coalesce(fy2023.amount,0)+coalesce(fy2024.amount,0) as "totalcollection"
+      coalesce(fy2024.totalcount,0) as "2024_25PTR",
+      coalesce(fy2024.amount,0) as "2024_25Collection",      
+      coalesce(fy2025.totalcount,0) as "2025_26PTR",
+      coalesce(fy2025.amount,0) as "2025_26Collection",       
+      coalesce(fy2013.totalcount,0)+coalesce(fy2014.totalcount,0)+coalesce(fy2015.totalcount,0)+coalesce(fy2016.totalcount,0)+coalesce(fy2017.totalcount,0)+coalesce(fy2018.totalcount,0)+coalesce(fy2019.totalcount,0)+coalesce(fy2020.totalcount,0)+coalesce(fy2021.totalcount,0)+coalesce(fy2022.totalcount,0)+coalesce(fy2023.totalcount,0)+coalesce(fy2024.totalcount,0)+coalesce(fy2025.totalcount,0) as "totalptr",
+      coalesce(fy2013.amount,0)+coalesce(fy2014.amount,0)+coalesce(fy2015.amount,0)+coalesce(fy2016.amount,0)+coalesce(fy2017.amount,0)+coalesce(fy2018.amount,0)+coalesce(fy2019.amount,0)+coalesce(fy2020.amount,0)+coalesce(fy2021.amount,0)+coalesce(fy2022.amount,0)+coalesce(fy2023.amount,0)+coalesce(fy2024.amount,0)+coalesce(fy2025.amount,0) as "totalcollection"
     from  zones
     left outer join fy2013 on fy2013.zonecode=zones.zonecode
     left outer join fy2014 on fy2014.zonecode=zones.zonecode
@@ -5288,6 +5251,7 @@ ReportDefinitions:
     left outer join fy2022 on fy2022.zonecode=zones.zonecode
     left outer join fy2023 on fy2023.zonecode=zones.zonecode
     left outer join fy2024 on fy2024.zonecode=zones.zonecode
+    left outer join fy2025 on fy2025.zonecode=zones.zonecode
     where 1=1
   orderby: order by zonename
   
@@ -5720,7 +5684,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND egcl_billdetial.tenantid=$ulb
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     select distinct bill.consumercode,pt.usagecategory,pd.receiptnumber ,p.totalamountpaid,
       concat(pa.doorno,' ',pa.buildingname,pa.street,' ',pa.city,' ,',pa.pincode) as address, u.name as ownername, u.mobilenumber as mobileno
       from egcl_payment p inner join
@@ -6011,18 +5975,6 @@ ReportDefinitions:
     source: pt
     total: false
   searchParams:
-  - name: fromDate
-    label: reports.pt.fromDate
-    type: epoch
-    source: pt
-    isMandatory: false
-    searchClause: AND p.createdtime >= $fromDate
-  - name: toDate
-    label: reports.pt.toDate
-    type: epoch
-    source: pt
-    isMandatory: false
-    searchClause: AND p.createdtime <= $toDate
   - name: ulb
     label: ULB
     type: singlevaluelist
@@ -6038,7 +5990,7 @@ ReportDefinitions:
       on o.userid=u.uuid and o.status='ACTIVE' inner join eg_pt_address as a on p.id=a.propertyid 
       left outer join eg_bndry_mohalla as localnames on a.locality=localnames.localitycode
       where p.tenantid!='pb.testing' and p.status='ACTIVE' 
-      and 
+      and  p.surveyid is not null and 
       o.propertyid in (select id  from eg_pt_property where tenantid!='pb.testing' and status='ACTIVE')
   orderby: ORDER BY p.propertyid
   
@@ -6118,7 +6070,7 @@ ReportDefinitions:
   - name: finYear
     label: Financial Year
     type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25'
+    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26'
     source: pt
     isMandatory: false
     searchClause: AND 1=1
@@ -6199,7 +6151,7 @@ ReportDefinitions:
     label: reports.pt.transactiondate
     type: string
     source: pt
-    total: false	
+    total: false    
   - name: g8issuedate
     label: reports.pt.g8issuedate
     type: string
@@ -6353,7 +6305,7 @@ ReportDefinitions:
         --p.blockcode as block
       from report_payments as rp
       inner join assessments as asmt on  asmt.billid = rp.billid -- asmt.billid like concat('%',rp.billid,'%')
-      --inner join report_properties p on (p.propertyid=rp.propertyid and p.propertystatus='ACTIVE')
+      inner join report_properties p on (p.propertyid=rp.propertyid and p.propertystatus='ACTIVE')
       where rp.paymentstatus!='CANCELLED' and rp.tenantid=$tenantid
   orderby: order by receiptnumber
   
@@ -6446,7 +6398,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND pt.localitycode IN ($localityArray)
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with owners as 
       (
       select 
@@ -6647,6 +6599,16 @@ ReportDefinitions:
     type: string
     source: pt
     total: true
+  - name: 2025_26PTR
+    label: reports.pt.2025_26_PTR
+    type: string
+    source: pt
+    total: true      
+  - name: 2025_26Collection
+    label: reports.pt.2025_26Collection
+    type: string
+    source: pt
+    total: true    
   - name: totalptr
     label: reports.pt.totalptr
     type: string
@@ -6713,6 +6675,8 @@ ReportDefinitions:
       sum(case when assessmentyears='2023-24' then totalcount else 0 end) as "2023_24PTR",
       sum(case when assessmentyears='2024-25' then amount else 0 end) as "2024_25Collection",
       sum(case when assessmentyears='2024-25' then totalcount else 0 end) as "2024_25PTR",
+      sum(case when assessmentyears='2025-26' then amount else 0 end) as "2025_26Collection",      
+      sum(case when assessmentyears='2025-26' then totalcount else 0 end) as "2025_26PTR",      
       sum(amount) as totalcollection,
       sum(totalcount) as totalptr
     from summary
@@ -6874,21 +6838,38 @@ ReportDefinitions:
     isMandatory: true
     searchClause: AND 1=1
   query: |
-   --S.no    Service Name ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number Existing Property ID    Type Of Property Mobile Number    Address
+   --S.no    Service Name ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number Existing Property ID    Type Of Property Mobile NumberAddress
     with summary as
     (
-        select 
-          assessmentyears,
-          blockname,
-          sum(totalamount) as amount,
-          count(distinct receiptnumber) as totalcount
-        from report_assessments as asmt
-        inner join report_properties as pt on pt.propertyid=asmt.propertyid
-        inner join report_payments as payment on payment.billid=asmt.billid and (asmt.totalamount>0 or payment.amoutpaid=0)
-        where payment.paymentstatus!='CANCELLED' and pt.tenantid=$tenantid
-        and asmt.createdtime>=$fromDate
-        and asmt.createdtime<=$toDate
-        group by assessmentyears,blockname
+       WITH preferred_props AS (
+        SELECT *
+        FROM (
+          SELECT *,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY propertyid
+                   ORDER BY CASE WHEN propertystatus = 'ACTIVE' THEN 1 ELSE 2 END
+                 ) AS rn
+          FROM report_properties
+        ) x
+        WHERE rn = 1
+      )
+      
+      SELECT 
+        assessmentyears,
+        blockname,
+          SUM(totalamount) AS amount,
+          COUNT(DISTINCT receiptnumber) AS totalcount   
+      FROM report_assessments AS asmt
+      INNER JOIN preferred_props AS pt
+          ON pt.propertyid = asmt.propertyid
+      INNER JOIN report_payments AS payment
+          ON payment.billid = asmt.billid
+      WHERE payment.paymentstatus != 'CANCELLED' and pt.propertystatus = 'ACTIVE' 
+        AND pt.tenantid = $tenantid
+        AND payment.receiptdate >= $fromDate
+        AND payment.receiptdate <= $toDate 
+      GROUP BY assessmentyears,blockname
+
       )
     select
       blockname,
@@ -6919,7 +6900,7 @@ ReportDefinitions:
       sum(amount) as totalcollection,
       sum(totalcount) as totalptr
     from summary 
-    where 1=1
+    where 1=1 
   groupby: group by blockname
   
 - reportName: PT_NO_PAYMENT_DEFAULTERS_REPORT
@@ -7486,7 +7467,7 @@ ReportDefinitions:
   
   
 - reportName: cybertech_additional_transactions
-  summary: CyberTech Additional Transactions
+  summary: Patiala Cybertech legacy Receipts
   version: 1.0.0
   moduleName: rainmaker-pt
   sourceColumns:
@@ -8005,7 +7986,7 @@ ReportDefinitions:
       
 - reportName: DEFAULTER_REPORT_WITH_LOCALITY
   decryptionPathId: ULBDEFAULTERPTREPORT_V2
-  summary: Occupancy Type Report
+  summary: DEFAULTER REPORT WITH LOCALITY
   version: 1.0.0
   moduleName: rainmaker-pt
   additionalConfig:
@@ -8085,18 +8066,13 @@ ReportDefinitions:
     source: pt
     isMandatory: true
     searchClause: and assessments.fy not like concat('%',$fy,'%')
-  - name: blockname
-    label: reports.pt.blockname
-    type: string
+  - name: localityArray
+    label: zoneList
+    type: boundarylist
     source: pt
+    wrapper: true
     isMandatory: false
-    searchClause: AND upper(blockname) LIKE CONCAT('%',upper($blockname),'%')
-  - name: localityname
-    label: reports.pt.localityname
-    type: string
-    source: pt
-    isMandatory: false
-    searchClause: AND upper(localityname) LIKE CONCAT('%',upper($localityname),'%')
+    searchClause: AND pt.locality IN ($localityArray)        
   query: |
       -- Use CTE to force query plan, compute & use CTE later
       with assessments as
@@ -8142,7 +8118,7 @@ ReportDefinitions:
 
 - reportName: DEFAULTER_REPORT_WITH_LOCALITY_UNPAID_DEMAND
   decryptionPathId: ULBDEFAULTERPTREPORT_V2
-  summary: Occupancy Type Report
+  summary: DEFAULTERS UNPAID DEMAND
   version: 1.0.0
   moduleName: rainmaker-pt
   additionalConfig:
@@ -8234,18 +8210,13 @@ ReportDefinitions:
     source: pt
     isMandatory: true
     searchClause: and 1=1
-  - name: blockname
-    label: reports.pt.blockname
-    type: string
+  - name: localityArray
+    label: zoneList
+    type: boundarylist
     source: pt
+    wrapper: true
     isMandatory: false
-    searchClause: AND upper(blockname) LIKE CONCAT('%',upper($blockname),'%')
-  - name: localityname
-    label: reports.pt.localityname
-    type: string
-    source: pt
-    isMandatory: false
-    searchClause: AND upper(localityname) LIKE CONCAT('%',upper($localityname),'%')
+    searchClause: AND pt.locality IN ($localityArray)        
   query: |
       -- Use CTE to force query plan, compute & use CTE later
       with properties as
@@ -8332,49 +8303,49 @@ ReportDefinitions:
   groupby: GROUP BY category,property_type
   orderby: ORDER BY category 
   
-- reportName: TopPayersReportCOM_V2
+- reportName: TopPayersReport
   decryptionPathId: ULBDEFAULTERPTREPORT_V2
-  summary: ULB Defaulter Pt report
+  summary: Top Payers Report
   version: 1.0.0
   moduleName: rainmaker-pt
   sourceColumns:
   - name: consumercode
-    label: reports.pt.consumercode
+    label: Property Id
     type: string
     source: pt
     total: false  
   - name: receiptnumber
-    label: reports.pt.receiptnumber
+    label: Receipt Number
     type: string
     source: pt
     total: false
   - name: totalamountpaid
-    label: reports.pt.totalamountpaid
+    label: Total Amountpaid
     type: string
     source: pt
     total: false
   - name: fy
-    label: reports.pt.fy
+    label: FY
     type: string
     source: pt
     total: false
   - name: ownername
-    label: reports.pt.ownername
+    label: Owner Name
     type: string
     source: pt
     total: false  
   - name: usagecategory
-    label: reports.pt.usagecategory
+    label: Usage Category
     type: string
     source: pt
     total: false        
   - name: mobileno
-    label: reports.pt.mobilenumber
+    label: Mobile Number
     type: string
     source: pt
     total: false   
   - name: address
-    label: reports.pt.address
+    label: Address
     type: string
     source: pt
     total: false
@@ -8390,19 +8361,19 @@ ReportDefinitions:
   - name: finYear
     label: Financial Year
     type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25'
+    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26'
     source: pt
     isMandatory: true
     searchClause: AND to_char((To_timestamp(bd.fromperiod/1000) at time Zone 'Asia/Kolkata'),'YYYY') || '-' || to_char((To_timestamp(bd.toperiod/1000) at time Zone 'Asia/Kolkata'),'YY')=$finYear
-  - name: usageCat
-    label: Usage Category
+  - name: usagecategory
+    label: Category
     type: singlevaluelist
-    pattern: 'list://NONRESIDENTIAL.COMMERCIAL:Commercial,MIXED:Mixed,NONRESIDENTIAL.INDUSTRIAL:Industrial,NONRESIDENTIAL.INSTITUTIONAL:Institutional'
-    source: pt
-    isMandatory: false
-    searchClause: and 1=1
+    pattern: 'list://RESIDENTIAL:RESIDENTIAL,NONRESIDENTIAL.COMMERCIAL:NONRESIDENTIAL.COMMERCIAL,NONRESIDENTIAL.INSTITUTIONAL:NONRESIDENTIAL.INSTITUTIONANONRESIDENTIAL:NONRESIDENTIAL,NONRESIDENTIAL.OTHERS:NONRESIDENTIAL.OTHERS,MIXED:MIXED'
+    source: ws
+    isMandatory: true
+    searchClause: AND pt.usagecategory = $usagecategory
   query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
+   --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Type Of Property    Mobile Number       Address
     select distinct bd.consumercode,pt.usagecategory,pd.receiptnumber ,p.totalamountpaid,
       to_char((To_timestamp(bd.fromperiod/1000) at time Zone 'Asia/Kolkata'),'YYYY') || '-' || to_char((To_timestamp(bd.toperiod/1000) at time Zone 'Asia/Kolkata'),'YY') as fy,
       concat(pa.doorno,' ',pa.buildingname,pa.street,' ',pa.city,' ,',pa.pincode) as address, u.name as ownername, u.mobilenumber as mobileno
@@ -8410,92 +8381,15 @@ ReportDefinitions:
     inner join egcl_paymentdetail pd on pd.paymentid=p.id and p.paymentstatus !='CANCELLED' and p.tenantid=$ulb and pd.businessservice='PT'
     inner join  egbs_bill_v1 bill on bill.id=pd.billid
     inner join egbs_billdetail_v1 bd on bill.id=bd.billid
-    inner join eg_pt_property pt on bd.consumercode=pt.propertyid and pt.status='ACTIVE' and  pt.usagecategory like '%NONRESIDENTIAL%'
+    inner join eg_pt_property pt on bd.consumercode=pt.propertyid and pt.status='ACTIVE' 
     inner join eg_pt_address pa on pa.propertyid=pt.id
     inner join eg_pt_owner po on po.propertyid=pt.id inner join eg_user u on u.uuid=po.userid and u.active=true
     where p.totalamountpaid>=10000
   orderby: order by p.totalamountpaid desc limit 300
- 
-- reportName: TopPayersReportRESD_V2
-  decryptionPathId: ULBDEFAULTERPTREPORT_V2
-  summary: ULB Defaulter Pt report
-  version: 1.0.0
-  moduleName: rainmaker-pt
-  sourceColumns:
-  - name: consumercode
-    label: reports.pt.consumercode
-    type: string
-    source: pt
-    total: false  
-  - name: receiptnumber
-    label: reports.pt.receiptnumber
-    type: string
-    source: pt
-    total: false
-  - name: totalamountpaid
-    label: reports.pt.totalamountpaid
-    type: string
-    source: pt
-    total: false
-  - name: fy
-    label: reports.pt.fy
-    type: string
-    source: pt
-    total: false
-  - name: ownername
-    label: reports.pt.ownername
-    type: string
-    source: pt
-    total: false  
-  - name: usagecategory
-    label: reports.pt.usagecategory
-    type: string
-    source: pt
-    total: false        
-  - name: mobileno
-    label: reports.pt.mobilenumber
-    type: string
-    source: pt
-    total: false   
-  - name: address
-    label: reports.pt.address
-    type: string
-    source: pt
-    total: false
-  searchParams:
-  - name: ulb
-    label: ULB
-    type: singlevaluelist
-    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
-    source: pt
-    wrapper: true
-    isMandatory: false
-    searchClause: AND 1=1
-  - name: finYear
-    label: Financial Year
-    type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24'
-    source: pt
-    isMandatory: true
-    searchClause: AND to_char((To_timestamp(bd.fromperiod/1000) at time Zone 'Asia/Kolkata'),'YYYY') || '-' || to_char((To_timestamp(bd.toperiod/1000) at time Zone 'Asia/Kolkata'),'YY')=$finYear
-  query: |
-   --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Type Of Property	Mobile Number   	Address
-    select distinct bd.consumercode,pt.usagecategory,pd.receiptnumber ,p.totalamountpaid,
-      to_char((To_timestamp(bd.fromperiod/1000) at time Zone 'Asia/Kolkata'),'YYYY') || '-' || to_char((To_timestamp(bd.toperiod/1000) at time Zone 'Asia/Kolkata'),'YY') as fy,
-      concat(pa.doorno,' ',pa.buildingname,pa.street,' ',pa.city,' ,',pa.pincode) as address, u.name as ownername, u.mobilenumber as mobileno
-    from egcl_payment p 
-    inner join egcl_paymentdetail pd on pd.paymentid=p.id and p.paymentstatus !='CANCELLED' and p.tenantid=$ulb and pd.businessservice='PT'
-    inner join  egbs_bill_v1 bill on bill.id=pd.billid
-    inner join egbs_billdetail_v1 bd on bill.id=bd.billid
-    inner join eg_pt_property pt on bd.consumercode=pt.propertyid and pt.status='ACTIVE' and pt.usagecategory='RESIDENTIAL'
-    inner join eg_pt_address pa on pa.propertyid=pt.id
-    inner join eg_pt_owner po on po.propertyid=pt.id inner join eg_user u on u.uuid=po.userid and u.active=true
-    where p.totalamountpaid>=1000
-  orderby: order by p.totalamountpaid desc limit 300
   
 - reportName: ReceiptRegisterGatewayTxnId_V2
   decryptionPathId: ReceiptRegisterShort_V2
-  summary: Receipt Register GatewayTxnId
+  summary: Online reconsiliation report
   version: 1.0.0
   moduleName: rainmaker-pt
   additionalConfig:
@@ -8580,7 +8474,7 @@ ReportDefinitions:
     searchClause: AND eg_user.id = $collectorname::INTEGER
   query: |
       -- Use CTE to force query plan, compute & use CTE later
-      SELECT 	
+      SELECT     
         pt.propertyid as propertyid,
         to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as transactiondate,        
         receiptnumber,
@@ -8785,14 +8679,14 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND pt.tenantid = $ulb    
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with owners as 
       (
       select 
           split_part(string_agg(ownername,','),',',1) as ownername,
           split_part(string_agg(mobilenumber,','),',',1) as mobilenumber,
           split_part(string_agg(guardianname,','),',',1) as guardianname,
-          split_part(string_agg(emailid,','),',',1) as emailid,			  
+          split_part(string_agg(emailid,','),',',1) as emailid,              
           propertyid
           from report_owners where status='ACTIVE' and tenantid =$ulb                
           group by propertyid
@@ -8938,7 +8832,7 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND upper(pt.additionalDetails->>'businessName') LIKE CONCAT('%',upper($nameofbusiness),'%')
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with properties as
     (
       select distinct propertyid as propertyid from eg_pt_unit where tenantid=$tenantid and usagecategory LIKE CONCAT('%',upper($category),'%') --like '%EDUCATION%'  
@@ -9090,12 +8984,12 @@ ReportDefinitions:
   - name: finYear
     label: Financial Year
     type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25'
+    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26'
     source: pt
     isMandatory: true
     searchClause: AND 1=1
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with properties as
     (
       select distinct propertyid as propertyid from eg_pt_unit where tenantid=$tenantid and usagecategory LIKE CONCAT('%',upper($category),'%') --like '%EDUCATION%'
@@ -9256,12 +9150,12 @@ ReportDefinitions:
   - name: finYear
     label: Financial Year
     type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25'
+    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26'
     source: pt
     isMandatory: true
     searchClause: AND 1=1
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
     with owners as
     ( 
     select
@@ -9398,7 +9292,7 @@ ReportDefinitions:
   - name: fy
     label: Financial Year
     type: singlevaluelist
-    pattern: 'list://2015:2015-16,2016:2016-17,2017:2017-18,2018:2018-19,2019:2019-20,2020:2020-21,2021:2021-22,2022:2022-23,2023:2023-24,2024-25:2024-25'
+    pattern: 'list://2015:2015-16,2016:2016-17,2017:2017-18,2018:2018-19,2019:2019-20,2020:2020-21,2021:2021-22,2022:2022-23,2023:2023-24,2024-25:2024-25,2025-26:2025-26'
     source: pt
     isMandatory: false
     searchClause: and d.fy like concat('%',$fy,'%')
@@ -9428,92 +9322,96 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND upper(localityname) LIKE CONCAT('%',upper($localityname),'%')
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
-    with owners as
-    ( 
-    select
-      split_part(string_agg(ownername,','),',',1) as ownername,
-      split_part(string_agg(mobilenumber,','),',',1) as mobilenumber,
-      propertyid
-    from report_owners
-    where tenantid=$tenantid  and status='ACTIVE' and propertyid in (select propertyid from report_unpaid_demand where tenantid=$tenantid)
-    group by propertyid
-    ),
-    units as
-    (
-      select distinct propertyid as propertyid,string_agg(usagecategory,',') as unitusage from report_units where propertyid in (select propertyid from report_unpaid_demand where tenantid=$tenantid)  and active=true group by propertyid
-    )
-    select 
-      d.propertyid as propertyid, 
-      pt.oldpropertyid as oldpropertyid,
-      pt.surveyid as surveyid,
-      d.demand as tentativedemand, 
-      d.fy as assessmentyear, 
-      pt.address as address, 
-      pt.blockname as blockname,
-      pt.propertyusagetype as propertycategory,
-      pt.propertytype as propertytype,
-      pt.ownershipcategory as ownership,
-      pt.plotsize as plotsize,
-      pt.firmbusinessname as businessname,
-      pt.localityname as localityname,
-      owners.ownername as ownername,
-      owners.mobilenumber as mobileno
-    from report_unpaid_demand d  
-    left join report_properties pt on pt.propertyid=d.propertyid and pt.propertystatus!='INACTIVE'
-    inner join units u on u.propertyid=pt.propertyid 
-    inner join owners on owners.propertyid=pt.propertyid
-    where d.tenantid=$tenantid and d.demand>0
+    --S.no    Service Name    ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number    Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property    Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id    Address
+    WITH owners AS (
+    SELECT propertyid,
+    SPLIT_PART(STRING_AGG(ownername, ','), ',', 1) AS ownername,
+    SPLIT_PART(STRING_AGG(mobilenumber, ','), ',', 1) AS mobilenumber
+    FROM report_owners
+    WHERE tenantid = $tenantid
+    AND status = 'ACTIVE'
+    GROUP BY propertyid ),
+    units AS (
+    SELECT
+    propertyid,
+    STRING_AGG(usagecategory, ',') AS unitusage
+    FROM report_units
+    WHERE tenantid = $tenantid
+    AND active = TRUE
+    GROUP BY propertyid )
+    SELECT 
+    d.propertyid AS propertyid, 
+    pt.oldpropertyid AS oldpropertyid,
+    pt.surveyid AS surveyid,
+    d.demand AS tentativedemand, 
+    d.fy AS assessmentyear,
+    pt.address AS address,
+    pt.blockname AS blockname,
+    pt.propertyusagetype AS propertycategory,
+    pt.propertytype AS propertytype,
+    pt.ownershipcategory AS ownership,
+    pt.plotsize AS plotsize,
+    pt.firmbusinessname AS businessname,
+    pt.localityname AS localityname,
+    COALESCE(o.ownername, 'N/A') AS ownername,
+    COALESCE(o.mobilenumber, 'N/A') AS mobileno
+    FROM report_unpaid_demand d
+    LEFT JOIN report_properties pt ON pt.propertyid = d.propertyid
+    AND pt.propertystatus != 'INACTIVE'
+    LEFT JOIN units u ON u.propertyid = d.propertyid
+    LEFT JOIN owners o ON o.propertyid = d.propertyid
+    WHERE d.tenantid = $tenantid
+    AND d.demand > 0
     
     
 - reportName: STATEDEFAULTER_REPORT_WITH_LOCALITY_UNPAID_DEMAND_NEW
-  decryptionPathId: ULBPTDataDumpReport_V2
-  summary: ULB level report
+  decryptionPathId: ULBDEFAULTERPTREPORT_V2
+  summary: ULB_PT_DEFAULTER
   version: 1.0.0
   moduleName: rainmaker-pt
   sourceColumns:
   - name: propertyid
-    label: reports.pt.propertyid
+    label: reports.pt.propertyId
     type: string
     source: pt
     total: false
   - name: oldpropertyid
-    label: reports.pt.oldpropertyid
+    label: reports.pt.oldpropertyId
     type: string
     source: pt
     total: false
-  - name: surveyid
-    label: reports.pt.surveyid
+  - name: businessname
+    label: reports.pt.busnessname
     type: string
     source: pt
-    total: false 
-  - name: tentativedemand
-    label: reports.pt.tentativedemand
+    total: false
+  - name: financialyear
+    label: reports.pt.financialyear
+    type: string
+    source: pt
+    total: false
+  - name: latestfy
+    label: reports.pt.latestfy
+    type: string
+    source: pt
+    total: false
+  - name: max_pt_tax
+    label: reports.pt.max_pt_tax
     type: string
     source: pt
     total: true
-  - name: assessmentyear
-    label: reports.pt.assessmentyear
+  - name: max_paid
+    label: reports.pt.max_paid
     type: string
     source: pt
-    total: false
+    total: true
   - name: propertytype
     label: reports.pt.propertytype
     type: string
     source: pt
     total: false
-  - name: ownership
-    label: reports.pt.ownership
-    type: string
-    source: pt
-    total: false    
-  - name: propertycategory
-    label: reports.pt.propertycategory
-    type: string
-    source: pt
-    total: false
-  - name: businessname
-    label: reports.pt.businessname
+  - name: propertyusagetype
+    label: reports.pt.propertyusagetype
     type: string
     source: pt
     total: false
@@ -9522,18 +9420,8 @@ ReportDefinitions:
     type: string
     source: pt
     total: false
-  - name: plotsize
-    label: reports.pt.plotsize
-    type: string
-    source: pt
-    total: false
-  - name: localityname
-    label: reports.pt.locality
-    type: string
-    source: pt
-    total: false
-  - name: blockname
-    label: reports.pt.blockname
+  - name: block
+    label: reports.pt.block
     type: string
     source: pt
     total: false
@@ -9547,90 +9435,75 @@ ReportDefinitions:
     type: string
     source: pt
     total: false
-  searchParams:
-  - name: nameofbusiness
-    label: reports.pt.nameofbusinness
-    type: string
-    source: pt
-    isMandatory: false
-    searchClause: AND upper(pt.firmbusinessname) LIKE CONCAT('%',upper($nameofbusiness),'%')
-  - name: fy
+  searchParams:  
+  - name: finYear
     label: Financial Year
     type: singlevaluelist
-    pattern: 'list://2015:2015-16,2016:2016-17,2017:2017-18,2018:2018-19,2019:2019-20,2020:2020-21,2021:2021-22,2022:2022-23,2023:2023-24,2024-25:2024-25'
+    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26'
     source: pt
     isMandatory: false
-    searchClause: and d.fy like concat('%',$fy,'%')
-  - name: usageCat
-    label: Usage Category
+    searchClause: AND 1=1
+  - name: usageType
+    label: Usage Type
     type: singlevaluelist
-    pattern: 'list://NONRESIDENTIAL:NONRESIDENTIAL,MIXED:MIXED,RESIDENTIAL:RESIDENTIAL'
+    pattern: 'list://RESIDENTIAL:Residential,NONRESIDENTIAL:NonResidential,MIXED:Mixed'
     source: pt
     isMandatory: false
-    searchClause: and pt.propertyusagetype like concat($usageCat,'%') 
-  - name: usageSubCat
-    label: Usage Sub Category
-    type: string
+    searchClause: AND split_part(props.propertyusagetype,'.',1) = $usageType
+  - name: localityArray
+    label: reports.pt.zoneList
+    type: boundarylist
     source: pt
     isMandatory: false
-    searchClause: u.unitusage like concat('%',upper($usageSubCat),'%') 
-  - name: blockname
-    label: reports.pt.blockname
-    type: string
-    source: pt
-    isMandatory: false
-    searchClause: AND upper(blockname) LIKE CONCAT('%',upper($blockname),'%')
-  - name: localityname
-    label: reports.pt.localityname
-    type: string
-    source: pt
-    isMandatory: false
-    searchClause: AND upper(localityname) LIKE CONCAT('%',upper($localityname),'%')
+    searchClause: AND props.localitycode IN ($localityArray)
   - name: ulb
     label: ULB
     type: singlevaluelist
     pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
     source: pt
     wrapper: true
-    isMandatory: false
-    searchClause: AND pt.tenantid = $ulb    
+    isMandatory: true
+    searchClause: AND props.tenantid = $tenantid
   query: |
-    --S.no    Service Name	ULB    Property Tax Unique ID    Date Of Transcation    Receipt Number	Existing Property ID    Owner Name    Guardian Name    Total Area (SQ.YARD)    Covered  Area/Built Area (SQ.FEET)    Floors    Occupancy (Rented,Self /Unoccupied)    Type Of Property	Mobile Number    Transcation Mode of Payment    Payment Amount    Payment Date    Email Id	Address
-    with owners as
-    ( 
-    select
-      split_part(string_agg(ownername,','),',',1) as ownername,
-      split_part(string_agg(mobilenumber,','),',',1) as mobilenumber,
-      propertyid
-    from report_owners
-    where tenantid!='pb.testing'  and status='ACTIVE' and propertyid in (select propertyid from report_unpaid_demand where tenantid!='pb.testing')
-    group by propertyid
-    ),
-    units as
+    with assessments as
     (
-      select distinct propertyid as propertyid,string_agg(usagecategory,',') as unitusage from report_units where propertyid in (select propertyid from report_unpaid_demand where tenantid!='pb.testing')  and active=true group by propertyid
+        select 
+            propertyid,
+            string_agg(concat(assessmentyears,' (Rs.',totalamount,')'),', ') as fy,
+            max(assessmentyears) as latest_fy,
+            max(totalamount) as maxtotal,
+            max(propertytax) as max_pt_tax
+        from report_assessments 
+        where tenantid=$tenantid and propertyid not in (select propertyid from report_assessments where tenantid=$tenantid and assessmentyears =$finYear)
+            group by propertyid
+    ),
+    owners as 
+    (
+        select 
+        split_part(string_agg(ownername,','),',',1) as ownername,
+        split_part(string_agg(mobileNumber,','),',',1) as mobileNumber,
+        propertyid
+        from report_owners where tenantid=$tenantid and status='ACTIVE'
+        group by propertyid
     )
     select 
-      d.propertyid as propertyid, 
-      pt.oldpropertyid as oldpropertyid,
-      pt.surveyid as surveyid,
-      d.demand as tentativedemand, 
-      d.fy as assessmentyear, 
-      pt.address as address, 
-      pt.blockname as blockname,
-      pt.propertyusagetype as propertycategory,
-      pt.propertytype as propertytype,
-      pt.ownershipcategory as ownership,
-      pt.plotsize as plotsize,
-      pt.firmbusinessname as businessname,
-      pt.localityname as localityname,
-      owners.ownername as ownername,
-      owners.mobilenumber as mobileno
-    from report_unpaid_demand d  
-    left join report_properties pt on pt.propertyid=d.propertyid and pt.propertystatus!='INACTIVE'
-    inner join units u on u.propertyid=pt.propertyid 
-    inner join owners on owners.propertyid=pt.propertyid
-    where d.tenantid!='pb.testing' and d.demand>0
+        assessments.propertyid as propertyid,
+        props.oldpropertyid as oldpropertyid,
+        props.firmbusinessname as businessname,
+        assessments.fy as financialyear,
+        assessments.latest_fy as latestfy,
+        assessments.max_pt_tax as max_pt_tax,
+        assessments.maxtotal as max_paid,
+        props.propertytype as propertytype,
+        propertyusagetype as propertyusagetype,
+        concat(address,' ',localityname) as address,
+        blockcode as block,
+        owners.ownername as ownername,
+        owners.mobileNumber as mobileno
+    from report_properties props
+    inner join assessments on assessments.propertyid=props.propertyid
+    inner join owners on owners.propertyid=props.propertyid 
+    where tenantid=$tenantid     
  
 - reportName: USERNAME_PT
   decryptionPathId: ULBPTDataDumpReport_V2
@@ -9665,7 +9538,27 @@ ReportDefinitions:
     label: reports.pt.mobileno
     type: string
     source: pt
-    total: false 
+    total: false
+  - name: localitycode
+    label: reports.pt.localitycode
+    type: string
+    source: pt
+    total: false
+  - name: propertyusagetype
+    label: reports.pt.propertyusagetype
+    type: string
+    source: pt
+    total: false
+  - name: createdtime
+    label: reports.pt.createdtime
+    type: string
+    source: pt
+    total: false
+  - name: propertystatus
+    label: reports.pt.propertystatus
+    type: string
+    source: pt
+    total: false
   searchParams:
   - name: ulb
     label: ULB
@@ -9674,19 +9567,145 @@ ReportDefinitions:
     source: pt
     wrapper: true
     isMandatory: false
-    searchClause: AND rp.tenantid = $ulb    
+    searchClause: AND rp.tenantid = $ulb
+  - name: usageType
+    label: usageType
+    type: singlevaluelist
+    pattern: 'list://RESIDENTIAL:Residential,NONRESIDENTIAL:NonResidential,MIXED:Mixed'
+    source: pt
+    isMandatory: false
+    searchClause: AND split_part(rp.propertyusagetype,'.',1) = $usageType
+  - name: fromDate
+    label: reports.pt.fromDate
+    type: epoch 
+    source: pt
+    isMandatory: false
+    searchClause: AND rp.createdtime >= $fromDate 
+  - name: toDate
+    label: reports.pt.toDate
+    type: epoch 
+    source: pt
+    isMandatory: false
+    searchClause: AND rp.createdtime <= $toDate 
+  - name: pstatus
+    label: status
+    type: singlevaluelist
+    pattern: 'list://ACTIVE:ACTIVE,PENDINGWS:PENDINGWS,INWORKFLOW:INWORKFLOW'
+    source: pt
+    isMandatory: false
+    searchClause: AND rp.propertystatus=$pstatus
   query: |
       -- Use CTE to force query plan, compute & use CTE later
-            SELECT 
+          SELECT 
           rp.tenantid as tenantid,
           rp.propertyid as propertyid,
           ownername as ownername,
           guardianname as guardianname,       
           mobilenumber as  mobileno,
-          rp.propertyusagetype
+          rp.localitycode as localitycode,
+          rp.propertyusagetype as propertyusagetype,
+          rp.createdtime as createdtime,
+          rp.propertystatus as propertystatus
       from  report_owners ro
-      inner join report_properties rp on (ro.propertyid=rp.propertyid and propertystatus='ACTIVE')
+      inner join report_properties rp on ro.propertyid=rp.propertyid
       where 1=1 
+      
+- reportName: USERNAME_PT_ULB_Wise
+  decryptionPathId: ULBPTDataDumpReport_V2
+  summary: USERNAME PT ULB Wise
+  version: 1.0.0
+  moduleName: rainmaker-pt
+  additionalConfig:
+    print:
+      pdfPageSize: "Legal"
+  sourceColumns:
+  - name: tenantid
+    label: ULB
+    type: string
+    source: pt
+    total: false
+  - name: propertyid
+    label: Property Id
+    type: string
+    source: pt
+    total: false
+  - name: ownername
+    label: Owner Name
+    type: string
+    source: pt
+    total: false
+  - name: guardianname
+    label: Guardian Name
+    type: string
+    source: pt
+    total: false
+  - name: mobileno
+    label: Mobile Number
+    type: string
+    source: pt
+    total: false
+  - name: localitycode
+    label: Locality Code
+    type: string
+    source: pt
+    total: false
+  - name: propertyusagetype
+    label: Property Usagetype
+    type: string
+    source: pt
+    total: false
+  - name: createdtime
+    label: Created Time
+    type: string
+    source: pt
+    total: false
+  - name: propertystatus
+    label: Property Status
+    type: string
+    source: pt
+    total: false
+  searchParams:
+  - name: usageType
+    label: usage Type
+    type: singlevaluelist
+    pattern: 'list://RESIDENTIAL:Residential,NONRESIDENTIAL:NonResidential,MIXED:Mixed'
+    source: pt
+    isMandatory: false
+    searchClause: AND split_part(rp.propertyusagetype,'.',1) = $usageType
+  - name: fromDate
+    label: FromDate
+    type: epoch 
+    source: pt
+    isMandatory: false
+    searchClause: AND rp.createdtime >= $fromDate 
+  - name: toDate
+    label: ToDate
+    type: epoch 
+    source: pt
+    isMandatory: false
+    searchClause: AND rp.createdtime <= $toDate 
+  - name: pstatus
+    label: Status
+    type: singlevaluelist
+    pattern: 'list://ACTIVE:ACTIVE,PENDINGWS:PENDINGWS,INWORKFLOW:INWORKFLOW'
+    source: pt
+    isMandatory: false
+    searchClause: AND rp.propertystatus=$pstatus
+  query: |
+      -- Use CTE to force query plan, compute & use CTE later
+          SELECT 
+          rp.tenantid as tenantid,
+          rp.propertyid as propertyid,
+          ownername as ownername,
+          guardianname as guardianname,       
+          mobilenumber as  mobileno,
+          rp.localitycode as localitycode,
+          rp.propertyusagetype as propertyusagetype,
+          rp.createdtime as createdtime,
+          rp.propertystatus as propertystatus
+      from  report_owners ro
+      inner join report_properties rp on ro.propertyid=rp.propertyid
+      where rp.tenantid = $tenantid    
       
 - reportName: PropertyListReport
   decryptionPathId: ULBPTDataDumpReport_V2
@@ -10001,7 +10020,287 @@ ReportDefinitions:
       where p.tenantid=$tenantid and p.status='ACTIVE' 
       and 
       o.propertyid in (select id  from eg_pt_property where tenantid=$tenantid and status='ACTIVE')
-  orderby: ORDER BY p.propertyid    
-    
-    
-     
+  orderby: ORDER BY p.propertyid
+
+- reportName: PTunsynchSummaryReport
+  summary: PT UnSynch Summary Report
+  version: 1.0.0
+  moduleName: rainmaker-pt
+  sourceColumns:
+  - name: fromdate
+    label: reports.pt.fromdate
+    type: string
+    source: pt
+    total: false
+  - name: todate
+    label: reports.pt.todate
+    type: string
+    source: pt
+    total: false
+  - name: propertytax
+    label: reports.pt.propertytax
+    type: string
+    source: pt
+    total: true
+  - name: exemption
+    label: reports.pt.exemption
+    type: string
+    source: pt
+    total: true  
+  - name: cancercess
+    label: reports.pt.cancercess
+    type: string
+    source: pt
+    total: true
+  - name: firecess
+    label: reports.pt.firecess
+    type: string
+    source: pt
+    total: true
+  - name: interest
+    label: reports.pt.interest
+    type: string
+    source: pt
+    total: true
+  - name: penalty
+    label: reports.pt.penalty
+    type: string
+    source: pt
+    total: true
+  - name: rebate
+    label: reports.pt.rebate
+    type: string
+    source: pt
+    total: true
+  - name: totalamount
+    label: reports.pt.totalamount
+    type: string
+    source: pt
+    total: true
+  - name: adhocpenalty
+    label: reports.pt.adhocpenalty
+    type: string
+    source: pt
+    total: true
+  - name: adhocrebate
+    label: reports.pt.adhocrebate
+    type: string
+    source: pt
+    total: true
+  searchParams:
+  - name: fromDate
+    label: reports.pt.fromDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND lastmodifiedtime>=$fromDate
+  - name: toDate
+    label: reports.pt.toDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND lastmodifiedtime<=$toDate
+  query: |
+    SELECT 
+      to_char((To_timestamp($fromDate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY')  AS fromdate,
+      to_char((To_timestamp($toDate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS todate,
+      sum(propertytax) as propertytax,
+      sum(exemption) as exemption,
+      SUM(cancercess) AS cancercess,
+      SUM(firecess) AS firecess,
+      sum(interest) as interest,
+      sum(penalty) as penalty,
+      sum(rebate) as rebate,
+      sum(totalamount) as totalamount,
+      sum(adhocpenalty) as adhocpenalty,
+      sum(adhocrebate) as adhocrebate
+      FROM report_assessments
+      WHERE tenantid = $tenantid 
+      and paymentstatus!='CANCELLED'
+
+- reportName: PT_Defaulters
+  summary: Data for defaulter property_id
+  version: 1.0.0
+  moduleName: rainmaker-pt
+  additionalConfig:
+    print:
+        pdfPageSize: "A1"
+  sourceColumns:
+  - name: tenantid
+    label: tenantid
+    type: string
+    source: pt
+    total: false
+  - name: district
+    label: district
+    type: string
+    source: pt
+    total: false
+  - name: property_id
+    label: property_id
+    type: string
+    source: pt
+    total: false
+  - name: amount_paid
+    label: amount_paid
+    type: string
+    source: pt
+    total: false
+  - name: receipt_date
+    label: receipt_date
+    type: string
+    source: pt
+    total: false
+  - name: receiptnumber
+    label: receiptnumber
+    type: string
+    source: pt
+    total: false
+  - name: paymentstatus
+    label: paymentstatus
+    type: string
+    source: pt
+    total: false
+  - name: paymentmode
+    label: paymentmode
+    type: string
+    source: pt
+    total: false
+  - name: usagecategory
+    label: usagecategory
+    type: string
+    source: pt
+    total: false       
+  searchParams:
+  - name: fromDate
+    label: fromDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND bi.receiptdate >= $fromDate
+  - name: toDate
+    label: toDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND bi.receiptdate <= $toDate    
+  - name: tenantid
+    label: tenantid
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: pt
+    wrapper: true
+    isMandatory: true
+    searchClause: AND d.tenantid = $tenantid
+  query: |
+      -- Use CTE to force query plan, compute & use CTE later
+       WITH defaulters AS (
+       SELECT tenantid, property_id,usagecategory
+         FROM pt_defaulter_ids
+          ),
+       bill_info AS (
+       SELECT 
+        b.id AS billid, b.tenantid, b.consumercode,
+        pd.amountpaid, pd.receiptdate, pd.receiptnumber,
+        p.paymentmode, p.paymentstatus
+       FROM egcl_bill b
+       JOIN egcl_paymentdetail pd ON b.id = pd.billid
+       JOIN egcl_payment p ON pd.paymentid = p.id
+       WHERE b.businessservice = 'PT'
+       AND pd.amountpaid > 0
+       AND pd.receiptdate IS NOT NULL
+       AND pd.receiptdate >= $fromDate
+       AND pd.receiptdate <= $toDate
+       ),
+       ulb_mapped AS (
+       SELECT ulb_code, district, name_of_ulb
+        FROM ulb_data
+       )
+       SELECT DISTINCT ON (d.property_id, bi.receiptnumber)
+       u.name_of_ulb AS tenantid, u.district,
+       d.property_id, bi.amountpaid AS amount_paid,
+       TO_TIMESTAMP(bi.receiptdate / 1000) AS receipt_date, bi.receiptnumber,
+       bi.paymentstatus, bi.paymentmode,d.usagecategory
+       FROM defaulters d
+       LEFT JOIN bill_info bi  ON d.property_id = bi.consumercode AND d.tenantid = bi.tenantid
+       LEFT JOIN ulb_mapped u  ON d.tenantid = u.ulb_code
+       WHERE 1=1 
+  orderby: ORDER BY d.property_id, bi.receiptnumber, bi.receiptdate DESC;
+  
+- reportName: PT_Invalid_Defaulters
+  summary: Data for defaulter property_id with no receipt number
+  version: 1.0.0
+  moduleName: rainmaker-pt
+  additionalConfig:
+    print:
+        pdfPageSize: "A1"
+  sourceColumns:
+  - name: tenantid
+    label: tenantid
+    type: string
+    source: pt
+    total: false
+  - name: district
+    label: district
+    type: string
+    source: pt
+    total: false
+  - name: property_id
+    label: property_id
+    type: string
+    source: pt
+    total: false      
+  - name: usagecategory
+    label: usagecategory
+    type: string
+    source: pt
+    total: false       
+  searchParams:
+  - name: fromDate
+    label: fromDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND 1=1
+  - name: toDate
+    label: toDate
+    type: epoch
+    source: pt
+    isMandatory: true
+    searchClause: AND 1=1      
+  - name: tenantid
+    label: tenantid
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: pt
+    wrapper: true
+    isMandatory: true
+    searchClause: AND d.tenantid = $tenantid    
+
+  query: |
+     -- Use CTE to force query plan, compute & use CTE later
+     WITH defaulters AS (
+     SELECT tenantid, property_id,usagecategory
+     FROM pt_defaulter_ids
+     ),
+     bills_after_april AS (
+     SELECT tenantid, consumercode AS property_id, billdate
+     FROM egcl_bill 
+     WHERE businessservice = 'PT'
+      AND billdate >= $fromDate
+      AND billdate <= $toDate
+       ),
+      ulb_mapped AS (
+     SELECT ulb_code, district, name_of_ulb
+      FROM ulb_data
+     )
+     SELECT 
+      COALESCE(u.name_of_ulb, d.tenantid) AS tenantid,
+      COALESCE(u.district, 'UNKNOWN') AS district,d.property_id,d.usagecategory
+       FROM defaulters d
+       LEFT JOIN bills_after_april b ON d.property_id = b.property_id AND d.tenantid = b.tenantid
+       LEFT JOIN ulb_mapped u ON TRIM(LOWER(d.tenantid)) = TRIM(LOWER(u.ulb_code))
+       WHERE b.property_id IS NULL  
+  orderby: ORDER BY d.property_id DESC;
+
+ 

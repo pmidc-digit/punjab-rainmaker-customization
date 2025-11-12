@@ -4,7 +4,7 @@
     "serviceName": "rainmaker-common",
     "version": "1.0.0",
     "baseKeyPath": "$.Bill.*",
-    "entityIdPath": "$.billNumber" ,
+    "entityIdPath": "$.billNumber",
     "isCommonTableBorderRequired": true,
     "mappings": [
       {
@@ -467,7 +467,8 @@
                 "value": {
                   "path": "$.connection.oldConnectionNo"
                 }
-              }, {
+              },
+              {
                 "variable": "rate",
                 "value": {
                   "path": "$.additionalDetails.penaltyRate"
@@ -476,13 +477,61 @@
               {
                 "variable": "ledgerId",
                 "value": {
-                  "path": "$.connection.additionalDetails.ledgerId"
+                  "path": "$.connection.additionalDetails.value.ledgerId"
                 }
               },
               {
-                "variable": "payerAddress",
+                "variable": "latePaymentc",
                 "value": {
-                  "path": "$.payerAddress"
+                  "path": "$.additionalDetails.latePaymentc"
+                }
+              },
+              {
+                "variable": "ledgerId",
+                "value": {
+                  "path": "$.connection.additionalDetails.value.ledgerId"
+                }
+              },
+              {
+                "variable": "groupId",
+                "value": {
+                  "path": "$.connection.additionalDetails.value.groups"
+                }
+              },
+              {
+                "variable": "Addresscity",
+                "value": {
+                  "path": "$.address.city"
+                }
+              },
+              {
+                "variable": "Addresspincode",
+                "value": {
+                  "path": "$.address.pincode"
+                }
+              },
+              {
+                "variable": "AddressdoorNo",
+                "value": {
+                  "path": "$.address.doorNo"
+                }
+              },
+              {
+                "variable": "Addressregion",
+                "value": {
+                  "path": "$.address.region"
+                }
+              },
+              {
+                "variable": "Addressstreet",
+                "value": {
+                  "path": "$.address.street"
+                }
+              },
+              {
+                "variable": "Addresslandmark",
+                "value": {
+                  "path": "$.address.landmark"
                 }
               },
               {
@@ -506,7 +555,7 @@
               {
                 "variable": "fromPeriod",
                 "value": {
-                  "path": "$.billDetails[0].fromPeriod"
+                  "path": "$.billDetails[(@.length-1)].fromPeriod"
                 },
                 "type": "date"
               },
@@ -673,7 +722,7 @@
               },
               {
                 "variable": "scissorImage",
-                "url": "http://www.pngall.com/wp-content/uploads/2016/03/Scissor-PNG-Clipart.png",
+                "url": "https://raw.githubusercontent.com/pmidc-digit/punjab-rainmaker-customization/refs/heads/UAT_V2/configs/pdf-service/Scissor-PNG-Clipart.png",
                 "type": "image"
               }
             ]
@@ -740,9 +789,10 @@
                   {
                     "variable": "phoneNumber",
                     "value": "$.MdmsRes.tenant.tenants[0].contactNumber"
-                  }, {
-                    "variable":"mcGrade",
-                    "value":"$.MdmsRes.tenant.tenants[0].city.pwssbGrade"
+                  },
+                  {
+                    "variable": "mcGrade",
+                    "value": "$.MdmsRes.tenant.tenants[0].city.pwssbGrade"
                   },
                   {
                     "variable": "website",
@@ -817,6 +867,10 @@
                     "value": "$.Properties[0].address.doorNo"
                   },
                   {
+                    "variable": "buildingName",
+                    "value": "$.Properties[0].address.buildingName"
+                  },
+                  {
                     "variable": "streetName",
                     "value": "$.Properties[0].address.street"
                   },
@@ -836,8 +890,6 @@
                     "variable": "guardianName",
                     "value": "$.Properties[0].owners[0].fatherOrHusbandName"
                   }
-
-
                 ]
               }
             ]
