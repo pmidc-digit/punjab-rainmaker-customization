@@ -20,6 +20,18 @@
                 }
               },
               {
+                "variable": "applicantName",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].applicantDetail.applicantName"
+                }
+              },
+              {
+                "variable": "applicantMobileNo",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].applicantDetail.applicantMobileNo"
+                }
+              },
+              {
                 "variable": "designation",
                 "value": {
                   "path": "$.additionalDetails.designation"
@@ -48,6 +60,17 @@
                 "variable": "hallCode",
                 "value": {
                   "path": "$.hallsBookingApplication[0].bookingSlotDetails[0].hallCode"
+                }
+              },
+              {
+                "variable": "bookingStatus",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].bookingStatus"
+                },
+                "localisation": {
+                  "required": true,
+                  "prefix": null,
+                  "module": "rainmaker-common"
                 }
               },
               {
@@ -86,12 +109,12 @@
               {
                 "variable": "purpose",
                 "value": {
-                  "path": "$.hallsBookingApplication[0].purpose.purpose",
-                  "localisation": {
-                    "required": true,
-                    "prefix": null,
-                    "module": "rainmaker-common"
-                  }
+                  "path": "$.hallsBookingApplication[0].purpose.purpose"
+                },
+                "localisation": {
+                  "required": true,
+                  "prefix": null,
+                  "module": "rainmaker-common"
                 }
               },
               {
@@ -167,9 +190,9 @@
               },
 
               {
-                "variable": "chb_service_charge",
+                "variable": "chb_cow_cess",
                 "value": {
-                  "path": "PDF_STATIC_LABEL_CONSOLIDATED_TLAPP_CHB_SERVICE_CHARGE"
+                  "path": "MODULE_CSS_COW_CESS"
                 },
                 "type": "label",
                 "localisation": {
@@ -179,9 +202,28 @@
                 }
               },
               {
-                "variable": "chbServiceCharge",
+                "variable": "chb_security_deposit",
                 "value": {
-                  "path": "$.paymentDetails[0].bill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'CHB_SERVICE_CHARGE')].adjustedAmount"
+                  "path": "SECURITY_DEPOSIT"
+                },
+                "type": "label",
+                "localisation": {
+                  "required": true,
+                  "prefix": null,
+                  "module": "rainmaker-common"
+                }
+              },
+               {
+                "variable": "chbSecurityDeposit",
+                "value": {
+                  "path": "$.paymentDetails[0].bill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'CHB_SECURITY_DEPOSIT')].adjustedAmount"
+                }
+              },
+
+              {
+                "variable": "chbCowCessCharge",
+                "value": {
+                  "path": "$.paymentDetails[0].bill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'CHB_COW_CESS')].adjustedAmount"
                 }
               },
               {
@@ -475,6 +517,12 @@
                 },
                 "type": "date"
               },
+              {
+                  "variable": "dateNow",
+                  "value": {
+                    "path": "$.auditDetails.lastModifiedTime"
+                  }
+                },
               {
                 "variable": "toPeriod",
                 "value": {
@@ -796,6 +844,18 @@
                 }
               },
               {
+                "variable": "chb_service",
+                "value": {
+                  "path": "ACTION_TEST_CHB"
+                },
+                "type": "label",
+                "localisation": {
+                  "required": true,
+                  "prefix": null,
+                  "module": "rainmaker-common"
+                }
+              },
+              {
                 "variable": "disclamer_3",
                 "value": {
                   "path": "PDF_STATIC_LABEL_CONSOLIDATED_RECEIPT_DISCLAIMER_THIRD_LINE"
@@ -872,16 +932,11 @@
           {
             "derived": [
               {
-                "variable": "pendingAmount",
-                "formula": "{{dueAmount}}>{{paidAmount}}?{{dueAmount}}-{{paidAmount}}:0"
-              },
-              {
-                "variable": "excessAmountPaid",
-                "formula": "{{paidAmount}}>{{dueAmount}}?{{paidAmount}}-{{dueAmount}}:0"
-              },
-              {
-                "variable": "chbDiscountPositive",
-                "formula": "{{chbDiscount}} < 0 ? -{{chbDiscount}} : {{chbDiscount}}"
+                "variable": "dateNowFormatted",
+                "type": "date",
+                "formula": "{{dateNow}}",
+                "timezone": "Asia/Kolkata",
+                "format": "DD/MM/YYYY"
               }
             ]
           },
@@ -895,6 +950,10 @@
                   {
                     "variable": "address",
                     "value": "$.MdmsRes.tenant.tenants[0].address"
+                  },
+                  {
+                    "variable": "ulbType",
+                    "value": "$.MdmsRes.tenant.tenants[0].city.ulbType"
                   },
                   {
                     "variable": "phoneNumber",

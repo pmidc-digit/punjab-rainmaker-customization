@@ -94,45 +94,318 @@ SearchDefinitions:
    isCustomerRowMapEnabled: true
    rowMapperKey: billsearch
    query: 
-    baseQuery:   with bill_data as ( 
-           SELECT conn.status as conn_status,conn.property_id as pid,conn.oldConnectionNo as oldpid,conn.additionaldetails as conn_add,b.id AS b_id, b.mobilenumber, 
-            b.tenantid AS b_tenantid, b.payername AS b_payername, 
-            b.payeraddress AS b_payeraddress, b.payeremail AS b_payeremail, 
-            b.isactive AS b_isactive, b.iscancelled AS b_iscancelled, 
-            b.createdby AS b_createdby, b.status as b_status, b.filestoreid AS b_filestoreid,
-            b.createddate AS b_createddate, b.lastmodifiedby AS b_lastmodifiedby, 
-            b.lastmodifieddate AS b_lastmodifieddate, bd.id AS bd_id, 
-            bd.billid AS bd_billid, bd.tenantid AS bd_tenantid,
-            bd.businessservice AS bd_businessservice, bd.demandid, 
-            bd.fromperiod, bd.toperiod, 
-            bd.billno AS bd_billno, bd.billdate AS bd_billdate, 
-            bd.consumercode AS bd_consumercode, bd.consumertype AS bd_consumertype, 
-            bd.billdescription AS bd_billdescription, bd.displaymessage AS bd_displaymessage, 
-            bd.minimumamount AS bd_minimumamount, bd.totalamount AS bd_totalamount, 
-            bd.callbackforapportioning AS bd_callbackforapportioning, bd.expirydate AS bd_expirydate, 
-            bd.partpaymentallowed AS bd_partpaymentallowed, bd.isadvanceallowed as bd_isadvanceallowed, 
-            bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed, bd.createddate as bd_createddate, 
-            b.additionaldetails as b_additionaldetails,  bd.additionaldetails as bd_additionaldetails,
-            ad.id AS ad_id, ad.tenantid AS ad_tenantid, 
-            ad.billdetail AS ad_billdetail, ad.glcode AS ad_glcode, 
-            ad.orderno AS ad_orderno, ad.accountdescription AS ad_accountdescription, 
-            ad.amount AS ad_amount, ad.adjustedamount AS ad_adjustedamount, 
-            ad.taxheadcode AS ad_taxheadcode, ad.demanddetailid, 
-            ad.isactualdemand AS ad_isactualdemand, ad.purpose AS ad_purpose,   
-            ad.additionaldetails as ad_additionaldetails,
-            ptadd.doorNo as ptadd_doorNo, ptadd.landmark as ptadd_landmark, 
-            ptadd.city as ptadd_city, ptadd.pincode as ptadd_pincode, 
-            ptadd.locality as ptadd_locality, ptadd.street as ptadd_street, ptadd.region as ptadd_region, ptadd.plotno as ptadd_plotno, ptadd.buildingname as ptadd_buildingname, ptadd.district as ptadd_district, ptadd.state as ptadd_state, ptadd.latitude as ptadd_latitude, ptadd.longitude as ptadd_longitude, ptown.userid as ptown_userid 
+    baseQuery:    
+          with bill_data as ( SELECT conn.status as
+          conn_status,conn.property_id as pid,conn.oldConnectionNo as
+          oldpid,conn.additionaldetails as conn_add,b.id AS b_id,
+          b.mobilenumber, b.tenantid AS b_tenantid, b.payername AS b_payername,
+          b.payeraddress AS b_payeraddress, b.payeremail AS b_payeremail,
+          b.isactive AS b_isactive, b.iscancelled AS b_iscancelled, b.createdby
+          AS b_createdby, b.status as b_status, b.filestoreid AS b_filestoreid,
+          b.createddate AS b_createddate, b.lastmodifiedby AS b_lastmodifiedby,
+          b.lastmodifieddate AS b_lastmodifieddate, bd.id AS bd_id, bd.billid AS
+          bd_billid, bd.tenantid AS bd_tenantid, bd.businessservice AS
+          bd_businessservice, bd.demandid, bd.fromperiod, bd.toperiod, bd.billno
+          AS bd_billno, bd.billdate AS bd_billdate, bd.consumercode AS
+          bd_consumercode, bd.consumertype AS bd_consumertype,
+          bd.billdescription AS bd_billdescription, bd.displaymessage AS
+          bd_displaymessage, bd.minimumamount AS bd_minimumamount,
+          bd.totalamount AS bd_totalamount, bd.callbackforapportioning AS
+          bd_callbackforapportioning, bd.expirydate AS bd_expirydate,
+          bd.partpaymentallowed AS bd_partpaymentallowed, bd.isadvanceallowed as
+          bd_isadvanceallowed, bd.collectionmodesnotallowed AS
+          bd_collectionmodesnotallowed, bd.createddate as bd_createddate,
+          b.additionaldetails as b_additionaldetails,  bd.additionaldetails as
+          bd_additionaldetails, ad.id AS ad_id, ad.tenantid AS ad_tenantid,
+          ad.billdetail AS ad_billdetail, ad.glcode AS ad_glcode, ad.orderno AS
+          ad_orderno, ad.accountdescription AS ad_accountdescription, ad.amount
+          AS ad_amount, ad.adjustedamount AS ad_adjustedamount, ad.taxheadcode
+          AS ad_taxheadcode, ad.demanddetailid, ad.isactualdemand AS
+          ad_isactualdemand, ad.purpose AS ad_purpose, ad.additionaldetails as
+          ad_additionaldetails, ptadd.doorNo as ptadd_doorNo, ptadd.landmark as
+          ptadd_landmark, ptadd.city as ptadd_city, ptadd.pincode as
+          ptadd_pincode, ptadd.locality as ptadd_locality, ptadd.street as ptadd_street, ptadd.region as ptadd_region, ptadd.plotno as ptadd_plotno, ptadd.buildingname as ptadd_buildingname, ptadd.district as ptadd_district, ptadd.state as ptadd_state, ptadd.latitude as ptadd_latitude, ptadd.longitude as ptadd_longitude, 
+          ptown.userid as ptown_userid,lm.connectionno AS mr_connectionno,lm.lastreading AS mr_lastreading,lm.lastreadingdate AS mr_lastreadingdate,lm.currentreading AS mr_currentreading,lm.currentreadingdate AS mr_currentreadingdate,lm.consumption AS mr_consumption,lm.meterstatus AS mr_meterstatus,lm.billingperiod AS mr_billingperiod
 
-           FROM egbs_bill_v1 b INNER JOIN egbs_billdetail_v1 bd ON b.id = bd.billid AND b.tenantid = bd.tenantid 
-            INNER JOIN egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid = ad.tenantid
-            INNER JOIN eg_ws_connection conn ON bd.consumercode = conn.connectionno
-            INNER JOIN eg_pt_property pt ON conn.property_id = pt.propertyid
-            INNER JOIN eg_pt_address ptadd ON ptadd.propertyid = pt.id 
-            INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id $where and conn.status='Active' )
+          FROM egbs_bill_v1 b INNER JOIN egbs_billdetail_v1 bd ON b.id = bd.billid AND b.tenantid = bd.tenantid and bd.totalamount > 0 and b.status = 'ACTIVE' INNER JOIN egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid = ad.tenantid INNER JOIN eg_ws_connection conn ON bd.consumercode = conn.connectionno INNER JOIN eg_pt_property pt ON conn.property_id = pt.propertyid and pt.status <> 'INACTIVE' INNER JOIN eg_pt_address ptadd ON ptadd.propertyid = pt.id INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id  and ptown.status <> 'INACTIVE'   LEFT JOIN (
+          SELECT * FROM (SELECT mr.*, ROW_NUMBER() OVER (PARTITION BY mr.connectionno ORDER BY mr.createdtime DESC) rn FROM eg_ws_meterreading mr) t WHERE rn = 1
+          ) lm ON lm.connectionno = conn.connectionno $where and conn.status='Active')
+          select * from bill_data inner join (select max(b_createddate) as maxcreateddate, bd_consumercode from bill_data group by bd_consumercode) as max ON max.maxcreateddate=b_createddate  
+   searchParams:
+    condition: AND
+    params:
+    - name: b.tenantid
+      isMandatory: true
+      jsonPath: $.searchCriteria.tenantId
+    - name: bd.consumercode
+      isMandatory: false
+      jsonPath: $.searchCriteria.consumerCode
+      operator: =
+    - name: bd.businessservice
+      isMandatory: false
+      jsonPath: $.searchCriteria.businesService
+    - name: b.mobilenumber
+      isMandatory: false
+      jsonPath: $.searchCriteria.mobileNumber
+    - name: bd.billno
+      isMandatory: false
+      operator: =
+      jsonPath: $.searchCriteria.billNo
+    - name: ptadd.locality
+      isMandatory: false
+      jsonPath: $.searchCriteria.locality
+    - name: fromperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.fromPeriod
+      operator: LE
+    - name: toperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.toPeriod
+      operator: GE
+    - name: b.status
+      isMandatory: false
+      jsonPath: $.searchCriteria.billActive
+    - name: conn.property_id
+      isMandatory: false
+      jsonPath: $.searchCriteria.propertyI 
+   output:
+    jsonFormat: {"ResponseInfo": {},"Bills": []}
+    outJsonPath: $.Bills
+    responseInfoPath: $.ResponseInfo
 
-            select * from bill_data inner join (select max(b_createddate) as maxcreateddate, bd_consumercode from bill_data group by bd_consumercode) as max ON max.maxcreateddate=b_createddate
-   searchParams: 
+
+ - name: integratedbills
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+     baseQuery: >-
+       WITH all_connections AS (
+            SELECT 
+              connectionno, 
+              tenantid, 
+              status, 
+              property_id, 
+              oldconnectionno, 
+              additionaldetails
+            FROM eg_ws_connection
+            WHERE tenantid = :b.tenantid
+      
+            UNION ALL
+      
+            SELECT 
+              connectionno, 
+              tenantid, 
+              status, 
+              property_id, 
+              oldconnectionno, 
+              additionaldetails
+            FROM eg_sw_connection
+            WHERE tenantid = :b.tenantid
+        ),
+       latest_meter AS (
+            SELECT DISTINCT ON (mr.connectionno)
+              mr.connectionno                     AS mr_connectionno,
+              mr.lastreading                      AS mr_lastreading,
+              mr.lastreadingdate                  AS mr_lastreadingdate,
+              mr.currentreading                   AS mr_currentreading,
+              mr.currentreadingdate               AS mr_currentreadingdate,
+              mr.consumption                      AS mr_consumption,
+              mr.meterstatus                      AS mr_meterstatus,
+              mr.billingperiod                    AS mr_billingperiod
+            FROM eg_ws_meterreading mr
+            WHERE tenantid = :b.tenantid
+            ORDER BY mr.connectionno, mr.currentreadingdate DESC
+          ),
+          bill_data AS (
+            SELECT DISTINCT ON (ad.id)
+              conn.status AS conn_status,
+              conn.property_id AS propertyId,
+              conn.oldConnectionNo AS oldPropertyId,
+              conn.additionaldetails AS conn_add,
+              pt.surveyid AS ledger_no,
+              pt.landArea AS pt_plotsize,
+              pt.usageCategory AS pt_usage,
+              lm.mr_connectionno,
+              lm.mr_lastreading,
+              lm.mr_lastreadingdate,
+              lm.mr_currentreading,
+              lm.mr_currentreadingdate,
+              lm.mr_consumption,
+              lm.mr_meterstatus,
+              lm.mr_billingperiod,
+
+              b.id AS b_id,
+              b.mobilenumber,
+              b.tenantid AS b_tenantid,
+              b.payername AS b_payername,
+              b.payeraddress AS b_payeraddress,
+              b.payeremail AS b_payeremail,
+              b.isactive AS b_isactive,
+              b.iscancelled AS b_iscancelled,
+              b.createdby AS b_createdby,
+              b.status AS b_status,
+              b.filestoreid AS b_filestoreid,
+              b.createddate AS b_createddate,
+              b.lastmodifiedby AS b_lastmodifiedby,
+              b.lastmodifieddate AS b_lastmodifieddate,
+
+              bd.id AS bd_id,
+              bd.billid AS bd_billid,
+              bd.tenantid AS bd_tenantid,
+              bd.businessservice AS bd_businessservice,
+              bd.demandid,
+              bd.fromperiod,
+              bd.toperiod,
+              bd.billno AS bd_billno,
+              bd.billdate AS bd_billdate,
+              bd.consumercode AS bd_consumercode,
+              bd.consumertype AS bd_consumertype,
+              bd.billdescription AS bd_billdescription,
+              bd.displaymessage AS bd_displaymessage,
+              bd.minimumamount AS bd_minimumamount,
+              bd.totalamount AS bd_totalamount,
+              bd.callbackforapportioning AS bd_callbackforapportioning,
+              bd.expirydate AS bd_expirydate,
+              bd.partpaymentallowed AS bd_partpaymentallowed,
+              bd.isadvanceallowed AS bd_isadvanceallowed,
+              bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+              bd.createddate AS bd_createddate,
+              b.additionaldetails AS b_additionaldetails,
+              bd.additionaldetails AS bd_additionaldetails,
+
+              ad.id AS ad_id,
+              ad.tenantid AS ad_tenantid,
+              ad.billdetail AS ad_billdetail,
+              ad.glcode AS ad_glcode,
+              ad.orderno AS ad_orderno,
+              ad.accountdescription AS ad_accountdescription,
+              ad.amount AS ad_amount,
+              ad.adjustedamount AS ad_adjustedamount,
+              ad.taxheadcode AS ad_taxheadcode,
+              ad.demanddetailid,
+              ad.isactualdemand AS ad_isactualdemand,
+              ad.purpose AS ad_purpose,
+              ad.additionaldetails AS ad_additionaldetails,
+
+              ptadd.doorNo AS ptadd_doorNo,
+              ptadd.landmark AS ptadd_landmark,
+              ptadd.city AS ptadd_city,
+              ptadd.pincode AS ptadd_pincode,
+              ptadd.locality AS ptadd_locality,
+              ptown.userid AS ptown_userid
+            FROM egbs_bill_v1 b
+            INNER JOIN egbs_billdetail_v1 bd
+              ON b.id = bd.billid
+            AND b.tenantid = bd.tenantid
+            AND b.status = 'ACTIVE'
+            INNER JOIN egbs_billaccountdetail_v1 ad
+              ON bd.id = ad.billdetail
+            AND bd.tenantid = ad.tenantid
+            INNER JOIN all_connections conn
+              ON bd.consumercode = conn.connectionno
+            LEFT JOIN latest_meter lm
+              ON lm.mr_connectionno = conn.connectionno
+            INNER JOIN eg_pt_property pt
+              ON conn.property_id = pt.propertyid
+            INNER JOIN eg_pt_address ptadd
+              ON ptadd.propertyid = pt.id
+            INNER JOIN eg_pt_owner ptown
+              ON ptown.propertyid = pt.id
+            $where and conn.status = 'Active'
+              AND b.status = 'ACTIVE'
+              AND bd.businessservice IN ('WS','SW')
+            ORDER BY ad.id, b.createddate DESC
+          )
+          SELECT bd.*, max.maxcreateddate, max.business
+          FROM bill_data bd
+          INNER JOIN (
+            SELECT
+              MAX(b_createddate) AS maxcreateddate,
+              bd_businessservice AS business
+            FROM bill_data
+            GROUP BY bd_businessservice
+          ) AS max
+            ON max.business = bd.bd_businessservice
+ 
+   searchParams:
+     condition: AND
+     params:
+       - name: b.tenantid
+         isMandatory: true
+         jsonPath: $.searchCriteria.tenantId
+       - name: bd.consumercode
+         isMandatory: false
+         jsonPath: $.searchCriteria.consumerCode
+         operator: =
+       - name: b.mobilenumber
+         isMandatory: false
+         jsonPath: $.searchCriteria.mobileNumber
+       - name: bd.billno
+         isMandatory: false
+         jsonPath: $.searchCriteria.billNo
+         operator: =
+       - name: ptadd.locality   
+         isMandatory: false
+         jsonPath: $.searchCriteria.locality 
+       - name: fromperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.fromPeriod
+         operator: LE
+       - name: toperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.toPeriod
+         operator: GE
+       - name: b.status
+         isMandatory: false
+         jsonPath: $.searchCriteria.billActive
+ 
+   output:
+     jsonFormat:
+       ResponseInfo: {}
+       Bills: []
+     outJsonPath: $.Bills
+     responseInfoPath: $.ResponseInfo
+
+ - name: garbagecollectionbills
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+    baseQuery: >-
+      with bill_data as ( SELECT conn.status as
+      conn_status,conn.property_id as pid,conn.oldConnectionNo as
+      oldpid,conn.additionaldetails as conn_add,b.id AS b_id,
+      b.mobilenumber, b.tenantid AS b_tenantid, b.payername AS b_payername,
+      b.payeraddress AS b_payeraddress, b.payeremail AS b_payeremail,
+      b.isactive AS b_isactive, b.iscancelled AS b_iscancelled, b.createdby
+      AS b_createdby, b.status as b_status, b.filestoreid AS b_filestoreid,
+      b.createddate AS b_createddate, b.lastmodifiedby AS b_lastmodifiedby,
+      b.lastmodifieddate AS b_lastmodifieddate, bd.id AS bd_id, bd.billid AS
+      bd_billid, bd.tenantid AS bd_tenantid, bd.businessservice AS
+      bd_businessservice, bd.demandid, bd.fromperiod, bd.toperiod, bd.billno
+      AS bd_billno, bd.billdate AS bd_billdate, bd.consumercode AS
+      bd_consumercode, bd.consumertype AS bd_consumertype,
+      bd.billdescription AS bd_billdescription, bd.displaymessage AS
+      bd_displaymessage, bd.minimumamount AS bd_minimumamount,
+      bd.totalamount AS bd_totalamount, bd.callbackforapportioning AS
+      bd_callbackforapportioning, bd.expirydate AS bd_expirydate,
+      bd.partpaymentallowed AS bd_partpaymentallowed, bd.isadvanceallowed as
+      bd_isadvanceallowed, bd.collectionmodesnotallowed AS
+      bd_collectionmodesnotallowed, bd.createddate as bd_createddate,
+      b.additionaldetails as b_additionaldetails,  bd.additionaldetails as
+      bd_additionaldetails, ad.id AS ad_id, ad.tenantid AS ad_tenantid,
+      ad.billdetail AS ad_billdetail, ad.glcode AS ad_glcode, ad.orderno AS
+      ad_orderno, ad.accountdescription AS ad_accountdescription, ad.amount
+      AS ad_amount, ad.adjustedamount AS ad_adjustedamount, ad.taxheadcode
+      AS ad_taxheadcode, ad.demanddetailid, ad.isactualdemand AS
+      ad_isactualdemand, ad.purpose AS ad_purpose, ad.additionaldetails as
+      ad_additionaldetails, ptadd.doorNo as ptadd_doorNo, ptadd.landmark as
+      ptadd_landmark, ptadd.city as ptadd_city, ptadd.pincode as
+      ptadd_pincode, ptadd.locality as ptadd_locality, ptadd.street as ptadd_street, ptadd.region as ptadd_region, ptadd.plotno as ptadd_plotno, ptadd.buildingname as ptadd_buildingname, ptadd.district as ptadd_district, ptadd.state as ptadd_state, ptadd.latitude as ptadd_latitude, ptadd.longitude as ptadd_longitude,
+      ptown.userid as ptown_userid
+
+      FROM egbs_bill_v1 b INNER JOIN egbs_billdetail_v1 bd ON b.id = bd.billid AND b.tenantid = bd.tenantid INNER JOIN egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid = ad.tenantid INNER JOIN eg_gc_connection conn ON bd.consumercode = conn.connectionno INNER JOIN eg_pt_property pt ON conn.property_id = pt.propertyid INNER JOIN eg_pt_address ptadd ON ptadd.propertyid = pt.id INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id $where and conn.status='Active')
+      select * from bill_data inner join (select max(b_createddate) as maxcreateddate, bd_consumercode from bill_data group by bd_consumercode) as max ON max.maxcreateddate=b_createddate
+   searchParams:
     condition: AND
     params:
     - name: b.tenantid
@@ -168,12 +441,94 @@ SearchDefinitions:
       jsonPath: $.searchCriteria.billActive
 
    output:
-    jsonFormat: {"ResponseInfo": {},"Bills": []}
+    jsonFormat:
+      ResponseInfo: { }
+      Bills: [ ]
     outJsonPath: $.Bills
     responseInfoPath: $.ResponseInfo
 
+ - name: rentandleasebills
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+    baseQuery: >-
+      with bill_data as ( SELECT allot.status as
+      conn_status,allot.property_id as pid,allot.application_number as
+      application_no,allot.additional_details as conn_add,b.id AS b_id,
+      b.mobilenumber, b.tenantid AS b_tenantid, b.payername AS b_payername,
+      b.payeraddress AS b_payeraddress, b.payeremail AS b_payeremail,
+      b.isactive AS b_isactive, b.iscancelled AS b_iscancelled, b.createdby
+      AS b_createdby, b.status as b_status, b.filestoreid AS b_filestoreid,
+      b.createddate AS b_createddate, b.lastmodifiedby AS b_lastmodifiedby,
+      b.lastmodifieddate AS b_lastmodifieddate, bd.id AS bd_id, bd.billid AS
+      bd_billid, bd.tenantid AS bd_tenantid, bd.businessservice AS
+      bd_businessservice, bd.demandid, bd.fromperiod, bd.toperiod, bd.billno
+      AS bd_billno, bd.billdate AS bd_billdate, bd.consumercode AS
+      bd_consumercode, bd.consumertype AS bd_consumertype,
+      bd.billdescription AS bd_billdescription, bd.displaymessage AS
+      bd_displaymessage, bd.minimumamount AS bd_minimumamount,
+      bd.totalamount AS bd_totalamount, bd.callbackforapportioning AS
+      bd_callbackforapportioning, bd.expirydate AS bd_expirydate,
+      bd.partpaymentallowed AS bd_partpaymentallowed, bd.isadvanceallowed as
+      bd_isadvanceallowed, bd.collectionmodesnotallowed AS
+      bd_collectionmodesnotallowed, bd.createddate as bd_createddate,
+      b.additionaldetails as b_additionaldetails,  bd.additionaldetails as
+      bd_additionaldetails, ad.id AS ad_id, ad.tenantid AS ad_tenantid,
+      ad.billdetail AS ad_billdetail, ad.glcode AS ad_glcode, ad.orderno AS
+      ad_orderno, ad.accountdescription AS ad_accountdescription, ad.amount
+      AS ad_amount, ad.adjustedamount AS ad_adjustedamount, ad.taxheadcode
+      AS ad_taxheadcode, ad.demanddetailid, ad.isactualdemand AS
+      ad_isactualdemand, ad.purpose AS ad_purpose, ad.additionaldetails as
+      ad_additionaldetails, NULL as ptadd_doorNo, NULL as ptadd_landmark, NULL as ptadd_city, NULL as ptadd_pincode, NULL as ptadd_locality, NULL as ptadd_street, NULL as ptadd_region, NULL as ptadd_plotno, NULL as ptadd_buildingname, NULL as ptadd_district, NULL as ptadd_state, NULL as ptadd_latitude, NULL as ptadd_longitude, usr.uuid as ptown_userid
 
+      FROM (SELECT b_in.*, (b_in.mobilenumber || ',' || COALESCE(allot_in.additional_details->>'alternateMobileNumber', '')) as all_mobiles FROM egbs_bill_v1 b_in INNER JOIN egbs_billdetail_v1 bd_in ON b_in.id = bd_in.billid AND b_in.tenantid = bd_in.tenantid LEFT JOIN eg_rl_allotment allot_in ON bd_in.consumercode = allot_in.application_number) b INNER JOIN egbs_billdetail_v1 bd ON b.id = bd.billid AND b.tenantid = bd.tenantid INNER JOIN egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid = ad.tenantid INNER JOIN eg_rl_allotment allot ON bd.consumercode = allot.application_number INNER JOIN eg_rl_owner_info owner ON owner.allotment_id = allot.id INNER JOIN eg_user usr ON owner.user_uuid = usr.uuid $where and allot.status IN ('PENDING_FOR_PAYMENT','APPROVED'))
+      select * from bill_data inner join (select max(b_createddate) as maxcreateddate, bd_consumercode from bill_data group by bd_consumercode) as max ON max.maxcreateddate=b_createddate
+   searchParams:
+    condition: AND
+    params:
+    - name: b.tenantid
+      isMandatory: true
+      jsonPath: $.searchCriteria.tenantId
+    - name: bd.consumercode
+      isMandatory: false
+      jsonPath: $.searchCriteria.consumerCode
+      operator: =
+    - name: bd.businessservice
+      isMandatory: false
+      jsonPath: $.searchCriteria.businesService
+    - name: b.all_mobiles
+      isMandatory: false
+      operator: LIKE
+      jsonPath: $.searchCriteria.mobileNumber
+    - name: bd.billno
+      isMandatory: false
+      operator: =
+      jsonPath: $.searchCriteria.billNo
+    - name: allot.application_number
+      isMandatory: false
+      jsonPath: $.searchCriteria.applicationNumber
+      operator: =
+    - name: fromperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.fromPeriod
+      operator: LE
+    - name: toperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.toPeriod
+      operator: GE
+    - name: b.status
+      isMandatory: false
+      jsonPath: $.searchCriteria.billActive
+    - name: allot.property_id
+      isMandatory: false
+      jsonPath: $.searchCriteria.propertyId
 
+   output:
+    jsonFormat:
+      ResponseInfo: { }
+      Bills: [ ]
+    outJsonPath: $.Bills
+    responseInfoPath: $.ResponseInfo
 
  - name: seweragebills
    isCustomerRowMapEnabled: true
@@ -432,58 +787,128 @@ SearchDefinitions:
    rowMapperKey: billsearch
    query:
      baseQuery: >-
-       with bill_data as ( SELECT conn.status as
-       conn_status,conn.property_id as pid,conn.oldConnectionNo as
-       oldpid,conn.additionaldetails as conn_add,b.id AS b_id,
-       b.mobilenumber, b.tenantid AS b_tenantid, b.payername AS b_payername,
-       b.payeraddress AS b_payeraddress, b.payeremail AS b_payeremail,
-       b.isactive AS b_isactive, b.iscancelled AS b_iscancelled, b.createdby
-       AS b_createdby, b.status as b_status, b.filestoreid AS b_filestoreid,
-       b.createddate AS b_createddate, b.lastmodifiedby AS b_lastmodifiedby,
-       b.lastmodifieddate AS b_lastmodifieddate, bd.id AS bd_id, bd.billid AS
-       bd_billid, bd.tenantid AS bd_tenantid, bd.businessservice AS
-       bd_businessservice, bd.demandid, bd.fromperiod, bd.toperiod, bd.billno
-       AS bd_billno, bd.billdate AS bd_billdate, bd.consumercode AS
-       bd_consumercode, bd.consumertype AS bd_consumertype,
-       bd.billdescription AS bd_billdescription, bd.displaymessage AS
-       bd_displaymessage, bd.minimumamount AS bd_minimumamount,
-       bd.totalamount AS bd_totalamount, bd.callbackforapportioning AS
-       bd_callbackforapportioning, bd.expirydate AS bd_expirydate,
-       bd.partpaymentallowed AS bd_partpaymentallowed, bd.isadvanceallowed as
-       bd_isadvanceallowed, bd.collectionmodesnotallowed AS
-       bd_collectionmodesnotallowed, bd.createddate as bd_createddate,
-       b.additionaldetails as b_additionaldetails,  bd.additionaldetails as
-       bd_additionaldetails, ad.id AS ad_id, ad.tenantid AS ad_tenantid,
-       ad.billdetail AS ad_billdetail, ad.glcode AS ad_glcode, ad.orderno AS
-       ad_orderno, ad.accountdescription AS ad_accountdescription, ad.amount
-       AS ad_amount, ad.adjustedamount AS ad_adjustedamount, ad.taxheadcode
-       AS ad_taxheadcode, ad.demanddetailid, ad.isactualdemand AS
-       ad_isactualdemand, ad.purpose AS ad_purpose, ad.additionaldetails as
-       ad_additionaldetails, ptadd.doorNo as ptadd_doorNo, ptadd.landmark as
-       ptadd_landmark, ptadd.city as ptadd_city, ptadd.pincode as
-       ptadd_pincode, ptadd.locality as ptadd_locality, ptadd.street as ptadd_street, ptadd.region as ptadd_region, ptadd.plotno as ptadd_plotno, ptadd.buildingname as ptadd_buildingname, ptadd.district as ptadd_district, ptadd.state as ptadd_state, ptadd.latitude as ptadd_latitude, ptadd.longitude as ptadd_longitude, ptown.userid as
-       ptown_userid FROM egbs_bill_v1 b INNER JOIN egbs_billdetail_v1 bd ON
-       b.id = bd.billid AND b.tenantid = bd.tenantid INNER JOIN
-       egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid
-       = ad.tenantid INNER JOIN eg_sw_connection conn ON bd.consumercode =
-       conn.connectionno INNER JOIN eg_pt_property pt ON (conn.property_id =
-       pt.propertyid and pt.status!='INACTIVE') INNER JOIN eg_pt_address ptadd ON ptadd.propertyid =
-       pt.id INNER JOIN eg_pt_owner ptown ON (ptown.propertyid = pt.id and ptown.status='ACTIVE')   $where )
+       WITH filtered_conn AS (
+          SELECT
+          conn.connectionno,
+          conn.status AS conn_status,
+          conn.property_id AS pid,
+          conn.oldConnectionNo AS oldpid,
+          conn.additionaldetails AS conn_add,
+          conn.tenantid AS tenantid,
+          pt.id AS pt_id,
+          ptadd.doorNo AS ptadd_doorNo,
+          ptadd.landmark AS ptadd_landmark,
+          ptadd.city AS ptadd_city,
+          ptadd.pincode AS ptadd_pincode,
+          ptadd.locality AS ptadd_locality,
+          ptadd.street AS ptadd_street,
+          ptadd.region AS ptadd_region,
+          ptadd.plotno AS ptadd_plotno,
+          ptadd.buildingname AS ptadd_buildingname,
+          ptadd.district AS ptadd_district,
+          ptadd.state AS ptadd_state,
+          ptadd.latitude AS ptadd_latitude,
+          ptadd.longitude AS ptadd_longitude,
+          ptown.userid AS ptown_userid
+          FROM eg_sw_connection conn
+          INNER JOIN eg_pt_property pt ON conn.property_id = pt.propertyid
+          INNER JOIN eg_pt_address ptadd ON ptadd.propertyid = pt.id
+          INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id
+          $where
+          AND conn.status = 'Active' and pt.status in ('ACTIVE','PENDINGWS')
+          ),
 
-       select * from bill_data inner join (select max(b_createddate) as maxcreateddate, bd_consumercode from bill_data group by bd_consumercode) as max ON max.maxcreateddate=b_createddate
+          filtered_bills AS (
+          SELECT
+          fc.*,
+          b.id AS b_id,
+          b.mobilenumber,
+          b.tenantid AS b_tenantid,
+          b.payername AS b_payername,
+          b.payeraddress AS b_payeraddress,
+          b.payeremail AS b_payeremail,
+          b.isactive AS b_isactive,
+          b.iscancelled AS b_iscancelled,
+          b.createdby AS b_createdby,
+          b.status AS b_status,
+          b.filestoreid AS b_filestoreid,
+          b.createddate AS b_createddate,
+          b.lastmodifiedby AS b_lastmodifiedby,
+          b.lastmodifieddate AS b_lastmodifieddate,
+          b.additionaldetails AS b_additionaldetails,
+          bd.id AS bd_id,
+          bd.billid AS bd_billid,
+          bd.tenantid AS bd_tenantid,
+          bd.businessservice AS bd_businessservice,
+          bd.demandid,
+          bd.fromperiod,
+          bd.toperiod,
+          bd.billno AS bd_billno,
+          bd.billdate AS bd_billdate,
+          bd.consumercode AS bd_consumercode,
+          bd.consumertype AS bd_consumertype,
+          bd.billdescription AS bd_billdescription,
+          bd.displaymessage AS bd_displaymessage,
+          bd.minimumamount AS bd_minimumamount,
+          bd.totalamount AS bd_totalamount,
+          bd.callbackforapportioning AS bd_callbackforapportioning,
+          bd.expirydate AS bd_expirydate,
+          bd.partpaymentallowed AS bd_partpaymentallowed,
+          bd.isadvanceallowed AS bd_isadvanceallowed,
+          bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+          bd.createddate AS bd_createddate,
+          bd.additionaldetails AS bd_additionaldetails,
+          ad.id AS ad_id,
+          ad.tenantid AS ad_tenantid,
+          ad.billdetail AS ad_billdetail,
+          ad.glcode AS ad_glcode,
+          ad.orderno AS ad_orderno,
+          ad.accountdescription AS ad_accountdescription,
+          ceil(ad.amount) AS ad_amount,
+          ad.adjustedamount AS ad_adjustedamount,
+          ad.taxheadcode AS ad_taxheadcode,
+          ad.demanddetailid,
+          ad.isactualdemand AS ad_isactualdemand,
+          ad.purpose AS ad_purpose,
+          ad.additionaldetails AS ad_additionaldetails
+
+          FROM filtered_conn fc
+          INNER JOIN egbs_bill_v1 b
+          ON fc.connectionno = b.consumercode
+          AND b.tenantid = fc.tenantid
+          INNER JOIN egbs_billdetail_v1 bd
+          ON b.id = bd.billid
+          AND b.tenantid = bd.tenantid
+          AND bd.businessservice = 'SW'
+          INNER JOIN egbs_billaccountdetail_v1 ad
+          ON bd.id = ad.billdetail
+          AND bd.tenantid = ad.tenantid
+          AND ad.taxheadcode <> 'SW_Round_Off'
+          ),
+
+          latest_bills AS (
+          SELECT
+          bd_consumercode,
+          MAX(b_createddate) AS maxcreateddate
+          FROM filtered_bills
+          GROUP BY bd_consumercode
+          )
+
+          SELECT fb.*, lb.maxcreateddate b_additionaldetails, lb.bd_consumercode
+          FROM filtered_bills fb
+          JOIN latest_bills lb
+          ON fb.bd_consumercode = lb.bd_consumercode
+          AND fb.b_createddate = lb.maxcreateddate
    searchParams:
      condition: AND
      params:
-       - name: b.tenantid
+       - name: conn.tenantid
          isMandatory: true
          jsonPath: $.searchCriteria.tenantId
-       - name: bd.consumercode
+       - name: conn.consumercode
          isMandatory: false
          jsonPath: $.searchCriteria.consumerCode
          operator: =
-       - name: bd.businessservice
-         isMandatory: false
-         jsonPath: $.searchCriteria.businesService
        - name: b.mobilenumber
          isMandatory: false
          jsonPath: $.searchCriteria.mobileNumber
@@ -523,110 +948,138 @@ SearchDefinitions:
    query:
      baseQuery: >-
          WITH filtered_conn AS (
-             SELECT 
-                 conn.connectionno,
-                 conn.status AS conn_status,
-                 conn.property_id AS pid,
-                 conn.oldConnectionNo AS oldpid,
-                 conn.additionaldetails AS conn_add,
-                 conn.tenantid AS tenantid,
-                 pt.id AS pt_id,
-                 ptadd.doorNo AS ptadd_doorNo,
-                 ptadd.landmark AS ptadd_landmark,
-                 ptadd.city AS ptadd_city,
-                 ptadd.pincode AS ptadd_pincode,
-                 ptadd.locality AS ptadd_locality,
-                 ptadd.street as ptadd_street, 
-                 ptadd.region as ptadd_region, 
-                 ptadd.plotno as ptadd_plotno, 
-                 ptadd.buildingname as ptadd_buildingname, 
-                 ptadd.district as ptadd_district, 
-                 ptadd.state as ptadd_state, 
-                 ptadd.latitude as ptadd_latitude, 
-                 ptadd.longitude as ptadd_longitude,
-                 ptown.userid AS ptown_userid
-             FROM 
-                 eg_ws_connection conn
-                 INNER JOIN eg_pt_property pt ON conn.property_id = pt.propertyid
-                 INNER JOIN eg_pt_address ptadd ON ptadd.propertyid = pt.id
-                 INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id
-                 $where AND conn.status = 'Active'
-         ),
-         
-         filtered_bills AS (
-             SELECT 
-                 fc.*,
-                 b.id AS b_id,
-                 b.mobilenumber,
-                 b.tenantid AS b_tenantid,
-                 b.payername AS b_payername,
-                 b.payeraddress AS b_payeraddress,
-                 b.payeremail AS b_payeremail,
-                 b.isactive AS b_isactive,
-                 b.iscancelled AS b_iscancelled,
-                 b.createdby AS b_createdby,
-                 b.status AS b_status,
-                 b.filestoreid AS b_filestoreid,
-                 b.createddate AS b_createddate,
-                 b.lastmodifiedby AS b_lastmodifiedby,
-                 b.lastmodifieddate AS b_lastmodifieddate,
-                 bd.id AS bd_id,
-                 bd.billid AS bd_billid,
-                 bd.tenantid AS bd_tenantid,
-                 bd.businessservice AS bd_businessservice,
-                 bd.demandid,
-                 bd.fromperiod,
-                 bd.toperiod,
-                 bd.billno AS bd_billno,
-                 bd.billdate AS bd_billdate,
-                 bd.consumercode AS bd_consumercode,
-                 bd.consumertype AS bd_consumertype,
-                 bd.billdescription AS bd_billdescription,
-                 bd.displaymessage AS bd_displaymessage,
-                 bd.minimumamount AS bd_minimumamount,
-                 bd.totalamount AS bd_totalamount,
-                 bd.callbackforapportioning AS bd_callbackforapportioning,
-                 bd.expirydate AS bd_expirydate,
-                 bd.partpaymentallowed AS bd_partpaymentallowed,
-                 bd.isadvanceallowed AS bd_isadvanceallowed,
-                 bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
-                 bd.createddate AS bd_createddate,
-                 b.additionaldetails AS b_additionaldetails,
-                 bd.additionaldetails AS bd_additionaldetails,
-                 ad.id AS ad_id,
-                 ad.tenantid AS ad_tenantid,
-                 ad.billdetail AS ad_billdetail,
-                 ad.glcode AS ad_glcode,
-                 ad.orderno AS ad_orderno,
-                 ad.accountdescription AS ad_accountdescription,
-                 ad.amount AS ad_amount,
-                 ad.adjustedamount AS ad_adjustedamount,
-                 ad.taxheadcode AS ad_taxheadcode,
-                 ad.demanddetailid,
-                 ad.isactualdemand AS ad_isactualdemand,
-                 ad.purpose AS ad_purpose,
-                 ad.additionaldetails AS ad_additionaldetails
-             FROM 
-                 filtered_conn fc
-                 INNER JOIN egbs_bill_v1 b ON fc.connectionno = b.consumercode AND b.tenantid = fc.tenantid
-                 INNER JOIN egbs_billdetail_v1 bd ON b.id = bd.billid AND b.tenantid = bd.tenantid AND bd.businessservice = 'WS'
-                 INNER JOIN egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid = ad.tenantid
-         ),
-         
-         latest_bills AS (
-             SELECT 
-                 MAX(b_createddate) AS maxcreateddate,
-                 bd_consumercode
-             FROM filtered_bills
-             GROUP BY bd_consumercode
-         )
-         
-         SELECT *
-         FROM filtered_bills fb
-         JOIN latest_bills lb ON 
-             fb.bd_consumercode = lb.bd_consumercode 
-             AND fb.b_createddate = lb.maxcreateddate
-         WHERE 1 = 1 -- placeholder for single where clause
+          SELECT
+          conn.connectionno,
+          conn.status AS conn_status,
+          conn.property_id AS pid,
+          conn.oldconnectionno AS oldpid,
+          conn.additionaldetails AS conn_add,
+          conn.tenantid,
+          pt.id AS pt_id,
+          ptadd.doorno  AS ptadd_doorno,
+          ptadd.landmark as ptadd_landmark,
+          ptadd.city as ptadd_city,
+          ptadd.pincode as ptadd_pincode,
+          ptadd.locality as ptadd_locality,
+          ptadd.street as ptadd_street,
+          ptadd.region as ptadd_region,
+          ptadd.plotno as ptadd_plotno,
+          ptadd.buildingname as ptadd_buildingname,
+          ptadd.district as ptadd_district,
+          ptadd.state as ptadd_state,
+          ptadd.latitude as ptadd_latitude,
+          ptadd.longitude as ptadd_longitude,
+          ptown.userid as ptown_userid,
+          lm.connectionno       AS mr_connectionno,
+          lm.lastreading as mr_lastreading,
+          lm.lastreadingdate as mr_lastreadingdate,
+          lm.currentreading as mr_currentreading,
+          lm.currentreadingdate as mr_currentreadingdate,
+          lm.consumption as mr_consumption,
+          lm.meterstatus as mr_meterstatus,
+          lm.billingperiod as mr_billingperiod
+          FROM eg_ws_connection conn
+          INNER JOIN eg_pt_property pt
+          ON pt.propertyid = conn.property_id
+          INNER JOIN eg_pt_address ptadd
+          ON ptadd.propertyid = pt.id
+          INNER JOIN eg_pt_owner ptown
+          ON ptown.propertyid = pt.id
+          LEFT JOIN LATERAL (
+          SELECT
+              mr.connectionno,
+              mr.lastreading,
+              mr.lastreadingdate,
+              mr.currentreading,
+              mr.currentreadingdate,
+              mr.consumption,
+              mr.meterstatus,
+              mr.billingperiod
+          FROM eg_ws_meterreading mr
+          WHERE mr.connectionno = conn.connectionno
+          ORDER BY mr.createdtime DESC
+          LIMIT 1
+           ) lm ON TRUE
+          $where
+            AND conn.status = 'Active'
+          )
+          SELECT
+              fc.*,
+              b.id                    AS b_id,
+              b.mobilenumber,
+              b.tenantid              AS b_tenantid,
+              b.payername as b_payername,
+              b.payeraddress as b_payeraddress,
+              b.payeremail as b_payeremail,
+              b.isactive as b_isactive,
+              b.iscancelled as b_iscancelled,
+              b.createdby as b_createdby,
+              b.status                AS b_status,
+              b.filestoreid as b_filestoreid,
+              b.createddate           AS b_createddate,
+              b.lastmodifiedby as b_lastmodifiedby,
+              b.lastmodifieddate as b_lastmodifieddate,
+              b.additionaldetails     AS "b_additionalDetails",
+              bd.id                   AS bd_id,
+              bd.billid as bd_billid,
+              bd.tenantid             AS bd_tenantid,
+              bd.businessservice as bd_businessservice,
+              bd.demandid,
+              bd.fromperiod,
+              bd.toperiod,
+              bd.billno as bd_billno,
+              bd.billdate as bd_billdate,
+              bd.consumercode as bd_consumercode,
+              bd.consumertype as bd_consumertype,
+              bd.billdescription as bd_billdescription,
+              bd.displaymessage as bd_displaymessage,
+              bd.minimumamount as bd_minimumamount,
+              bd.totalamount as bd_totalamount,
+              bd.callbackforapportioning as bd_callbackforapportioning,
+              bd.expirydate as bd_expirydate,
+              bd.partpaymentallowed as bd_partpaymentallowed,
+              bd.isadvanceallowed as bd_isadvanceallowed,
+              bd.collectionmodesnotallowed as bd_collectionmodesnotallowed,
+              bd.createddate          AS bd_createddate,
+              bd.additionaldetails    AS bd_additionaldetails,
+              ad.id                   AS ad_id,
+              ad.tenantid             AS ad_tenantid,
+              ad.billdetail as ad_billdetail,
+              ad.glcode as ad_glcode,
+              ad.orderno as ad_orderno,
+              ad.accountdescription as ad_accountdescription,
+              CEIL(ad.amount)         AS ad_amount,
+              ad.adjustedamount as ad_adjustedamount,
+              ad.taxheadcode as ad_taxheadcode,
+              ad.demanddetailid,
+              ad.isactualdemand as ad_isactualdemand,
+              ad.purpose as ad_purpose,
+              ad.additionaldetails    AS ad_additionaldetails
+          FROM filtered_conn fc
+          LEFT JOIN LATERAL (
+          SELECT b.*
+             FROM egbs_bill_v1 b
+           WHERE b.consumercode = fc.connectionno
+           AND b.tenantid = fc.tenantid
+           -- AND b.tenantid = :conn.tenantid
+           AND EXISTS (
+            SELECT 1
+            FROM egbs_billdetail_v1 bd1
+            WHERE bd1.billid = b.id
+              AND bd1.tenantid = b.tenantid
+              AND bd1.businessservice = 'WS'
+              )
+            ORDER BY b.createddate DESC
+            LIMIT 1
+           ) b ON TRUE
+          INNER JOIN egbs_billdetail_v1 bd
+              ON bd.billid = b.id
+            AND bd.tenantid = b.tenantid
+            AND bd.businessservice = 'WS'
+          INNER JOIN egbs_billaccountdetail_v1 ad
+              ON ad.billdetail = bd.id
+            AND ad.tenantid = bd.tenantid
+            AND ad.taxheadcode <> 'WS_Round_Off'
    searchParams:
      condition: AND 
      params:
@@ -643,4 +1096,1183 @@ SearchDefinitions:
         Bills: []
      outJsonPath: $.Bills
      responseInfoPath: $.ResponseInfo
-       
+
+ - name: groupbills_summary
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+     baseQuery: >-
+      WITH filtered_conn AS (
+          SELECT
+              conn.connectionno,
+              conn.status AS conn_status,
+              conn.property_id AS pid,
+              conn.oldconnectionno AS oldpid,
+              conn.additionaldetails AS conn_add,
+              conn.tenantid,
+              pt.status AS pt_status,
+              pt.id AS pt_id,
+
+              ptadd.doorno AS ptadd_doorno,
+              ptadd.landmark AS ptadd_landmark,
+              ptadd.city AS ptadd_city,
+              ptadd.pincode AS ptadd_pincode,
+              ptadd.locality AS ptadd_locality,
+              ptadd.street AS ptadd_street,
+              ptadd.region AS ptadd_region,
+              ptadd.plotno AS ptadd_plotno,
+              ptadd.buildingname AS ptadd_buildingname,
+              ptadd.district AS ptadd_district,
+              ptadd.state AS ptadd_state,
+              ptadd.latitude AS ptadd_latitude,
+              ptadd.longitude AS ptadd_longitude,
+              ptown.userid ptown_userid,
+
+              lm.connectionno AS mr_connectionno,
+              lm.lastreading AS mr_lastreading,
+              lm.lastreadingdate AS mr_lastreadingdate,
+              lm.currentreading AS mr_currentreading,
+              lm.currentreadingdate AS mr_currentreadingdate,
+              lm.consumption AS mr_consumption,
+              lm.meterstatus AS mr_meterstatus,
+              lm.billingperiod AS mr_billingperiod
+
+          FROM eg_ws_connection conn
+
+          INNER JOIN eg_pt_property pt
+              ON pt.propertyid = conn.property_id
+             AND pt.status IN ('ACTIVE', 'PENDINGWS')
+
+          INNER JOIN eg_pt_address ptadd
+              ON ptadd.propertyid = pt.id
+
+          INNER JOIN eg_pt_owner ptown
+              ON ptown.propertyid = pt.id
+
+          LEFT JOIN LATERAL (
+              SELECT
+                  mr.connectionno,
+                  mr.lastreading,
+                  mr.lastreadingdate,
+                  mr.currentreading,
+                  mr.currentreadingdate,
+                  mr.consumption,
+                  mr.meterstatus,
+                  mr.billingperiod
+              FROM eg_ws_meterreading mr
+              WHERE mr.connectionno = conn.connectionno
+              ORDER BY mr.createdtime DESC
+              LIMIT 1
+          ) lm ON TRUE
+
+          $where
+            AND conn.status = 'Active'
+      ),
+
+      filtered_bills AS (
+          SELECT
+              fc.*,
+
+              b.id AS b_id,
+              b.mobilenumber,
+              b.tenantid AS b_tenantid,
+              b.payername AS b_payername,
+              b.payeraddress AS b_payeraddress,
+              b.payeremail AS b_payeremail,
+              b.isactive AS b_isactive,
+              b.iscancelled AS b_iscancelled,
+              b.createdby AS b_createdby,
+              b.status AS b_status,
+              b.filestoreid AS b_filestoreid,
+              b.createddate AS b_createddate,
+              b.lastmodifiedby AS b_lastmodifiedby,
+              b.lastmodifieddate AS b_lastmodifieddate,
+              b.additionaldetails AS b_additionaldetails,
+
+              bd.id AS bd_id,
+              bd.billid AS bd_billid,
+              bd.tenantid AS bd_tenantid,
+              bd.businessservice AS bd_businessservice,
+              bd.demandid,
+              bd.fromperiod,
+              bd.toperiod,
+              bd.billno AS bd_billno,
+              bd.billdate AS bd_billdate,
+              bd.consumercode AS bd_consumercode,
+              bd.consumertype AS bd_consumertype,
+              bd.billdescription AS bd_billdescription,
+              bd.displaymessage AS bd_displaymessage,
+              bd.minimumamount AS bd_minimumamount,
+              bd.totalamount AS bd_totalamount,
+              bd.callbackforapportioning AS bd_callbackforapportioning,
+              bd.expirydate AS bd_expirydate,
+              bd.partpaymentallowed AS bd_partpaymentallowed,
+              bd.isadvanceallowed AS bd_isadvanceallowed,
+              bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+              bd.createddate AS bd_createddate,
+              bd.additionaldetails AS bd_additionaldetails,
+
+              'NA' AS ad_id,
+              'NA' AS ad_tenantid,
+              'NA' AS ad_billdetail,
+              '0' AS ad_orderno,
+              '0.0' AS ad_amount,
+              '0.0' AS ad_adjustedamount,
+              'NA' AS ad_taxheadcode,
+              'NA' AS demanddetailid
+
+          FROM filtered_conn fc
+
+          INNER JOIN egbs_bill_v1 b
+              ON b.consumercode = fc.connectionno
+             AND b.tenantid = fc.tenantid
+
+          INNER JOIN egbs_billdetail_v1 bd
+              ON bd.billid = b.id
+             AND bd.tenantid = b.tenantid
+             AND bd.businessservice = 'WS'
+
+      ),
+
+              latest_bills AS (
+              SELECT fb.*,
+                  ROW_NUMBER() OVER (
+                PARTITION BY bd_consumercode
+               ORDER BY b_createddate DESC
+           ) rn
+              FROM filtered_bills fb 
+          )
+
+      SELECT
+          fb.*
+      FROM latest_bills fb
+      WHERE fb.rn =1
+
+   searchParams:
+     condition: AND
+     params:
+       - name: conn.tenantid
+         isMandatory: true
+         jsonPath: $.searchCriteria.tenantId
+       - name: conn.additionaldetails->>'groups'
+         isMandatory: true
+         jsonPath: $.searchCriteria.group
+   output:
+     jsonFormat:
+       ResponseInfo: {}
+       Bills: []
+     outJsonPath: $.Bills
+     responseInfoPath: $.ResponseInfo
+
+
+ - name: groupbillssw_summary
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+     baseQuery: >-
+      WITH filtered_conn AS (
+          SELECT
+              conn.connectionno,
+              conn.status AS conn_status,
+              conn.property_id AS pid,
+              conn.oldconnectionno AS oldpid,
+              conn.additionaldetails AS conn_add,
+              conn.tenantid,
+              pt.status AS pt_status,
+              pt.id AS pt_id,
+      
+              ptadd.doorno AS ptadd_doorno,
+              ptadd.landmark AS ptadd_landmark,
+              ptadd.city AS ptadd_city,
+              ptadd.pincode AS ptadd_pincode,
+              ptadd.locality AS ptadd_locality,
+              ptadd.street AS ptadd_street,
+              ptadd.region AS ptadd_region,
+              ptadd.plotno AS ptadd_plotno,
+              ptadd.buildingname AS ptadd_buildingname,
+              ptadd.district AS ptadd_district,
+              ptadd.state AS ptadd_state,
+              ptadd.latitude AS ptadd_latitude,
+              ptadd.longitude AS ptadd_longitude,
+              ptown.userid AS ptown_userid
+      
+          FROM eg_sw_connection conn
+      
+          INNER JOIN eg_pt_property pt
+              ON pt.propertyid = conn.property_id
+             AND pt.status IN ('ACTIVE', 'PENDINGWS')
+      
+          INNER JOIN eg_pt_address ptadd
+              ON ptadd.propertyid = pt.id
+      
+          INNER JOIN eg_pt_owner ptown
+              ON ptown.propertyid = pt.id
+      
+          $where 
+                AND conn.status = 'Active' 
+          ),
+          
+          filtered_bills AS (
+              SELECT
+                  fc.*,
+          
+                  b.id AS b_id,
+                  b.mobilenumber,
+                  b.tenantid AS b_tenantid,
+                  b.payername AS b_payername,
+                  b.payeraddress AS b_payeraddress,
+                  b.payeremail AS b_payeremail,
+                  b.isactive AS b_isactive,
+                  b.iscancelled AS b_iscancelled,
+                  b.createdby AS b_createdby,
+                  b.status AS b_status,
+                  b.filestoreid AS b_filestoreid,
+                  b.createddate AS b_createddate,
+                  b.lastmodifiedby AS b_lastmodifiedby,
+                  b.lastmodifieddate AS b_lastmodifieddate,
+                  b.additionaldetails AS b_additionaldetails,
+          
+                  bd.id AS bd_id,
+                  bd.billid AS bd_billid,
+                  bd.tenantid AS bd_tenantid,
+                  bd.businessservice AS bd_businessservice,
+                  bd.demandid,
+                  bd.fromperiod,
+                  bd.toperiod,
+                  bd.billno AS bd_billno,
+                  bd.billdate AS bd_billdate,
+                  bd.consumercode AS bd_consumercode,
+                  bd.consumertype AS bd_consumertype,
+                  bd.billdescription AS bd_billdescription,
+                  bd.displaymessage AS bd_displaymessage,
+                  bd.minimumamount AS bd_minimumamount,
+                  bd.totalamount AS bd_totalamount,
+                  bd.callbackforapportioning AS bd_callbackforapportioning,
+                  bd.expirydate AS bd_expirydate,
+                  bd.partpaymentallowed AS bd_partpaymentallowed,
+                  bd.isadvanceallowed AS bd_isadvanceallowed,
+                  bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+                  bd.createddate AS bd_createddate,
+                  bd.additionaldetails AS bd_additionaldetails,
+          
+                  'NA' AS ad_id,
+                  'NA' AS ad_tenantid,
+                  'NA' AS ad_billdetail,
+                  '0' AS ad_orderno,
+                  '0.0' AS ad_amount,
+                  '0.0' AS ad_adjustedamount,
+                  'NA' AS ad_taxheadcode,
+                  'NA' AS demanddetailid
+          
+              FROM filtered_conn fc
+          
+              INNER JOIN egbs_bill_v1 b
+                  ON b.consumercode = fc.connectionno
+                 AND b.tenantid = fc.tenantid
+                 AND b.status = 'ACTIVE'
+          
+              INNER JOIN egbs_billdetail_v1 bd
+                  ON bd.billid = b.id
+                 AND bd.tenantid = b.tenantid
+                 AND bd.businessservice = 'SW'
+          
+              WHERE bd.totalamount > 0
+          ),
+          
+          latest_bills AS (
+              SELECT
+                  bd_consumercode,
+                  MAX(b_createddate) AS maxcreateddate
+              FROM filtered_bills
+              GROUP BY bd_consumercode
+          )
+          
+          SELECT DISTINCT
+              fb.*,
+          lb.maxcreateddate
+          FROM filtered_bills fb
+          JOIN latest_bills lb
+            ON fb.bd_consumercode = lb.bd_consumercode
+           AND fb.b_createddate = lb.maxcreateddate
+   searchParams:
+     condition: AND
+     params:
+       - name: conn.tenantid
+         isMandatory: true
+         jsonPath: $.searchCriteria.tenantId
+       - name: conn.additionaldetails->>'groups'
+         isMandatory: true
+         jsonPath: $.searchCriteria.group
+   output:
+     jsonFormat:
+       ResponseInfo: {}
+       Bills: []
+     outJsonPath: $.Bills
+     responseInfoPath: $.ResponseInfo
+
+
+ - name: wsbatchbilling
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query: 
+    baseQuery:   with bill_data as ( 
+           SELECT conn.status as conn_status,conn.property_id as pid,conn.oldConnectionNo as oldpid,conn.additionaldetails as conn_add,
+            lm.connectionno AS mr_connectionno,
+            lm.lastreading AS mr_lastreading,
+            lm.lastreadingdate AS mr_lastreadingdate,
+            lm.currentreading AS mr_currentreading,
+            lm.currentreadingdate AS mr_currentreadingdate,
+            lm.consumption AS mr_consumption,
+            lm.meterstatus AS mr_meterstatus,
+            lm.billingperiod AS mr_billingperiod,
+            b.id AS b_id, b.mobilenumber, 
+            b.tenantid AS b_tenantid, b.payername AS b_payername, 
+            b.payeraddress AS b_payeraddress, b.payeremail AS b_payeremail, 
+            b.isactive AS b_isactive, b.iscancelled AS b_iscancelled, 
+            b.createdby AS b_createdby, b.status as b_status, b.filestoreid AS b_filestoreid,
+            b.createddate AS b_createddate, b.lastmodifiedby AS b_lastmodifiedby, 
+            b.lastmodifieddate AS b_lastmodifieddate, bd.id AS bd_id, 
+            bd.billid AS bd_billid, bd.tenantid AS bd_tenantid,
+            bd.businessservice AS bd_businessservice, bd.demandid, 
+            bd.fromperiod, bd.toperiod, 
+            bd.billno AS bd_billno, bd.billdate AS bd_billdate, 
+            bd.consumercode AS bd_consumercode, bd.consumertype AS bd_consumertype, 
+            bd.billdescription AS bd_billdescription, bd.displaymessage AS bd_displaymessage, 
+            bd.minimumamount AS bd_minimumamount, bd.totalamount AS bd_totalamount, 
+            bd.callbackforapportioning AS bd_callbackforapportioning, bd.expirydate AS bd_expirydate, 
+            bd.partpaymentallowed AS bd_partpaymentallowed, bd.isadvanceallowed as bd_isadvanceallowed, 
+            bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed, bd.createddate as bd_createddate, 
+            b.additionaldetails as b_additionaldetails,  bd.additionaldetails as bd_additionaldetails,
+            ad.id AS ad_id, ad.tenantid AS ad_tenantid, 
+            ad.billdetail AS ad_billdetail, ad.glcode AS ad_glcode, 
+            ad.orderno AS ad_orderno, ad.accountdescription AS ad_accountdescription, 
+            ad.amount AS ad_amount, ad.adjustedamount AS ad_adjustedamount, 
+            ad.taxheadcode AS ad_taxheadcode, ad.demanddetailid, 
+            ad.isactualdemand AS ad_isactualdemand, ad.purpose AS ad_purpose,   
+            ad.additionaldetails as ad_additionaldetails,
+            ptadd.doorNo as ptadd_doorNo, ptadd.landmark as ptadd_landmark, 
+            ptadd.city as ptadd_city, ptadd.pincode as ptadd_pincode, 
+            ptadd.locality as ptadd_locality, ptadd.street as ptadd_street, ptadd.region as ptadd_region, ptadd.plotno as ptadd_plotno, ptadd.buildingname as ptadd_buildingname, ptadd.district as ptadd_district, ptadd.state as ptadd_state, ptadd.latitude as ptadd_latitude, ptadd.longitude as ptadd_longitude, ptown.userid as ptown_userid 
+
+           FROM egbs_bill_v1 b INNER JOIN egbs_billdetail_v1 bd ON b.id = bd.billid AND b.tenantid = bd.tenantid AND bd.tenantid = :b.tenantid
+            INNER JOIN egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid = ad.tenantid and ad.tenantid = :b.tenantid
+            INNER JOIN eg_ws_connection conn ON bd.consumercode = conn.connectionno
+            INNER JOIN eg_pt_property pt ON conn.property_id = pt.propertyid and pt.tenantid = :b.tenantid
+            INNER JOIN eg_pt_address ptadd ON ptadd.propertyid = pt.id 
+            INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id 
+            LEFT JOIN LATERAL (
+              SELECT
+               mr.connectionno,
+               mr.lastreading,
+               mr.lastreadingdate,
+               mr.currentreading,
+               mr.currentreadingdate,
+               mr.consumption,
+               mr.meterstatus,
+               mr.billingperiod
+               FROM eg_ws_meterreading mr
+               WHERE mr.tenantid = :b.tenantid and mr.connectionno = conn.connectionno
+              ORDER BY mr.createdtime DESC
+              LIMIT 1
+              ) lm ON true
+            $where and conn.status='Active' and b.status='ACTIVE' and pt.status in ('ACTIVE','PENDINGWS'))
+
+            select * from bill_data inner join (select max(b_createddate) as maxcreateddate, bd_consumercode from bill_data group by bd_consumercode) as max ON max.maxcreateddate=b_createddate
+   searchParams: 
+    condition: AND
+    params:
+    - name: b.tenantid
+      isMandatory: true
+      jsonPath: $.searchCriteria.tenantId
+    - name: bd.consumercode
+      isMandatory: false
+      jsonPath: $.searchCriteria.consumerCode
+      operator: =
+    - name: bd.businessservice
+      isMandatory: false
+      jsonPath: $.searchCriteria.businesService
+    - name: b.mobilenumber
+      isMandatory: false
+      jsonPath: $.searchCriteria.mobileNumber
+    - name: bd.billno
+      isMandatory: false
+      operator: =
+      jsonPath: $.searchCriteria.billNo
+    - name: ptadd.locality
+      isMandatory: false
+      jsonPath: $.searchCriteria.locality
+    - name: fromperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.fromPeriod
+      operator: LE
+    - name: toperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.toPeriod
+      operator: GE
+    - name: b.status
+      isMandatory: false
+      jsonPath: $.searchCriteria.billActive
+
+   output:
+    jsonFormat: {"ResponseInfo": {},"Bills": []}
+    outJsonPath: $.Bills
+    responseInfoPath: $.ResponseInfo
+
+ - name: wsbatchbilling_summary
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+     baseQuery: >-
+       WITH bill_data AS (
+         SELECT
+           conn.status AS conn_status,
+           conn.property_id AS pid,
+           conn.oldConnectionNo AS oldpid,
+           conn.additionaldetails AS conn_add,
+
+           lm.connectionno AS mr_connectionno,
+           lm.lastreading AS mr_lastreading,
+           lm.lastreadingdate AS mr_lastreadingdate,
+           lm.currentreading AS mr_currentreading,
+           lm.currentreadingdate AS mr_currentreadingdate,
+           lm.consumption AS mr_consumption,
+           lm.meterstatus AS mr_meterstatus,
+           lm.billingperiod AS mr_billingperiod,
+
+           b.id AS b_id,
+           b.mobilenumber,
+           b.tenantid AS b_tenantid,
+           b.payername AS b_payername,
+           b.payeraddress AS b_payeraddress,
+           b.payeremail AS b_payeremail,
+           b.isactive AS b_isactive,
+           b.iscancelled AS b_iscancelled,
+           b.createdby AS b_createdby,
+           b.status AS b_status,
+           b.filestoreid AS b_filestoreid,
+           b.createddate AS b_createddate,
+           b.lastmodifiedby AS b_lastmodifiedby,
+           b.lastmodifieddate AS b_lastmodifieddate,
+
+           bd.id AS bd_id,
+           bd.billid AS bd_billid,
+           bd.tenantid AS bd_tenantid,
+           bd.businessservice AS bd_businessservice,
+           bd.demandid,
+           bd.fromperiod,
+           bd.toperiod,
+           bd.billno AS bd_billno,
+           bd.billdate AS bd_billdate,
+           bd.consumercode AS bd_consumercode,
+           bd.consumertype AS bd_consumertype,
+           bd.billdescription AS bd_billdescription,
+           bd.displaymessage AS bd_displaymessage,
+           bd.minimumamount AS bd_minimumamount,
+           bd.totalamount AS bd_totalamount,
+           bd.callbackforapportioning AS bd_callbackforapportioning,
+           bd.expirydate AS bd_expirydate,
+           bd.partpaymentallowed AS bd_partpaymentallowed,
+           bd.isadvanceallowed AS bd_isadvanceallowed,
+           bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+           bd.createddate AS bd_createddate,
+
+           b.additionaldetails AS b_additionaldetails,
+           bd.additionaldetails AS bd_additionaldetails,
+
+           ptadd.doorNo AS ptadd_doorNo,
+           ptadd.landmark AS ptadd_landmark,
+           ptadd.city AS ptadd_city,
+           ptadd.pincode AS ptadd_pincode,
+           ptadd.locality AS ptadd_locality,
+           ptadd.street AS ptadd_street,
+           ptadd.region AS ptadd_region,
+           ptadd.plotno AS ptadd_plotno,
+           ptadd.buildingname AS ptadd_buildingname,
+           ptadd.district AS ptadd_district,
+           ptadd.state AS ptadd_state,
+           ptadd.latitude AS ptadd_latitude,
+           ptadd.longitude AS ptadd_longitude,
+           ptown.userid as ptown_userid,
+           'NA' as ad_id,
+           'NA' as ad_tenantid,
+           'NA' as ad_billdetail,
+           '0' as ad_orderno,
+           '0.0' as ad_amount,
+           '0.0' as ad_adjustedamount,
+           'NA' as ad_taxheadcode,
+           'NA' as demanddetailid
+         FROM egbs_bill_v1 b
+
+         INNER JOIN egbs_billdetail_v1 bd
+           ON b.id = bd.billid
+           AND b.tenantid = bd.tenantid
+
+         INNER JOIN eg_ws_connection conn
+           ON bd.consumercode = conn.connectionno
+
+         INNER JOIN eg_pt_property pt
+           ON conn.property_id = pt.propertyid
+           AND pt.status IN ('ACTIVE', 'PENDINGWS')
+
+         INNER JOIN eg_pt_address ptadd
+           ON ptadd.propertyid = pt.id
+           INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id
+
+         LEFT JOIN (
+           SELECT *
+           FROM (
+             SELECT
+               mr.*,
+               ROW_NUMBER() OVER (
+                 PARTITION BY mr.connectionno
+                 ORDER BY mr.createdtime DESC
+               ) rn
+             FROM eg_ws_meterreading mr 
+           ) t
+           WHERE rn = 1
+         ) lm
+           ON lm.connectionno = conn.connectionno
+
+         $where
+           AND conn.status = 'Active'
+           AND b.status = 'ACTIVE'
+           AND bd.businessservice = 'WS'
+       )
+       SELECT *
+       FROM bill_data
+       INNER JOIN (
+         SELECT
+           MAX(b_createddate) AS maxcreateddate,
+           bd_consumercode
+         FROM bill_data
+         GROUP BY bd_consumercode
+       ) max
+         ON max.maxcreateddate = b_createddate
+   searchParams:
+     condition: AND
+     params:
+       - name: b.tenantid
+         isMandatory: true
+         jsonPath: $.searchCriteria.tenantId
+       - name: bd.consumercode
+         isMandatory: false
+         jsonPath: $.searchCriteria.consumerCode
+         operator: =
+       - name: bd.businessservice
+         isMandatory: false
+         jsonPath: $.searchCriteria.businesService
+       - name: b.mobilenumber
+         isMandatory: false
+         jsonPath: $.searchCriteria.mobileNumber
+       - name: bd.billno
+         isMandatory: false
+         operator: =
+         jsonPath: $.searchCriteria.billNo
+       - name: ptadd.locality
+         isMandatory: false
+         jsonPath: $.searchCriteria.locality
+       - name: fromperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.fromPeriod
+         operator: LE
+       - name: toperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.toPeriod
+         operator: GE
+       - name: b.status
+         isMandatory: false
+         jsonPath: $.searchCriteria.billActive
+   output:
+     jsonFormat:
+       ResponseInfo: {}
+       Bills: []
+     outJsonPath: $.Bills
+     responseInfoPath: $.ResponseInfo
+
+
+ - name: swbatchbilling_summary
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+     baseQuery: >-
+       WITH bill_data AS (
+         SELECT
+           conn.status AS conn_status,
+           conn.property_id AS pid,
+           conn.oldConnectionNo AS oldpid,
+           conn.additionaldetails AS conn_add,
+
+           b.id AS b_id,
+           b.mobilenumber,
+           b.tenantid AS b_tenantid,
+           b.payername AS b_payername,
+           b.payeraddress AS b_payeraddress,
+           b.payeremail AS b_payeremail,
+           b.isactive AS b_isactive,
+           b.iscancelled AS b_iscancelled,
+           b.createdby AS b_createdby,
+           b.status AS b_status,
+           b.filestoreid AS b_filestoreid,
+           b.createddate AS b_createddate,
+           b.lastmodifiedby AS b_lastmodifiedby,
+           b.lastmodifieddate AS b_lastmodifieddate,
+
+           bd.id AS bd_id,
+           bd.billid AS bd_billid,
+           bd.tenantid AS bd_tenantid,
+           bd.businessservice AS bd_businessservice,
+           bd.demandid,
+           bd.fromperiod,
+           bd.toperiod,
+           bd.billno AS bd_billno,
+           bd.billdate AS bd_billdate,
+           bd.consumercode AS bd_consumercode,
+           bd.consumertype AS bd_consumertype,
+           bd.billdescription AS bd_billdescription,
+           bd.displaymessage AS bd_displaymessage,
+           bd.minimumamount AS bd_minimumamount,
+           bd.totalamount AS bd_totalamount,
+           bd.callbackforapportioning AS bd_callbackforapportioning,
+           bd.expirydate AS bd_expirydate,
+           bd.partpaymentallowed AS bd_partpaymentallowed,
+           bd.isadvanceallowed AS bd_isadvanceallowed,
+           bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+           bd.createddate AS bd_createddate,
+
+           b.additionaldetails AS b_additionaldetails,
+           bd.additionaldetails AS bd_additionaldetails,
+
+           ptadd.doorNo AS ptadd_doorNo,
+           ptadd.landmark AS ptadd_landmark,
+           ptadd.city AS ptadd_city,
+           ptadd.pincode AS ptadd_pincode,
+           ptadd.locality AS ptadd_locality,
+           ptadd.street AS ptadd_street,
+           ptadd.region AS ptadd_region,
+           ptadd.plotno AS ptadd_plotno,
+           ptadd.buildingname AS ptadd_buildingname,
+           ptadd.district AS ptadd_district,
+           ptadd.state AS ptadd_state,
+           ptadd.latitude AS ptadd_latitude,
+           ptadd.longitude AS ptadd_longitude,
+           ptown.userid as ptown_userid,
+           'NA' as ad_id,
+           'NA' as ad_tenantid,
+           'NA' as ad_billdetail,
+           '0' as ad_orderno,
+           '0.0' as ad_amount,
+           '0.0' as ad_adjustedamount,
+           'NA' as ad_taxheadcode,
+           'NA' as demanddetailid          
+
+         FROM egbs_bill_v1 b
+
+         INNER JOIN egbs_billdetail_v1 bd
+           ON b.id = bd.billid
+           AND b.tenantid = bd.tenantid
+
+         INNER JOIN eg_sw_connection conn
+           ON bd.consumercode = conn.connectionno
+
+         INNER JOIN eg_pt_property pt
+           ON conn.property_id = pt.propertyid
+           AND pt.status IN ('ACTIVE', 'PENDINGWS')
+
+         INNER JOIN eg_pt_address ptadd
+           ON ptadd.propertyid = pt.id
+           INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id
+
+         $where
+           AND conn.status = 'Active'
+           AND b.status = 'ACTIVE'
+           AND bd.businessservice = 'SW'
+       )
+       SELECT *
+       FROM bill_data
+       INNER JOIN (
+         SELECT
+           MAX(b_createddate) AS maxcreateddate,
+           bd_consumercode
+         FROM bill_data
+         GROUP BY bd_consumercode
+       ) max
+         ON max.maxcreateddate = b_createddate
+   searchParams:
+     condition: AND
+     params:
+       - name: b.tenantid
+         isMandatory: true
+         jsonPath: $.searchCriteria.tenantId
+       - name: bd.consumercode
+         isMandatory: false
+         jsonPath: $.searchCriteria.consumerCode
+         operator: =
+       - name: bd.businessservice
+         isMandatory: false
+         jsonPath: $.searchCriteria.businesService
+       - name: b.mobilenumber
+         isMandatory: false
+         jsonPath: $.searchCriteria.mobileNumber
+       - name: bd.billno
+         isMandatory: false
+         operator: =
+         jsonPath: $.searchCriteria.billNo
+       - name: ptadd.locality
+         isMandatory: false
+         jsonPath: $.searchCriteria.locality
+       - name: fromperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.fromPeriod
+         operator: LE
+       - name: toperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.toPeriod
+         operator: GE
+       - name: b.status
+         isMandatory: false
+         jsonPath: $.searchCriteria.billActive
+   output:
+     jsonFormat:
+       ResponseInfo: {}
+       Bills: []
+     outJsonPath: $.Bills
+     responseInfoPath: $.ResponseInfo
+
+
+ - name: swbatchbilling
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query: 
+    baseQuery:   with bill_data as ( 
+          SELECT conn.status as conn_status,conn.property_id as pid,conn.oldConnectionNo as oldpid,conn.additionaldetails as conn_add,b.id AS b_id, b.mobilenumber, 
+            b.tenantid AS b_tenantid, b.payername AS b_payername, 
+            b.payeraddress AS b_payeraddress, b.payeremail AS b_payeremail, 
+            b.isactive AS b_isactive, b.iscancelled AS b_iscancelled, 
+            b.createdby AS b_createdby, b.status as b_status, b.filestoreid AS b_filestoreid,
+            b.createddate AS b_createddate, b.lastmodifiedby AS b_lastmodifiedby, 
+            b.lastmodifieddate AS b_lastmodifieddate, bd.id AS bd_id, 
+            bd.billid AS bd_billid, bd.tenantid AS bd_tenantid,
+            bd.businessservice AS bd_businessservice, bd.demandid, 
+            bd.fromperiod, bd.toperiod, 
+            bd.billno AS bd_billno, bd.billdate AS bd_billdate, 
+            bd.consumercode AS bd_consumercode, bd.consumertype AS bd_consumertype, 
+            bd.billdescription AS bd_billdescription, bd.displaymessage AS bd_displaymessage, 
+            bd.minimumamount AS bd_minimumamount, bd.totalamount AS bd_totalamount, 
+            bd.callbackforapportioning AS bd_callbackforapportioning, bd.expirydate AS bd_expirydate, 
+            bd.partpaymentallowed AS bd_partpaymentallowed, bd.isadvanceallowed as bd_isadvanceallowed, 
+            bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed, bd.createddate as bd_createddate, 
+            b.additionaldetails as b_additionaldetails,  bd.additionaldetails as bd_additionaldetails,
+            ad.id AS ad_id, ad.tenantid AS ad_tenantid, 
+            ad.billdetail AS ad_billdetail, ad.glcode AS ad_glcode, 
+            ad.orderno AS ad_orderno, ad.accountdescription AS ad_accountdescription, 
+            ad.amount AS ad_amount, ad.adjustedamount AS ad_adjustedamount, 
+            ad.taxheadcode AS ad_taxheadcode, ad.demanddetailid, 
+            ad.isactualdemand AS ad_isactualdemand, ad.purpose AS ad_purpose,   
+            ad.additionaldetails as ad_additionaldetails,
+            ptadd.doorNo as ptadd_doorNo, ptadd.landmark as ptadd_landmark, 
+            ptadd.city as ptadd_city, ptadd.pincode as ptadd_pincode, 
+            ptadd.locality as ptadd_locality, ptadd.street as ptadd_street, ptadd.region as ptadd_region, ptadd.plotno as ptadd_plotno, ptadd.buildingname as ptadd_buildingname, ptadd.district as ptadd_district, ptadd.state as ptadd_state, ptadd.latitude as ptadd_latitude, ptadd.longitude as ptadd_longitude, ptown.userid as ptown_userid 
+
+           FROM egbs_bill_v1 b INNER JOIN egbs_billdetail_v1 bd ON b.id = bd.billid AND b.tenantid = bd.tenantid 
+            INNER JOIN egbs_billaccountdetail_v1 ad ON bd.id = ad.billdetail AND bd.tenantid = ad.tenantid
+            INNER JOIN eg_sw_connection conn ON bd.consumercode = conn.connectionno
+            INNER JOIN eg_pt_property pt ON conn.property_id = pt.propertyid
+            INNER JOIN eg_pt_address ptadd ON ptadd.propertyid = pt.id 
+            INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id $where and conn.status='Active' and b.status='ACTIVE')
+
+            select * from bill_data inner join (select max(b_createddate) as maxcreateddate, bd_consumercode from bill_data group by bd_consumercode) as max ON max.maxcreateddate=b_createddate
+   searchParams: 
+    condition: AND
+    params:
+    - name: b.tenantid
+      isMandatory: true
+      jsonPath: $.searchCriteria.tenantId
+    - name: bd.consumercode
+      isMandatory: false
+      jsonPath: $.searchCriteria.consumerCode
+      operator: =
+    - name: bd.businessservice
+      isMandatory: false
+      jsonPath: $.searchCriteria.businesService
+    - name: b.mobilenumber
+      isMandatory: false
+      jsonPath: $.searchCriteria.mobileNumber
+    - name: bd.billno
+      isMandatory: false
+      operator: =
+      jsonPath: $.searchCriteria.billNo
+    - name: ptadd.locality
+      isMandatory: false
+      jsonPath: $.searchCriteria.locality
+    - name: fromperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.fromPeriod
+      operator: LE
+    - name: toperiod
+      isMandatory: false
+      jsonPath: $.searchCriteria.toPeriod
+      operator: GE
+    - name: b.status
+      isMandatory: false
+      jsonPath: $.searchCriteria.billActive
+
+   output:
+    jsonFormat: {"ResponseInfo": {},"Bills": []}
+    outJsonPath: $.Bills
+    responseInfoPath: $.ResponseInfo
+
+ 
+
+ - name: waterbills_summary
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+     baseQuery: >-
+       WITH filtered_conn AS (
+         SELECT
+           conn.connectionno,
+           conn.status AS conn_status,
+           conn.property_id AS pid,
+           conn.oldconnectionno AS oldpid,
+           conn.additionaldetails AS conn_add,
+           conn.tenantid,
+           pt.status AS pt_status,
+           pt.id AS pt_id,
+
+           ptadd.doorno AS ptadd_doorno,
+           ptadd.landmark AS ptadd_landmark,
+           ptadd.city AS ptadd_city,
+           ptadd.pincode AS ptadd_pincode,
+           ptadd.locality AS ptadd_locality,
+           ptadd.street AS ptadd_street,
+           ptadd.region AS ptadd_region,
+           ptadd.plotno AS ptadd_plotno,
+           ptadd.buildingname AS ptadd_buildingname,
+           ptadd.district AS ptadd_district,
+           ptadd.state AS ptadd_state,
+           ptadd.latitude AS ptadd_latitude,
+           ptadd.longitude AS ptadd_longitude,
+           ptown.userid ptown_userid,
+
+           lm.connectionno AS mr_connectionno,
+           lm.lastreading AS mr_lastreading,
+           lm.lastreadingdate AS mr_lastreadingdate,
+           lm.currentreading AS mr_currentreading,
+           lm.currentreadingdate AS mr_currentreadingdate,
+           lm.consumption AS mr_consumption,
+           lm.meterstatus AS mr_meterstatus,
+           lm.billingperiod AS mr_billingperiod
+
+         FROM eg_ws_connection conn
+
+         INNER JOIN eg_pt_property pt
+           ON pt.propertyid = conn.property_id
+           AND pt.status IN ('ACTIVE', 'PENDINGWS')
+
+         INNER JOIN eg_pt_address ptadd
+           ON ptadd.propertyid = pt.id
+           INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id AND ptown.status <> 'INACTIVE'
+
+         LEFT JOIN LATERAL (
+           SELECT
+             mr.connectionno,
+             mr.lastreading,
+             mr.lastreadingdate,
+             mr.currentreading,
+             mr.currentreadingdate,
+             mr.consumption,
+             mr.meterstatus,
+             mr.billingperiod
+           FROM eg_ws_meterreading mr
+           WHERE mr.connectionno = conn.connectionno
+           ORDER BY mr.createdtime DESC
+           LIMIT 1
+         ) lm ON TRUE
+
+       ),
+        
+       latest_bill AS (
+               SELECT DISTINCT ON (bd.consumercode)
+                    b.*
+                FROM egbs_bill_v1 b
+                 INNER JOIN egbs_billdetail_v1 bd
+                     ON bd.billid = b.id
+               AND bd.tenantid = b.tenantid
+               WHERE -- b.tenantid = :fc.tenantid AND
+                b.status = 'ACTIVE'
+               AND bd.businessservice = 'WS'
+              AND bd.totalamount > 0
+              ORDER BY
+                     bd.consumercode,
+                   b.createddate DESC,
+                   b.id DESC
+                    )
+       SELECT
+         fc.*,
+
+         b.id AS b_id,
+         b.mobilenumber,
+         b.tenantid AS b_tenantid,
+         b.payername AS b_payername,
+         b.payeraddress AS b_payeraddress,
+         b.payeremail AS b_payeremail,
+         b.isactive AS b_isactive,
+         b.iscancelled AS b_iscancelled,
+         b.createdby AS b_createdby,
+         b.status AS b_status,
+         b.filestoreid AS b_filestoreid,
+         b.createddate AS b_createddate,
+         b.lastmodifiedby AS b_lastmodifiedby,
+         b.lastmodifieddate AS b_lastmodifieddate,
+         b.additionaldetails AS b_additionaldetails,
+
+         bd.id AS bd_id,
+         bd.billid AS bd_billid,
+         bd.tenantid AS bd_tenantid,
+         bd.businessservice AS bd_businessservice,
+         bd.demandid,
+         bd.fromperiod,
+         bd.toperiod,
+         bd.billno AS bd_billno,
+         bd.billdate AS bd_billdate,
+         bd.consumercode AS bd_consumercode,
+         bd.consumertype AS bd_consumertype,
+         bd.billdescription AS bd_billdescription,
+         bd.displaymessage AS bd_displaymessage,
+         bd.minimumamount AS bd_minimumamount,
+         bd.totalamount AS bd_totalamount,
+         bd.callbackforapportioning AS bd_callbackforapportioning,
+         bd.expirydate AS bd_expirydate,
+         bd.partpaymentallowed AS bd_partpaymentallowed,
+         bd.isadvanceallowed AS bd_isadvanceallowed,
+         bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+         bd.createddate AS bd_createddate,
+         bd.additionaldetails AS bd_additionaldetails,
+           'NA' as ad_id,
+           'NA' as ad_tenantid,
+           'NA' as ad_billdetail,
+           '0' as ad_orderno,
+           '0.0' as ad_amount,
+           '0.0' as ad_adjustedamount,
+           'NA' as ad_taxheadcode,
+           'NA' as demanddetailid            
+
+       FROM filtered_conn fc
+
+       LEFT JOIN latest_bill b
+         ON b.consumercode = fc.connectionno
+
+       INNER JOIN egbs_billdetail_v1 bd
+         ON bd.billid = b.id
+         AND bd.tenantid = b.tenantid
+         AND bd.businessservice = 'WS'
+
+         $where
+           AND fc.conn_status = 'Active'
+   searchParams:
+     condition: AND
+     params:
+       - name: fc.tenantid
+         isMandatory: true
+         jsonPath: $.searchCriteria.tenantId
+       - name: bd.consumercode
+         isMandatory: false
+         jsonPath: $.searchCriteria.consumerCode
+         operator: =
+       - name: bd.businessservice
+         isMandatory: false
+         jsonPath: $.searchCriteria.businesService
+       - name: b.mobilenumber
+         isMandatory: false
+         jsonPath: $.searchCriteria.mobileNumber
+       - name: bd.billno
+         isMandatory: false
+         operator: =
+         jsonPath: $.searchCriteria.billNo
+       - name: fc.ptadd_locality
+         isMandatory: false
+         jsonPath: $.searchCriteria.locality
+       - name: bd.fromperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.fromPeriod
+         operator: LE
+       - name: bd.toperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.toPeriod
+         operator: GE
+       - name: b.status
+         isMandatory: false
+         jsonPath: $.searchCriteria.billActive
+       - name: fc.pid
+         isMandatory: false
+         jsonPath: $.searchCriteria.propertyId
+   output:
+     jsonFormat:
+       ResponseInfo: {}
+       Bills: []
+     outJsonPath: $.Bills
+     responseInfoPath: $.ResponseInfo
+
+
+ - name: seweragebills_summary
+   isCustomerRowMapEnabled: true
+   rowMapperKey: billsearch
+   query:
+     baseQuery: >-
+       WITH filtered_conn AS (
+         SELECT
+           conn.connectionno,
+           conn.status AS conn_status,
+           conn.property_id AS pid,
+           conn.oldconnectionno AS oldpid,
+           conn.additionaldetails AS conn_add,
+           conn.tenantid,
+           pt.status AS pt_status,
+           pt.id AS pt_id,
+
+           ptadd.doorno AS ptadd_doorno,
+           ptadd.landmark AS ptadd_landmark,
+           ptadd.city AS ptadd_city,
+           ptadd.pincode AS ptadd_pincode,
+           ptadd.locality AS ptadd_locality,
+           ptadd.street AS ptadd_street,
+           ptadd.region AS ptadd_region,
+           ptadd.plotno AS ptadd_plotno,
+           ptadd.buildingname AS ptadd_buildingname,
+           ptadd.district AS ptadd_district,
+           ptadd.state AS ptadd_state,
+           ptadd.latitude AS ptadd_latitude,
+           ptadd.longitude AS ptadd_longitude,
+           ptown.userid as ptown_userid
+         FROM eg_sw_connection conn
+
+         INNER JOIN eg_pt_property pt
+           ON pt.propertyid = conn.property_id
+           AND pt.status IN ('ACTIVE', 'PENDINGWS')
+           -- AND conn.tenantid = :bd.tenantid
+
+         INNER JOIN eg_pt_address ptadd
+           ON ptadd.propertyid = pt.id
+           INNER JOIN eg_pt_owner ptown ON ptown.propertyid = pt.id
+
+       ),
+
+       latest_bill AS (
+               SELECT DISTINCT ON (b.consumercode)
+                    b.*
+                  FROM egbs_bill_v1 b
+                  INNER JOIN egbs_billdetail_v1 bd
+                 ON bd.billid = b.id
+               AND bd.tenantid = b.tenantid
+                 AND bd.businessservice = 'SW'
+                 AND bd.totalamount > 0
+                   WHERE -- b.tenantid = :bd.tenantid AND
+                    b.status = 'ACTIVE'
+                    ORDER BY b.consumercode, b.createddate DESC
+                   )
+
+       SELECT
+         fc.*,
+
+         b.id AS b_id,
+         b.mobilenumber,
+         b.tenantid AS b_tenantid,
+         b.payername AS b_payername,
+         b.payeraddress AS b_payeraddress,
+         b.payeremail AS b_payeremail,
+         b.isactive AS b_isactive,
+         b.iscancelled AS b_iscancelled,
+         b.createdby AS b_createdby,
+         b.status AS b_status,
+         b.filestoreid AS b_filestoreid,
+         b.createddate AS b_createddate,
+         b.lastmodifiedby AS b_lastmodifiedby,
+         b.lastmodifieddate AS b_lastmodifieddate,
+         b.additionaldetails AS b_additionaldetails,
+
+         bd.id AS bd_id,
+         bd.billid AS bd_billid,
+         bd.tenantid AS bd_tenantid,
+         bd.businessservice AS bd_businessservice,
+         bd.demandid,
+         bd.fromperiod,
+         bd.toperiod,
+         bd.billno AS bd_billno,
+         bd.billdate AS bd_billdate,
+         bd.consumercode AS bd_consumercode,
+         bd.consumertype AS bd_consumertype,
+         bd.billdescription AS bd_billdescription,
+         bd.displaymessage AS bd_displaymessage,
+         bd.minimumamount AS bd_minimumamount,
+         bd.totalamount AS bd_totalamount,
+         bd.callbackforapportioning AS bd_callbackforapportioning,
+         bd.expirydate AS bd_expirydate,
+         bd.partpaymentallowed AS bd_partpaymentallowed,
+         bd.isadvanceallowed AS bd_isadvanceallowed,
+         bd.collectionmodesnotallowed AS bd_collectionmodesnotallowed,
+         bd.createddate AS bd_createddate,
+         bd.additionaldetails AS bd_additionaldetails,
+           'NA' as ad_id,
+           'NA' as ad_tenantid,
+           'NA' as ad_billdetail,
+           '0' as ad_orderno,
+           '0.0' as ad_amount,
+           '0.0' as ad_adjustedamount,
+           'NA' as ad_taxheadcode,
+           'NA' as demanddetailid            
+
+       FROM filtered_conn fc
+
+       LEFT JOIN latest_bill b
+         ON b.consumercode = fc.connectionno
+
+       INNER JOIN egbs_billdetail_v1 bd
+         ON bd.billid = b.id
+         AND bd.tenantid = b.tenantid
+         AND bd.businessservice = 'SW'
+            $where
+              AND fc.conn_status = 'Active'
+   searchParams:
+     condition: AND
+     params:
+       - name: bd.tenantid
+         isMandatory: true
+         jsonPath: $.searchCriteria.tenantId
+       - name: bd.consumercode
+         isMandatory: false
+         jsonPath: $.searchCriteria.consumerCode
+         operator: =
+       - name: bd.businessservice
+         isMandatory: false
+         jsonPath: $.searchCriteria.businesService
+       - name: b.mobilenumber
+         isMandatory: false
+         jsonPath: $.searchCriteria.mobileNumber
+       - name: bd.billno
+         isMandatory: false
+         operator: =
+         jsonPath: $.searchCriteria.billNo
+       - name: fc.ptadd_locality
+         isMandatory: false
+         jsonPath: $.searchCriteria.locality
+       - name: bd.fromperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.fromPeriod
+         operator: LE
+       - name: bd.toperiod
+         isMandatory: false
+         jsonPath: $.searchCriteria.toPeriod
+         operator: GE
+       - name: b.status
+         isMandatory: false
+         jsonPath: $.searchCriteria.billActive
+       - name: fc.pid
+         isMandatory: false
+         jsonPath: $.searchCriteria.propertyId
+   output:
+     jsonFormat:
+       ResponseInfo: {}
+       Bills: []
+     outJsonPath: $.Bills
+     responseInfoPath: $.ResponseInfo
+

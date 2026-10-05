@@ -1,381 +1,1576 @@
 ---
 ReportDefinitions:
-- reportName: ApplicationDetailReport
-  decryptionPathId: NDCAPPLICATION
-  summary: Details of applicant in ndc service
-  version: 1.0.0
-  moduleName: rainmaker-ndc
-  additionalConfig:
-    print:
-      pdfPageSize: A1
-  sourceColumns:
-  - name: name
-    label: name
-    type: string
-    source: ndc
-    total: false
-  - name: mobilenumber
-    label: mobilenumber
-    type: string
-    source: ndc
-    total: false
-  - name: emailid
-    label: emailid
-    type: string
-    source: ndc
-    total: false
-  - name: tenantid
-    label: tenantid
-    type: string
-    source: ndc
-    total: false
-  - name: action
-    label: action
-    type: string
-    source: ndc
-    total: false
-  - name: consumercode
-    label: consumercode
-    type: string
-    source: ndc
-    total: false
-  - name: applicationstatus
-    label: applicationstatus
-    type: string
-    source: ndc
-    total: false
-  - name: businessservice
-    label: businessservice
-    type: string
-    source: ndc
-    total: false
-  - name: applicationno
-    label: applicationno
-    type: string
-    source: ndc
-    total: false
-  - name: isduepending
-    label: isduepending
-    type: string
-    source: ndc
-    total: false
-  - name: status
-    label: status
-    type: string
-    source: ndc
-    total: false
-  searchParams:
-  - name: fromDate
-    label: fromDate
-    type: epoch
-    source: ndc
-    isMandatory: true
-    searchClause: AND a.createdtime >= $fromDate
-  - name: toDate
-    label: toDate
-    type: epoch
-    source: ndc
-    isMandatory: true
-    searchClause: AND a.createdtime <= $toDate
-  - name: tenantid
-    label: tenantid
-    type: singlevaluelist
-    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
-    source: ndc
-    wrapper: true
-    isMandatory: false
-    searchClause: AND a.tenantid = $tenantid
-  query: |
+  - reportName: ApplicationDetailReport
+    decryptionPathId: NDCAPPLICATION
+    summary: Details of applicant in ndc service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: name
+        label: Name
+        type: string
+        source: ndc
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: ndc
+        total: false
+      - name: applicationstatus
+        label: Application Status
+        type: string
+        source: ndc
+        total: false
+      - name: businessservice
+        label: Businessservice
+        type: string
+        source: ndc
+        total: false
+      - name: applicationno
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: employee_name
+        label: Employee Name
+        type: string
+        source: ndc
+        total: false
+      - name: employee_code
+        label: Employee Code
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND a.createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND a.createdtime <= $toDate
+      - name: applicationstatus
+        label: Application status
+        type: singlevaluelist
+        pattern: list://INITIATED:INITIATED,PENDINGPAYMENT:PENDINGPAYMENT,DOCUMENTVERIFY:DOCUMENTVERIFY,APPROVED:APPROVED,
+          REJECTED:REJECTED,TL-VERIFICATION:TL-VERIFICATION,WS-SW-VERIFICATION:WS-SW-VERIFICATION
+          ,CITIZENACTIONREQUIRED-DV:CITIZENACTIONREQUIRED-DV,BPA-VERIFICATION:BPA-VERIFICATION,PENDINGAPPROVAL:PENDINGAPPROVAL,CANCELLED:CANCELLED,PT-VERIFICATION:PT-VERIFICATION,CITIZENACTIONREQUIRED:CITIZENACTIONREQUIRED
+        source: ndc
+        isMandatory: true
+        searchClause: AND LOWER(a.applicationstatus) = LOWER($applicationstatus)
+    query: |
       -- Use CTE to force query plan, compute & use CTE later
-      SELECT 
-        u.name, u.mobilenumber , u.emailid ,a.tenantid,
-        a.action, d.consumercode, a.applicationstatus, d.businessservice, 
-        a.applicationno, d.isduepending, d.status
-      FROM  eg_user  u
-      JOIN eg_ndc_owner AS o ON u.uuid = o.uuid
-      JOIN eg_ndc_details AS d ON o.ndcapplicationuuid = d.applicationid
-      JOIN eg_ndc_application AS a ON a.uuid = o.ndcapplicationuuid
-      LEFT JOIN eg_user_address AS ua ON ua.userid = u.id
-      WHERE 1=1
-- reportName: CollectionsReport
-  summary: Collections
-  version: 1.0.0
-  moduleName: rainmaker-ndc
-  additionalConfig:
-    print:
-      pdfPageSize: A1
-  sourceColumns:
-  - name: collector_code
-    label: collector_code
-    type: string
-    source: ndc
-    total: false
-  - name: payment_mode
-    label: payment_mode
-    type: string
-    source: ndc
-    total: false
-  - name: total_amount
-    label: total_amount
-    type: string
-    source: ndc
-    total: true
-  - name: total_count
-    label: total_count
-    type: string
-    source: ndc
-    total: false
-  searchParams:
-  - name: tenantid
-    label: tenantid
-    type: singlevaluelist
-    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
-    source: ndc
-    wrapper: true
-    isMandatory: false
-    searchClause: AND tenantid = $tenantid
-  - name: fromDate
-    label: fromDate
-    type: epoch
-    source: ndc
-    isMandatory: true
-    searchClause: AND createdtime >= $fromDate
-  - name: toDate
-    label: toDate
-    type: epoch
-    source: ndc
-    isMandatory: true
-    searchClause: AND createdtime <= $toDate
-  query: |
-      -- Use CTE to force query plan, compute & use CTE later
-      WITH unique_transactions AS (
-       SELECT
-         p.id AS transaction_id, p.createdtime,pd.amountpaid,
-         CASE
-         WHEN p.paymentmode IN ('POSTAL_ORDER','POTAL_ORDER') THEN 'POSTAL_ORDER'
-         WHEN p.paymentmode IN ('RTGS','OFFLINE_RTGS','NEFT_RTGS') THEN 'OFFLINE_RTGS'
-         WHEN p.paymentmode IN ('NEFT','OFFLINE_NEFT') THEN 'OFFLINE_NEFT'
-         WHEN p.paymentmode IN ('CASH','OFFLINE_CASH') THEN 'CASH'
-         WHEN p.paymentmode IN ('CARD','DEBIT_CARD','CREDIT_CARD','OFFLINE_CARD') THEN 'CARD'
-         WHEN p.paymentmode IN ('ONLINE') THEN 'ONLINE'
-         ELSE p.paymentmode
-         END AS mode_norm,
-         COALESCE(emp.code, 'SELF') AS collector_code,a.uuid AS ndc_id , a.applicationno
-       FROM egcl_paymentdetail pd
-       JOIN egcl_payment p ON pd.paymentid = p.id
-       JOIN egcl_bill bill ON bill.id = pd.billid
-       JOIN eg_ndc_application a ON bill.consumercode = a.applicationno
-       LEFT JOIN eg_user u ON u.id::text = p.createdby::text
-       LEFT JOIN eg_hrms_employee emp  ON emp.uuid::text = u.uuid::text
-       WHERE pd.businessservice = 'NDC'
-        AND p.paymentstatus != 'CANCELLED'
-        AND p.tenantid =$tenantid
-        AND p.createdtime >= $fromDate
-        AND p.createdtime <= $toDate
-       )
-       SELECT
-       collector_code,  
-       mode_norm AS payment_mode,
-       SUM(amountpaid) AS total_amount,
-       COUNT(transaction_id) AS total_count
-       FROM unique_transactions
-       WHERE 1=1
-  groupby: GROUP BY collector_code, mode_norm
-  orderby: ORDER BY collector_code, total_amount DESC
-- reportName: SLAReport
-  decryptionPathId: NDCAPPLICATION
-  summary: SLA report for NDC service
-  version: 1.0.0
-  moduleName: rainmaker-ndc
-  additionalConfig:
-    print:
-      pdfPageSize: A1
-  sourceColumns:
-  - name: tenantid
-    label: tenantid
-    type: string
-    source: ndc
-    total: false
-  - name: ndc_id
-    label: Application Number
-    type: string
-    source: ndc
-    total: false
-  - name: document_verify_on
-    label: Document Verified On
-    type: string
-    source: ndc
-    total: false
-  - name: approval_or_rejection_on
-    label: Approval / Rejection On
-    type: string
-    source: ndc
-    total: false
-  - name: document_verify_sla_status
-    label: Document Verify SLA Status
-    type: string
-    source: ndc
-    total: false
-  - name: approval_rejection_sla_status
-    label: Approval / Rejection SLA Status
-    type: string
-    source: ndc
-    total: false
-  - name: actual_days_document_verify
-    label: Actual Days for Document Verify
-    type: string
-    source: ndc
-    total: false
-  - name: actual_days_approval_or_reject
-    label: Actual Days for Approve / Reject
-    type: string
-    source: ndc
-    total: false
-  - name: sla_days
-    label: SLA Days 
-    type: string
-    source: ndc
-    total: false
-  - name: employee_name
-    label: employee_name
-    type: string
-    source: ndc
-    total: false
-  - name: employee_code
-    label: Employee Code / Current Holder Code
-    type: string
-    source: ndc
-    total: false
-  - name: current_stage
-    label: Current Stage
-    type: string
-    source: ndc
-    total: false
-  searchParams:
-  - name: fromDate
-    label: From Date
-    type: epoch
-    source: ndc
-    isMandatory: true
-    searchClause: AND n.createdtime >= $fromDate
-  - name: toDate
-    label: To Date
-    type: epoch
-    source: ndc
-    isMandatory: true
-    searchClause: AND n.createdtime <= $toDate
-  - name: tenantid
-    label: Tenant ID
-    type: singlevaluelist
-    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
-    source: ndc
-    wrapper: true
-    isMandatory: false
-    searchClause: AND n.tenantid = $tenantid
-  query: |
-      -- Use CTE to force query plan, compute & use CTE later     
-       WITH wf_detailed AS (
-        SELECT 
-          wf.businessid AS applicationno ,UPPER(st.applicationstatus) AS applicationstatus,
-          wf.createdtime, wf.lastmodifiedtime, wf.businessservicesla,
-          wf.tenantid, wf.id AS processinstanceid
-         FROM eg_wf_processinstance_v2 wf 
-         JOIN eg_wf_state_v2 st ON wf.status = st.uuid
-         WHERE wf.tenantid = $tenantid
-         AND wf.businessservice = 'ndc-services'
-          ),
-      stage_times AS (
-        SELECT
-         applicationno ,
-         MAX(CASE WHEN applicationstatus = 'DOCUMENTVERIFY' THEN createdtime END) AS docverify_time,
-         MAX(CASE WHEN applicationstatus LIKE 'PENDINGAPPROVAL' THEN createdtime END) AS pendingapproval_time,
-         MAX(CASE WHEN applicationstatus = 'APPROVED' THEN createdtime END) AS approved_time,
-         MAX(CASE WHEN applicationstatus = 'REJECTED' THEN createdtime END) AS rejected_time
-        FROM wf_detailed
-        GROUP BY applicationno
-        ),
-      stage_assignee AS (
-        SELECT DISTINCT ON (wd.applicationno, UPPER(wd.applicationstatus))
-           wd.applicationno, UPPER(wd.applicationstatus) AS applicationstatus,
-           u.name AS assignee_name_name,
-           e.code AS assignee_name_code
-          FROM wf_detailed wd
-          JOIN eg_wf_assignee_v2 wa ON wd.processinstanceid = wa.processinstanceid
-          LEFT JOIN eg_user u ON u.uuid = wa.assignee
-          LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
-          ORDER BY wd.applicationno, UPPER(wd.applicationstatus), wa.createdtime DESC
-        ),
-      current_holder AS (
+      WITH current_holder AS (
          SELECT DISTINCT ON (wf.businessid)
             wf.businessid AS applicationno,
-            u.name AS current_holder_name,
-            e.code AS current_holder_code,
+            u.name AS assignee_name,
+            e.code AS assignee_code,
             UPPER(st.applicationstatus) AS current_stage
+           FROM eg_wf_processinstance_v2 wf
+           JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+           LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+           LEFT JOIN eg_user u ON u.uuid = wa.assignee
+           LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+           WHERE wf.tenantid = $tenantid
+           AND wf.businessservice = 'ndc-services'
+           ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+           )
+       SELECT 
+         u.name ,
+         u.mobilenumber ,
+         a.applicationstatus ,
+         'NDC' AS businessservice ,
+         a.applicationno,        
+         ch.assignee_name AS employee_name,
+         ch.assignee_code AS employee_code
+        FROM eg_ndc_application a
+        JOIN eg_ndc_owner o   ON a.uuid = o.ndcapplicationuuid
+        JOIN eg_user u ON u.uuid = o.uuid
+        JOIN eg_ndc_details d ON d.applicationid = o.ndcapplicationuuid
+        LEFT JOIN current_holder ch ON ch.applicationno = a.applicationno
+        WHERE a.tenantid = $tenantid
+  - reportName: CollectionsReport
+    decryptionPathId: NDCAPPLICATION
+    summary: Collections
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: applicationno
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: name
+        label: Name
+        type: string
+        source: ndc
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: ndc
+        total: false
+      - name: businessservice
+        label: Businessservice
+        type: string
+        source: ndc
+        total: false
+      - name: applicationstatus
+        label: Application Status
+        type: string
+        source: ndc
+        total: false
+      - name: collector_code
+        label: Collector Code
+        type: string
+        source: ndc
+        total: false
+      - name: cash_amount
+        label: Cash Amount
+        type: string
+        source: ndc
+        total: true
+      - name: cheque_amount
+        label: Cheque Amount
+        type: string
+        source: ndc
+        total: true
+      - name: card_amount
+        label: Card Amount
+        type: string
+        source: ndc
+        total: true
+      - name: dd_amount
+        label: DD Amount
+        type: string
+        source: ndc
+        total: true
+      - name: neft_amount
+        label: NEFT Amount
+        type: string
+        source: ndc
+        total: true
+      - name: rtgs_amount
+        label: RTGS Amount
+        type: string
+        source: ndc
+        total: true
+      - name: online_amount
+        label: Online Amount
+        type: string
+        source: ndc
+        total: true
+      - name: amountpaid
+        label: Amount Paid
+        type: string
+        source: ndc
+        total: true
+      - name: PaymentDate
+        label: Payment Date
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND createdtime <= $toDate
+      - name: collector_code
+        label: Collector Code
+        type: string
+        source: ndc
+        isMandatory: false
+        searchClause: AND collector_code = $collector_code
+    query: >
+      WITH current_holder AS (
+          SELECT DISTINCT ON (wf.businessid)
+              wf.businessid AS applicationno,
+              u.name AS employee_name,
+              e.code AS assignee_code,
+              UPPER(st.applicationstatus) AS current_stage
+          FROM eg_wf_processinstance_v2 wf
+          JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+          LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+          LEFT JOIN eg_user u ON u.uuid = wa.assignee
+          LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+          WHERE wf.tenantid = $tenantid
+          AND wf.businessservice = 'ndc-services'
+          ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+      ),
+      
+      unique_transactions AS (
+          SELECT 
+              p.id AS transaction_id,
+              p.createdtime,
+              pd.amountpaid,
+              CASE WHEN p.paymentmode IN ('CASH','OFFLINE_CASH') THEN pd.amountpaid ELSE 0 END AS cash_amount,
+              CASE WHEN p.paymentmode IN ('CHEQUE') THEN pd.amountpaid ELSE 0 END AS cheque_amount,
+              CASE WHEN p.paymentmode IN ('CARD','DEBIT_CARD','CREDIT_CARD','OFFLINE_CARD') THEN pd.amountpaid ELSE 0 END AS card_amount,
+              CASE WHEN p.paymentmode IN ('DD') THEN pd.amountpaid ELSE 0 END AS dd_amount,
+              CASE WHEN p.paymentmode IN ('NEFT','OFFLINE_NEFT') THEN pd.amountpaid ELSE 0 END AS neft_amount,
+              CASE WHEN p.paymentmode IN ('RTGS','OFFLINE_RTGS','NEFT_RTGS') THEN pd.amountpaid ELSE 0 END AS rtgs_amount,
+              CASE WHEN p.paymentmode = 'ONLINE' THEN pd.amountpaid ELSE 0 END AS online_amount,
+              COALESCE(emp.code, 'SELF') AS collector_code,
+              a.applicationno,
+              a.applicationstatus,
+              u_applicant.name,
+              u_applicant.mobilenumber,
+              ch.employee_name AS assignee_employee,
+              ch.assignee_code
+          FROM egcl_paymentdetail pd
+          JOIN egcl_payment p ON pd.paymentid = p.id
+          JOIN egcl_bill bill ON bill.id = pd.billid
+          JOIN eg_ndc_application a ON bill.consumercode = a.applicationno
+          LEFT JOIN eg_ndc_owner o ON o.ndcapplicationuuid = a.uuid
+          LEFT JOIN eg_user u_applicant ON u_applicant.uuid = o.uuid
+          LEFT JOIN eg_user u ON u.id::text = p.createdby::text
+          LEFT JOIN eg_hrms_employee emp ON emp.uuid::text = u.uuid::text
+          LEFT JOIN current_holder ch ON ch.applicationno = a.applicationno
+          WHERE pd.businessservice = 'NDC'
+          AND p.paymentstatus != 'CANCELLED'
+          AND p.tenantid = $tenantid
+      )
+      
+      SELECT DISTINCT ON (applicationno)
+          applicationno,
+          name,
+          mobilenumber,
+          'NDC' AS businessservice,
+          applicationstatus,
+          collector_code,
+          cash_amount,
+          cheque_amount,
+          card_amount,
+          dd_amount,
+          neft_amount,
+          rtgs_amount,
+          online_amount,
+          amountpaid,
+          to_char(to_timestamp(createdtime / 1000),'DD-MM-YYYY HH24:MI:SS') AS PaymentDate
+      FROM unique_transactions where 1=1
+    orderby: ORDER BY applicationno, createdtime DESC;
+    
+  - reportName: SLAReport
+    decryptionPathId: NDCAPPLICATION
+    summary: SLA report for NDC service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: ndc_application_no
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: document_verify_on
+        label: Document Verified On
+        type: string
+        source: ndc
+        total: false
+      - name: finalstatus_on
+        label: Approval / Rejection On
+        type: string
+        source: ndc
+        total: false
+      - name: final_status
+        label: Application status
+        type: string
+        source: ndc
+        total: false
+      - name: sla_status
+        label: SLA Status
+        type: string
+        source: ndc
+        total: false
+      - name: sla_days
+        label: SLA Days
+        type: string
+        source: ndc
+        total: false
+      - name: employee_name
+        label: Employee Name
+        type: string
+        source: ndc
+        total: false
+      - name: employee_code
+        label: Employee Code / Current Holder Code
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND n.createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND n.createdtime <= $toDate
+    query: >
+      -- Use CTE to force query plan, compute & use CTE later     
+       WITH wf_detailed AS (
+         SELECT 
+           wf.businessid AS uuid,                                 
+           UPPER(st.applicationstatus) AS applicationstatus,
+           wf.createdtime,
+           wf.lastmodifiedtime,
+           wf.businessservicesla,
+           wf.tenantid,
+           wf.id AS processinstanceid
+          FROM eg_wf_processinstance_v2 wf
+          JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+          WHERE wf.tenantid = $tenantid
+         AND wf.businessservice = 'ndc-services'                    
+          ),
+        status_times AS (
+             SELECT
+                uuid,
+                MAX(CASE WHEN applicationstatus = 'DOCUMENTVERIFY' THEN createdtime END) AS docverify_time,
+                MAX(CASE WHEN applicationstatus IN ('APPROVED','REJECTED') THEN lastmodifiedtime END) AS final_time
+              FROM wf_detailed
+              GROUP BY uuid
+             ),
+        latest_status AS (
+              SELECT uuid, applicationstatus
+                 FROM (
+                      SELECT uuid, applicationstatus, lastmodifiedtime,
+                         ROW_NUMBER() OVER (PARTITION BY uuid ORDER BY lastmodifiedtime DESC NULLS LAST) AS rn
+                          FROM wf_detailed
+                        ) x WHERE rn = 1
+                     ),
+        sla_data AS (
+            SELECT businessservice,businessservicesla
+            FROM eg_wf_businessservice_v2
+            WHERE businessservice = 'ndc-services'
+           ),
+        assignee_details AS (
+             SELECT DISTINCT ON (wf.businessid)
+                 wf.businessid,
+                 e.code AS employee_code,
+                 u.name AS employee_name
+              FROM eg_wf_processinstance_v2 wf
+              JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+              JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+              JOIN eg_user u ON e.uuid = u.uuid
+               WHERE wf.tenantid = $tenantid
+               AND wf.businessservice = 'ndc-services'
+              ORDER BY wf.businessid,wf.lastmodifiedtime DESC
+               )
+         SELECT
+            split_part(n.tenantid,'.',2) AS tenantid,
+             n.applicationno AS ndc_application_no,                 
+             UPPER(ls.applicationstatus) AS final_status,
+            TO_CHAR(TO_TIMESTAMP(st.docverify_time/1000),'DD-MM-YYYY') AS document_verify_on,
+            TO_CHAR(TO_TIMESTAMP(st.final_time/1000),'DD-MM-YYYY') AS finalstatus_on,   
+            CASE
+              WHEN st.final_time IS NOT NULL AND st.docverify_time IS NOT NULL
+               THEN FLOOR((st.final_time-st.docverify_time)/86400000)
+              WHEN st.docverify_time IS NOT NULL AND st.final_time IS NULL
+               THEN FLOOR((EXTRACT(EPOCH FROM NOW())*1000-st.docverify_time)/86400000)
+             ELSE NULL
+            END AS sla_days,
+            CASE
+               WHEN st.final_time IS NOT NULL AND st.docverify_time IS NOT NULL THEN
+            CASE WHEN (st.final_time-st.docverify_time) > sla.businessservicesla THEN 'BREACHED'
+                 ELSE 'MET' END
+                WHEN st.docverify_time IS NOT NULL AND st.final_time IS NULL
+                THEN 'IN-PROGRESS'
+               ELSE 'AWAITING DOCVERIFY'
+            END AS sla_status,
+            ad.employee_name AS employee_name,
+            ad.employee_code AS employee_code
+            FROM eg_ndc_application n
+            LEFT JOIN status_times st ON n.applicationno = st.uuid
+            LEFT JOIN latest_status ls ON n.applicationno = ls.uuid
+            JOIN sla_data sla ON sla.businessservice='ndc-services'
+            LEFT JOIN assignee_details ad ON n.applicationno = ad.businessid
+            WHERE UPPER(ls.applicationstatus) NOT IN ('APPLY','INITIATED','PENDINGPAYMENT')             
+    orderby: ORDER BY n.createdtime DESC, tenantid, final_status
+  - reportName: ReceiptRegisterNDC
+    decryptionPathId: NDCAPPLICATION
+    summary: Details of collector register in ndc service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: receiptno
+        label: Receipt Number
+        type: string
+        source: ndc
+        total: false
+      - name: connectionno
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: receiptdate1
+        label: Receipt Date
+        type: string
+        source: ndc
+        total: false
+      - name: service
+        label: Service
+        type: string
+        source: ndc
+        total: false
+      - name: collectorname
+        label: Collector Name
+        type: string
+        source: ndc
+        total: false
+      - name: transactiondate
+        label: Transaction Date
+        type: string
+        source: ndc
+        total: false
+      - name: instrumentnumber
+        label: Transaction ID
+        type: string
+        source: ndc
+        total: false
+      - name: payername
+        label: Payer Name
+        type: string
+        source: ndc
+        total: false
+      - name: amountpaid
+        label: Amount Paid
+        type: string
+        source: ndc
+        total: false
+      - name: paymentmode
+        label: Payment Mode
+        type: string
+        source: ndc
+        total: false
+      - name: paymentstatus
+        label: Payment Status
+        type: string
+        source: ndc
+        total: false
+      - name: ownername1
+        label: Owner Name
+        type: string
+        source: ndc
+        total: false
+      - name: manualreceiptnumber
+        label: Manual Receipt Number
+        type: string
+        source: ndc
+        total: false
+      - name: manualreceiptdate
+        label: Manual Receipt Date
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND pd.receiptdate >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND pd.receiptdate <= $toDate
+      - name: receiptNumber
+        label: Receipt Number
+        type: string
+        source: ndc
+        isMandatory: false
+        searchClause: AND pd.receiptnumber like $receiptNumber
+      - name: paymentMode
+        label: Payment Mode
+        type: singlevaluelist
+        pattern: list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE
+          NEFT
+        source: ndc
+        isMandatory: false
+        searchClause: AND payment.paymentmode like $paymentMode
+    query: >
+      -- Use CTE to force query plan, compute & use CTE later
+
+      SELECT DISTINCT ON (pd.receiptnumber)
+         pd.receiptnumber AS receiptno,
+         bill.consumercode AS connectionno,
+         TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY') AS receiptdate1,
+         'NDC' AS service,
+         usr.name AS collectorname,
+         TO_CHAR( TO_TIMESTAMP(payment.instrumentdate / 1000) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY') AS transactiondate,
+         payment.instrumentnumber,   
+         u_applicant.name AS payername,
+         pd.amountpaid,
+         payment.paymentmode,
+         payment.paymentstatus,
+         u_applicant.name AS ownername1,
+         usr.id AS user,
+       	 pd.manualreceiptnumber,
+         pd.manualreceiptdate   
+       FROM egcl_paymentdetail pd
+      INNER JOIN egcl_bill bill ON bill.id = pd.billid AND pd.tenantid = $tenantid
+
+      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid
+
+      LEFT JOIN eg_ndc_application a ON bill.consumercode = a.applicationno
+
+      LEFT JOIN eg_ndc_owner o  ON o.ndcapplicationuuid = a.uuid
+
+      LEFT JOIN eg_user u_applicant ON u_applicant.uuid = o.uuid
+
+      LEFT JOIN eg_ndc_details d ON d.applicationid = a.uuid
+
+      LEFT JOIN eg_user usr ON usr.id = payment.createdby::integer
+       WHERE
+         bill.tenantid = $tenantid
+         AND pd.businessservice = 'NDC'
+         AND payment.paymentstatus != 'CANCELLED'
+    orderby: ORDER BY pd.receiptnumber,pd.receiptdate DESC;
+  - reportName: StateApplicationDetailReport
+    decryptionPathId: STATENDCAPPLICATION
+    summary: Details of applicant in ndc service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: name
+        label: Name
+        type: string
+        source: ndc
+        total: false
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: ndc
+        total: false
+      - name: applicationstatus
+        label: Application Status
+        type: string
+        source: ndc
+        total: false
+      - name: businessservice
+        label: Businessservice
+        type: string
+        source: ndc
+        total: false
+      - name: applicationno
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: employee_name
+        label: Employee Name
+        type: string
+        source: ndc
+        total: false
+      - name: employee_code
+        label: Employee Code
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND a.createdtime >= $fromDate
+      - name: toDate
+        label: ToDate
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND a.createdtime <= $toDate
+      - name: applicationstatus
+        label: Application status
+        type: singlevaluelist
+        pattern: list://INITIATED:INITIATED,PENDINGPAYMENT:PENDINGPAYMENT,DOCUMENTVERIFY:DOCUMENTVERIFY,APPROVED:APPROVED,
+          REJECTED:REJECTED,TL-VERIFICATION:TL-VERIFICATION,WS-SW-VERIFICATION:WS-SW-VERIFICATION
+          ,CITIZENACTIONREQUIRED-DV:CITIZENACTIONREQUIRED-DV,BPA-VERIFICATION:BPA-VERIFICATION,PENDINGAPPROVAL:PENDINGAPPROVAL,CANCELLED:CANCELLED,PT-VERIFICATION:PT-VERIFICATION,CITIZENACTIONREQUIRED:CITIZENACTIONREQUIRED
+        source: ndc
+        isMandatory: true
+        searchClause: AND LOWER(a.applicationstatus) = LOWER($applicationstatus)
+      - name: ulb
+        label: ULB
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: ndc
+        isMandatory: false
+        searchClause: AND a.tenantid = $ulb
+    query: |
+      -- Use CTE to force query plan, compute & use CTE later
+      WITH current_holder AS (
+         SELECT DISTINCT ON (wf.businessid)
+            wf.businessid AS applicationno,
+            u.name AS assignee_name,
+            e.code AS assignee_code,
+            wf.tenantid ,
+            UPPER(st.applicationstatus) AS current_stage
+           FROM eg_wf_processinstance_v2 wf
+           JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+           LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+           LEFT JOIN eg_user u ON u.uuid = wa.assignee
+           LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+           WHERE wf.businessservice = 'ndc-services'
+           ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+           )
+       SELECT 
+         u.name ,
+         a.tenantid,
+         u.mobilenumber ,
+         a.applicationstatus ,
+         'NDC' AS businessservice ,
+         a.applicationno,        
+         ch.assignee_name AS employee_name,
+         ch.assignee_code AS employee_code
+        FROM eg_ndc_application a
+        JOIN eg_ndc_owner o   ON a.uuid = o.ndcapplicationuuid
+        JOIN eg_user u ON u.uuid = o.uuid
+        JOIN eg_ndc_details d ON d.applicationid = o.ndcapplicationuuid
+        LEFT JOIN current_holder ch ON ch.applicationno = a.applicationno
+        WHERE a.tenantid not in ('pb.testing')
+  - reportName: StateCollectionsReport
+    decryptionPathId: STATENDCAPPLICATION
+    summary: Collections
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: applicationno
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: name
+        label: Name
+        type: string
+        source: ndc
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: ndc
+        total: false
+      - name: businessservice
+        label: Businessservice
+        type: string
+        source: ndc
+        total: false
+      - name: applicationstatus
+        label: Application Status
+        type: string
+        source: ndc
+        total: false
+      - name: collector_code
+        label: Collector Code
+        type: string
+        source: ndc
+        total: false
+      - name: cash_amount
+        label: Cash Amount
+        type: string
+        source: ndc
+        total: true
+      - name: cheque_amount
+        label: Cheque Amount
+        type: string
+        source: ndc
+        total: true
+      - name: card_amount
+        label: Card Amount
+        type: string
+        source: ndc
+        total: true
+      - name: dd_amount
+        label: DD Amount
+        type: string
+        source: ndc
+        total: true
+      - name: neft_amount
+        label: NEFT Amount
+        type: string
+        source: ndc
+        total: true
+      - name: rtgs_amount
+        label: RTGS Amount
+        type: string
+        source: ndc
+        total: true
+      - name: online_amount
+        label: Online Amount
+        type: string
+        source: ndc
+        total: true
+      - name: amountpaid
+        label: Amount Paid
+        type: string
+        source: ndc
+        total: true
+      - name: PaymentDate
+        label: Payment Date
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND createdtime <= $toDate
+      - name: collector_code
+        label: Collector Code
+        type: string
+        source: ndc
+        isMandatory: false
+        searchClause: AND collector_code = $collector_code
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: ndc
+        isMandatory: false
+        searchClause: AND tenantid = $ulb
+    query: >
+      WITH current_holder AS (
+          SELECT DISTINCT ON (wf.businessid)
+              wf.businessid AS applicationno,
+              u.name AS employee_name,
+              e.code AS assignee_code,
+              UPPER(st.applicationstatus) AS current_stage
+          FROM eg_wf_processinstance_v2 wf
+          JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+          LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+          LEFT JOIN eg_user u ON u.uuid = wa.assignee
+          LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+          WHERE wf.tenantid not in ('pb.testing')
+          AND wf.businessservice = 'ndc-services'
+          ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+      ),
+      
+      unique_transactions AS (
+          SELECT 
+              p.id AS transaction_id,
+              p.createdtime,
+              pd.amountpaid,
+              CASE WHEN p.paymentmode IN ('CASH','OFFLINE_CASH') THEN pd.amountpaid ELSE 0 END AS cash_amount,
+              CASE WHEN p.paymentmode IN ('CHEQUE') THEN pd.amountpaid ELSE 0 END AS cheque_amount,
+              CASE WHEN p.paymentmode IN ('CARD','DEBIT_CARD','CREDIT_CARD','OFFLINE_CARD') THEN pd.amountpaid ELSE 0 END AS card_amount,
+              CASE WHEN p.paymentmode IN ('DD') THEN pd.amountpaid ELSE 0 END AS dd_amount,
+              CASE WHEN p.paymentmode IN ('NEFT','OFFLINE_NEFT') THEN pd.amountpaid ELSE 0 END AS neft_amount,
+              CASE WHEN p.paymentmode IN ('RTGS','OFFLINE_RTGS','NEFT_RTGS') THEN pd.amountpaid ELSE 0 END AS rtgs_amount,
+              CASE WHEN p.paymentmode = 'ONLINE' THEN pd.amountpaid ELSE 0 END AS online_amount,
+              COALESCE(emp.code, 'SELF') AS collector_code,
+              a.applicationno,
+              a.applicationstatus,
+              u_applicant.name,
+              u_applicant.mobilenumber,
+              ch.employee_name AS assignee_employee,
+              ch.assignee_code
+          FROM egcl_paymentdetail pd
+          JOIN egcl_payment p ON pd.paymentid = p.id
+          JOIN egcl_bill bill ON bill.id = pd.billid
+          JOIN eg_ndc_application a ON bill.consumercode = a.applicationno
+          LEFT JOIN eg_ndc_owner o ON o.ndcapplicationuuid = a.uuid
+          LEFT JOIN eg_user u_applicant ON u_applicant.uuid = o.uuid
+          LEFT JOIN eg_user u ON u.id::text = p.createdby::text
+          LEFT JOIN eg_hrms_employee emp ON emp.uuid::text = u.uuid::text
+          LEFT JOIN current_holder ch ON ch.applicationno = a.applicationno
+          WHERE pd.businessservice = 'NDC'
+          AND p.paymentstatus != 'CANCELLED' 
+          AND p.tenantid not in ('pb.testing')
+      )
+      
+      SELECT DISTINCT ON (applicationno)
+          applicationno,
+          name,
+          mobilenumber,
+          'NDC' AS businessservice,
+          applicationstatus,
+          collector_code,
+          cash_amount,
+          cheque_amount,
+          card_amount,
+          dd_amount,
+          neft_amount,
+          rtgs_amount,
+          online_amount,
+          amountpaid,
+          to_char(to_timestamp(createdtime / 1000),'DD-MM-YYYY HH24:MI:SS') AS PaymentDate
+      FROM unique_transactions where 1=1
+    orderby: ORDER BY applicationno, createdtime DESC;
+    
+  - reportName: StateSLAReport
+    decryptionPathId: STATENDCAPPLICATION
+    summary: SLA report for NDC service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: ndc_application_no
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: document_verify_on
+        label: Document Verified On
+        type: string
+        source: ndc
+        total: false
+      - name: finalstatus_on
+        label: Approval / Rejection On
+        type: string
+        source: ndc
+        total: false
+      - name: final_status
+        label: Application status
+        type: string
+        source: ndc
+        total: false
+      - name: sla_status
+        label: SLA Status
+        type: string
+        source: ndc
+        total: false
+      - name: sla_days
+        label: SLA Days
+        type: string
+        source: ndc
+        total: false
+      - name: employee_name
+        label: Employee Name
+        type: string
+        source: ndc
+        total: false
+      - name: employee_code
+        label: Employee Code / Current Holder Code
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND n.createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND n.createdtime <= $toDate
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: ndc
+        isMandatory: false
+        searchClause: AND n.tenantid = $ulb
+    query: >
+      -- Use CTE to force query plan, compute & use CTE later     
+       WITH wf_detailed AS (
+         SELECT 
+           wf.businessid AS uuid,                                 
+           UPPER(st.applicationstatus) AS applicationstatus,
+           wf.createdtime,
+           wf.lastmodifiedtime,
+           wf.businessservicesla,
+           wf.tenantid,
+           wf.id AS processinstanceid
+          FROM eg_wf_processinstance_v2 wf
+          JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+          WHERE wf.businessservice = 'ndc-services'                    
+          ),
+        status_times AS (
+             SELECT
+                uuid,
+                MAX(CASE WHEN applicationstatus = 'DOCUMENTVERIFY' THEN createdtime END) AS docverify_time,
+                MAX(CASE WHEN applicationstatus IN ('APPROVED','REJECTED') THEN lastmodifiedtime END) AS final_time
+              FROM wf_detailed
+              GROUP BY uuid
+             ),
+        latest_status AS (
+              SELECT uuid, applicationstatus
+                 FROM (
+                      SELECT uuid, applicationstatus, lastmodifiedtime,
+                         ROW_NUMBER() OVER (PARTITION BY uuid ORDER BY lastmodifiedtime DESC NULLS LAST) AS rn
+                          FROM wf_detailed
+                        ) x WHERE rn = 1
+                     ),
+        sla_data AS (
+            SELECT businessservice,businessservicesla
+            FROM eg_wf_businessservice_v2
+            WHERE businessservice = 'ndc-services'
+           ),
+        assignee_details AS (
+             SELECT DISTINCT ON (wf.businessid)
+                 wf.businessid,
+                 e.code AS employee_code,
+                 u.name AS employee_name
+              FROM eg_wf_processinstance_v2 wf
+              JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+              JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+              JOIN eg_user u ON e.uuid = u.uuid
+               WHERE wf.businessservice = 'ndc-services'
+              ORDER BY wf.businessid,wf.lastmodifiedtime DESC
+               )
+         SELECT
+            split_part(n.tenantid,'.',2) AS tenantid,
+             n.applicationno AS ndc_application_no,                 
+             UPPER(ls.applicationstatus) AS final_status,
+            TO_CHAR(TO_TIMESTAMP(st.docverify_time/1000),'DD-MM-YYYY') AS document_verify_on,
+            TO_CHAR(TO_TIMESTAMP(st.final_time/1000),'DD-MM-YYYY') AS finalstatus_on,   
+            CASE
+              WHEN st.final_time IS NOT NULL AND st.docverify_time IS NOT NULL
+               THEN FLOOR((st.final_time-st.docverify_time)/86400000)
+              WHEN st.docverify_time IS NOT NULL AND st.final_time IS NULL
+               THEN FLOOR((EXTRACT(EPOCH FROM NOW())*1000-st.docverify_time)/86400000)
+             ELSE NULL
+            END AS sla_days,
+            CASE
+               WHEN st.final_time IS NOT NULL AND st.docverify_time IS NOT NULL THEN
+            CASE WHEN (st.final_time-st.docverify_time) > sla.businessservicesla THEN 'BREACHED'
+                 ELSE 'MET' END
+                WHEN st.docverify_time IS NOT NULL AND st.final_time IS NULL
+                THEN 'IN-PROGRESS'
+               ELSE 'AWAITING DOCVERIFY'
+            END AS sla_status,
+            ad.employee_name AS employee_name,
+            ad.employee_code AS employee_code
+            FROM eg_ndc_application n
+            LEFT JOIN status_times st ON n.applicationno = st.uuid
+            LEFT JOIN latest_status ls ON n.applicationno = ls.uuid
+            JOIN sla_data sla ON sla.businessservice='ndc-services'
+            LEFT JOIN assignee_details ad ON n.applicationno = ad.businessid
+            WHERE UPPER(ls.applicationstatus) NOT IN ('APPLY','INITIATED','PENDINGPAYMENT') and tenantid not in ('pb.testing')          
+    orderby: ORDER BY n.createdtime DESC, tenantid, final_status
+  - reportName: StateReceiptRegisterNDC
+    decryptionPathId: STATENDCAPPLICATION
+    summary: Details of collector register in ndc service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: receiptno
+        label: Receipt Number
+        type: string
+        source: ndc
+        total: false
+      - name: connectionno
+        label: Application Number
+        type: string
+        source: ndc
+        total: false
+      - name: receiptdate1
+        label: Receipt date
+        type: string
+        source: ndc
+        total: false
+      - name: service
+        label: Service
+        type: string
+        source: ndc
+        total: false
+      - name: collectorname
+        label: Collector Name
+        type: string
+        source: ndc
+        total: false
+      - name: transactiondate
+        label: Transaction Date
+        type: string
+        source: ndc
+        total: false
+      - name: instrumentnumber
+        label: Transaction ID
+        type: string
+        source: ndc
+        total: false
+      - name: payername
+        label: Payer Name
+        type: string
+        source: ndc
+        total: false
+      - name: amountpaid
+        label: Amount Paid
+        type: string
+        source: ndc
+        total: false
+      - name: paymentmode
+        label: Payment Mode
+        type: string
+        source: ndc
+        total: false
+      - name: paymentstatus
+        label: Payment  Status
+        type: string
+        source: ndc
+        total: false
+      - name: ownername1
+        label: Owner Name
+        type: string
+        source: ndc
+        total: false
+      - name: manualreceiptnumber
+        label: Manual Receipt Number
+        type: string
+        source: ndc
+        total: false
+      - name: manualreceiptdate
+        label: Manual Receipt Date
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND pd.receiptdate >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND pd.receiptdate <= $toDate
+      - name: receiptNumber
+        label: Receipt Number
+        type: string
+        source: ndc
+        isMandatory: false
+        searchClause: AND pd.receiptnumber like $receiptNumber
+      - name: paymentMode
+        label: Payment Mode
+        type: singlevaluelist
+        pattern: list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE
+          NEFT
+        source: ndc
+        isMandatory: false
+        searchClause: AND payment.paymentmode like $paymentMode
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: ndc
+        isMandatory: false
+        searchClause: AND bill.tenantid = $ulb
+    query: >
+      -- Use CTE to force query plan, compute & use CTE later
+
+      SELECT DISTINCT ON (pd.receiptnumber)
+         split_part(pd.tenantid, '.', 2) AS tenantid, 
+         pd.receiptnumber AS receiptno,
+         bill.consumercode AS connectionno,
+         TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY') AS receiptdate1,
+         'NDC'  AS service,
+         usr.name AS collectorname,
+         TO_CHAR( TO_TIMESTAMP(payment.instrumentdate / 1000) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY') AS transactiondate,
+         payment.instrumentnumber,   
+         u_applicant.name AS payername,
+         pd.amountpaid,
+         payment.paymentmode,
+         payment.paymentstatus,
+         u_applicant.name AS ownername1,
+         usr.id AS user,
+       	 pd.manualreceiptnumber,
+         pd.manualreceiptdate   
+       FROM egcl_paymentdetail pd
+      INNER JOIN egcl_bill bill ON bill.id = pd.billid 
+
+      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid
+
+      LEFT JOIN eg_ndc_application a ON bill.consumercode = a.applicationno
+
+      LEFT JOIN eg_ndc_owner o  ON o.ndcapplicationuuid = a.uuid
+
+      LEFT JOIN eg_user u_applicant ON u_applicant.uuid = o.uuid
+
+      LEFT JOIN eg_ndc_details d ON d.applicationid = a.uuid
+
+      LEFT JOIN eg_user usr ON usr.id = payment.createdby::integer
+       WHERE pd.businessservice = 'NDC'
+         AND payment.paymentstatus != 'CANCELLED' 
+         and pd.tenantid not in ('pb.testing')
+    orderby: ORDER BY pd.receiptnumber, pd.receiptdate DESC;
+    
+  - reportName: OverallSummaryReport
+    summary: Details of applicant in No Due Certificate , Venue Booking, Pet service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenant_name
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: service
+        label: Service
+        type: string
+        source: ndc
+        total: false
+      - name: application_status
+        label: Application Status
+        type: string
+        source: ndc
+        total: false
+      - name: application_count
+        label: Application Count
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: false
+        searchClause: AND createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: false
+        searchClause: AND createdtime <= $toDate
+      - name: service
+        label: Service
+        type: singlevaluelist
+        pattern: list://Venue Booking:Venue Booking,No Due Certificate:No Due Certficate,Pet Registration:Pet Registration ,Challan:Challan
+        source: ndc
+        isMandatory: true
+        searchClause: AND 1=1
+    query: |
+      WITH all_services AS (
+      
+        /* ---------------- CHB ---------------- */
+        SELECT
+          split_part(b.tenant_id, '.', 2) AS tenant_name,
+          b.tenant_id                     AS tenantid,
+          'Venue Booking'                 AS service,
+          b.booking_status                AS application_status,
+          COUNT(*)                        AS application_count,
+          MIN(b.createdtime)              AS createdtime
+        FROM eg_chb_booking_detail b
+        where 1=1
+      
+        UNION ALL
+      
+        /* ---------------- NDC ---------------- */
+        SELECT
+          split_part(a.tenantid, '.', 2) AS tenant_name,
+          a.tenantid                     AS tenantid,
+          'No Due Certificate'           AS service,
+          a.applicationstatus            AS application_status,
+          COUNT(*)                       AS application_count,
+          MIN(a.createdtime)             AS createdtime
+        FROM eg_ndc_application a
+        where 1=1
+      
+        UNION ALL
+      
+        /* ---------------- PTR ---------------- */
+        SELECT
+          split_part(r.tenantid, '.', 2) AS tenant_name,
+          r.tenantid                     AS tenantid,
+          'Pet Registration'             AS service,
+          r.status                       AS application_status,
+          COUNT(*)                       AS application_count,
+          MIN(r.createdtime)             AS createdtime
+        FROM eg_ptr_registration r
+        where 1=1
+
+         UNION ALL
+
+       /* ---------------- CHALLAN ---------------- */
+        SELECT
+          split_part(c.tenantid, '.', 2) AS tenant_name,
+          c.tenantid                     AS tenantid,
+          'Challan'                      AS service,
+          c.applicationstatus            AS application_status,
+          COUNT(*)                       AS application_count,
+          MIN(c.createdtime)             AS createdtime
+          FROM eg_challan c
+          GROUP BY tenantid, tenant_name, service, application_status
+       )
+      
+      SELECT
+        tenant_name,
+        service,
+        application_status,
+        SUM(application_count)       AS application_count
+      FROM all_services
+      WHERE tenant_name not in ('testing') and service = $service
+    groupby: GROUP BY tenantid, tenant_name, service, application_status
+    orderby: ORDER BY tenant_name, service, application_status;
+      
+  - reportName: Employeewisependingreport
+    decryptionPathId: STATENDCAPPLICATION
+    summary: Details of applicant in No Due Certficate , Venue Booking , Pet service
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenant_name
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: service
+        label: Service
+        type: string
+        source: ndc
+        total: false
+      - name: application_status
+        label: Application Status
+        type: string
+        source: ndc
+        total: false
+      - name: application_count
+        label: Application Count
+        type: string
+        source: ndc
+        total: false
+      - name: pending_with_employee
+        label: Pending With Employee
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: ndc
+        isMandatory: true
+        searchClause: AND  createdtime <= $toDate
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: ndc
+        isMandatory: false
+        searchClause: and tenantid =  $ulb
+      - name: service
+        label: Service
+        type: singlevaluelist
+        pattern: list://NDC:No Due Certficate,PTR:Pet Registration
+        source: ndc
+        isMandatory: true
+        searchClause: AND  1=1
+    query: >
+      WITH current_holder AS (
+       SELECT DISTINCT ON (wf.businessid)
+          wf.businessid           AS applicationnumber,
+          wf.businessservice      AS service,
+          u.name                  AS assignee_employee
         FROM eg_wf_processinstance_v2 wf
-        JOIN eg_wf_state_v2 st ON wf.status = st.uuid
         LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
         LEFT JOIN eg_user u ON u.uuid = wa.assignee
-        LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
-        WHERE wf.tenantid = $tenantid
-        AND wf.businessservice = 'ndc-services'
         ORDER BY wf.businessid, wf.lastmodifiedtime DESC
-         )
+       )
+       SELECT
+          tenant_name,
+          service,
+          application_status,
+          COALESCE(assignee_employee) AS pending_with_employee,
+          COUNT(*) AS application_count,
+          MAX(createdtime) AS latest_createdtime
+       FROM (
+          /* ---------------- NDC ---------------- */
+        SELECT 
+           split_part(a.tenantid, '.', 2) AS tenant_name,
+           a.tenantid                     AS tenantid,
+           'NDC'                          AS service,
+           a.applicationstatus            AS application_status,
+           ch.assignee_employee           AS assignee_employee,
+           MAX(a.createdtime) AS createdtime
+          FROM eg_ndc_application a 
+          LEFT JOIN current_holder ch ON ch.applicationnumber = a.applicationno AND ch.service = 'ndc-services'
+      where a.applicationstatus not in ('APPROVED','INITIATED','PENDINGPAYMENT','REJECTED','CITIZENACTIONREQUIRED')
+
+      UNION ALL
+           /* ---------------- PTR ---------------- */
       SELECT
-       n.applicationno AS ndc_id, n.tenantid,
-       TO_CHAR(TO_TIMESTAMP(st.docverify_time / 1000), 'DD-MM-YYYY HH24:MI:SS') AS document_verify_on,
-       ROUND(
-         CASE 
-            WHEN st.pendingapproval_time IS NOT NULL AND st.docverify_time IS NOT NULL
-            THEN (st.pendingapproval_time - st.docverify_time) / 86400000.0
-         END
-       ) AS actual_days_document_verify,
-         CASE 
-            WHEN ca.current_stage = 'DOCUMENTVERIFY' THEN 'IN-PROGRESS'
-            WHEN st.pendingapproval_time IS NOT NULL 
-             AND st.docverify_time IS NOT NULL
-             AND (st.pendingapproval_time - st.docverify_time) <= wd_doc.businessservicesla
-         THEN 'MET'
-         WHEN st.pendingapproval_time IS NOT NULL 
-             AND st.docverify_time IS NOT NULL
-             AND (st.pendingapproval_time - st.docverify_time) > wd_doc.businessservicesla
-         THEN 'BREACHED'
-          ELSE NULL
-         END AS document_verify_sla_status,
-        TO_CHAR(TO_TIMESTAMP(COALESCE(st.approved_time, st.rejected_time) / 1000), 'DD-MM-YYYY HH24:MI:SS') AS approval_or_rejection_on,
-        ROUND(wd_approve.businessservicesla / 86400000.0) AS sla_days,
-        ROUND(
-           CASE 
-            WHEN st.pendingapproval_time IS NOT NULL AND COALESCE(st.approved_time, st.rejected_time) IS NOT NULL 
-             THEN (COALESCE(st.approved_time, st.rejected_time) - st.pendingapproval_time) / 86400000.0
-           END
-            ) AS actual_days_approval_or_reject,
-           CASE 
-             WHEN ca.current_stage LIKE '%PENDINGAPPROVAL%' THEN 'IN-PROGRESS'
-             WHEN st.pendingapproval_time IS NOT NULL 
-             AND COALESCE(st.approved_time, st.rejected_time) IS NOT NULL
-             AND (COALESCE(st.approved_time, st.rejected_time) - st.pendingapproval_time) <= wd_approve.businessservicesla
-            THEN 'MET'
-             WHEN st.pendingapproval_time IS NOT NULL 
-             AND COALESCE(st.approved_time, st.rejected_time) IS NOT NULL
-             AND (COALESCE(st.approved_time, st.rejected_time) - st.pendingapproval_time) > wd_approve.businessservicesla
-             THEN 'BREACHED'
-            ELSE NULL
-           END AS approval_rejection_sla_status,
-           COALESCE(
-             sa_approved.assignee_name_name, sa_rejected.assignee_name_name, sa_pending.assignee_name_name, ca.current_holder_name
-                ) AS employee_name,
-           COALESCE(
-             sa_approved.assignee_name_code, sa_rejected.assignee_name_code, sa_pending.assignee_name_code, ca.current_holder_code
-                 ) AS employee_code,
-            ca.current_stage
-          FROM eg_ndc_application n
-          LEFT JOIN stage_times st ON n.applicationno = st.applicationno
-          LEFT JOIN wf_detailed wd_doc ON n.applicationno = wd_doc.applicationno AND wd_doc.applicationstatus = 'DOCUMENTVERIFY'
-          LEFT JOIN wf_detailed wd_approve ON n.applicationno = wd_approve.applicationno AND wd_approve.applicationstatus IN ('APPROVED', 'REJECTED')
-          LEFT JOIN stage_assignee sa_pending ON n.applicationno = sa_pending.applicationno AND sa_pending.applicationstatus LIKE '%PENDING%APPROVAL%'
-          LEFT JOIN stage_assignee sa_approved ON n.applicationno = sa_approved.applicationno AND sa_approved.applicationstatus = 'APPROVED'
-          LEFT JOIN stage_assignee sa_rejected ON n.applicationno = sa_rejected.applicationno AND sa_rejected.applicationstatus = 'REJECTED'
-          LEFT JOIN current_holder ca ON n.applicationno = ca.applicationno
-          WHERE n.tenantid = $tenantid
-           AND (ca.current_stage IS NULL OR ca.current_stage NOT IN ('APPLY', 'INITIATED', 'PENDINGPAYMENT'))
-  orderby: ORDER BY n.createdtime DESC;
+       split_part(r.tenantid, '.', 2) AS tenant_name,
+       r.tenantid                     AS tenantid,
+       'PTR'                          AS service,
+       r.status                       AS application_status,
+       ch.assignee_employee           AS assignee_employee,
+       r.createdtime                  AS createdtime
+       FROM eg_ptr_registration r
+       LEFT JOIN current_holder ch ON ch.applicationnumber = r.applicationnumber AND ch.service = 'ptr'
+      where r.status not in ('APPROVED','INITIATED','PENDINGPAYMENT' ,'REJECTED','CITIZENACTIONREQUIRED','RENEWED')
+       ) all_services 
+             WHERE
+      service = $service and tenant_name not in ('testing')
+    groupby: GROUP BY tenant_name, tenantid, service, application_status, assignee_employee 
+    orderby: ORDER BY tenant_name, tenantid, service, application_status, assignee_employee;
+
+  - reportName: ULB_Wise_Applicationcount
+    summary: ULB Wise Application Count of No Dues Certificate issuance,Rent and Lease Collection,Pet Registration,Advertisement & Hoardings,Garbage Collection Fee Management,Community Centre Booking,Challan Generation
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenant_name
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: CHB
+        label: Community Hall Booking
+        type: string
+        source: ndc
+        total: true
+      - name: NDC
+        label: No Dues Certificate issuance
+        type: string
+        source: ndc
+        total: true
+      - name: Pet_Registration 
+        label: Pet Registration
+        type: string
+        source: ndc
+        total: true
+      - name: Challan
+        label: Challan Generation
+        type: string
+        source: ndc
+        total: true
+      - name: Advertisement
+        label: Advertisement & Hoardings
+        type: string
+        source: ndc
+        total: true
+      - name: Garbage_Collection
+        label: Garbage Collection Fee Management
+        type: string
+        source: ndc
+        total: true
+      - name: Rent_and_Lease
+        label: Rent and Lease Collection
+        type: string
+        source: ndc
+        total: true
+    query: >
+      SELECT 
+          CASE WHEN t.tenantid = 'pb' THEN 'Punjab' ELSE INITCAP(SPLIT_PART(t.tenantid, '.', 2)) END AS tenant_name,
+      
+          COALESCE(chb.count, 0) AS chb,
+          COALESCE(ndc.count, 0) AS ndc,
+          COALESCE(ptr.count, 0) AS pet_registration,
+          COALESCE(challan.count, 0) AS challan,
+          COALESCE(adv.count, 0) AS advertisement,
+          COALESCE(gc.count, 0) AS garbage_collection,
+          COALESCE(rl.count, 0) AS rent_and_lease
+      
+      FROM (
+          SELECT DISTINCT tenant_id AS tenantid FROM eg_chb_booking_detail
+          UNION
+          SELECT DISTINCT tenantid FROM eg_ndc_application
+          UNION
+          SELECT DISTINCT tenantid FROM eg_ptr_registration
+          UNION
+          SELECT DISTINCT tenantid FROM eg_challan
+          UNION
+          SELECT DISTINCT tenant_id FROM eg_adv_booking_detail
+          UNION
+          SELECT DISTINCT tenantid FROM eg_gc_connection
+          UNION
+          SELECT DISTINCT tenant_id FROM eg_rl_allotment
+      ) t
+      
+      LEFT JOIN (
+          SELECT tenant_id, COUNT(*) AS count FROM eg_chb_booking_detail GROUP BY tenant_id
+      ) chb ON t.tenantid = chb.tenant_id
+      
+      LEFT JOIN (
+          SELECT tenantid, COUNT(*) AS count FROM eg_ndc_application GROUP BY tenantid
+      ) ndc ON t.tenantid = ndc.tenantid
+      
+      LEFT JOIN (
+          SELECT tenantid, COUNT(*) AS count FROM eg_ptr_registration 
+      where applicationnumber like 'PB-%'
+      GROUP BY tenantid
+      ) ptr ON t.tenantid = ptr.tenantid
+      
+      LEFT JOIN (
+          SELECT tenantid, COUNT(*) AS count FROM eg_challan GROUP BY tenantid
+      ) challan ON t.tenantid = challan.tenantid
+      
+      LEFT JOIN (
+          SELECT tenant_id, COUNT(*) AS count FROM eg_adv_booking_detail GROUP BY tenant_id
+      ) adv ON t.tenantid = adv.tenant_id
+      
+      LEFT JOIN (
+          SELECT tenantid, COUNT(*) AS count FROM eg_gc_connection GROUP BY tenantid
+      ) gc ON t.tenantid = gc.tenantid
+      
+      LEFT JOIN (
+          SELECT tenant_id, COUNT(*) AS count FROM eg_rl_allotment GROUP BY tenant_id
+      ) rl ON t.tenantid = rl.tenant_id
+      WHERE t.tenantid != 'pb.testing'; 
+
+  - reportName: ApplicationSearchByID
+    decryptionPathId: NDCAPPLICATION
+    summary: Application details of No Due Certificate by search Application ID
+    version: 1.0.0
+    moduleName: rainmaker-ndc
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: ulb_name
+        label: ULB Name
+        type: string
+        source: ndc
+        total: false
+      - name: name
+        label: Owner Name
+        type: string
+        source: ndc
+        total: false
+      - name: mobilenumber
+        label: Owner Mobile Number
+        type: string
+        source: ndc
+        total: false
+      - name: applicationno
+        label: Application ID
+        type: string
+        source: ndc
+        total: false
+      - name: applicationstatus
+        label: Application Status
+        type: string
+        source: ndc
+        total: false
+      - name: assignee_employee
+        label: Previous Action Taken By
+        type: string
+        source: ndc
+        total: false
+      - name: employee_name
+        label: Pending with Employee
+        type: string
+        source: ndc
+        total: false
+    searchParams:
+      - name: applicationno
+        label: Application Number
+        type: string
+        source: ndc
+        isMandatory: false
+        searchClause: and n.applicationno = $applicationno
+    query: |
+      -- Use CTE to force query plan, compute & use CTE later
+      WITH workflow_history AS (
+      SELECT 
+        wf.businessid,
+        ws.applicationstatus,
+        COALESCE(wf.assignee, wfa.assignee) AS current_employee_uuid,
+        LEAD(COALESCE(wf.assignee, wfa.assignee)) OVER (PARTITION BY wf.businessid ORDER BY wf.lastmodifiedtime DESC, wf.createdtime DESC) AS previous_employee_uuid,
+        LEAD(wf.action) OVER (PARTITION BY wf.businessid ORDER BY wf.lastmodifiedtime DESC, wf.createdtime DESC) AS previous_action,
+        ROW_NUMBER() OVER (PARTITION BY wf.businessid ORDER BY wf.lastmodifiedtime DESC, wf.createdtime DESC) AS rn
+        FROM eg_wf_processinstance_v2 wf
+        LEFT JOIN eg_wf_assignee_v2 wfa ON wfa.processinstanceid = wf.id
+        LEFT JOIN eg_wf_state_v2 ws ON ws.uuid = wf.status
+        WHERE wf.businessservice = 'ndc-services' and wf.tenantid = $tenantid
+         )
+       SELECT 
+       n.applicationstatus,
+       n.applicationno,
+       u.name , 
+       u.mobilenumber ,
+       INITCAP(REPLACE(n.tenantid, 'pb.', '')) AS ulb_name,
+       emp_curr.name AS employee_name,
+       emp_appr.name AS assignee_employee,
+       wh.previous_action AS last_action_performed
+       FROM eg_ndc_application n
+       JOIN eg_ndc_owner o ON o.ndcapplicationuuid = n.uuid
+       JOIN eg_user u ON u.uuid = o.uuid
+       LEFT JOIN workflow_history wh ON wh.businessid = n.applicationno AND wh.rn = 1
+       LEFT JOIN eg_user emp_curr ON emp_curr.uuid = wh.current_employee_uuid
+       LEFT JOIN eg_user emp_appr ON emp_appr.uuid = wh.previous_employee_uuid
+       WHERE n.tenantid = $tenantid and o.isprimaryowner = 'true'

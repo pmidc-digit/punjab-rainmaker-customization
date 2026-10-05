@@ -20,9 +20,35 @@
                 }
               },
               {
+                "variable": "bookingStatus",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].bookingStatus"
+                },
+                "localisation": {
+                  "required": true,
+                  "prefix": null,
+                  "module": "rainmaker-common"
+                }
+              },
+              {
                 "variable": "designation",
                 "value": {
                   "path": "$.additionalDetails.designation"
+                }
+              },
+
+              {
+                "variable": "var_bookingSlots",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].bookingSlotDetails[*]"
+                },
+                "type": "array",
+                "format": {
+                  "type": "string",
+                  "scema": [
+                    { "variable": "bookingDate", "value": "bookingDate" },
+                    { "variable": "bookingEndDate", "value": "bookingEndDate" }
+                  ]
                 }
               },
               {
@@ -93,9 +119,9 @@
               },
 
               {
-                "variable": "chb_service_charge",
+                "variable": "chb_cow_cess",
                 "value": {
-                  "path": "PDF_STATIC_LABEL_CONSOLIDATED_TLAPP_CHB_SERVICE_CHARGE"
+                  "path": "MODULE_CSS_COW_CESS"
                 },
                 "type": "label",
                 "localisation": {
@@ -105,9 +131,28 @@
                 }
               },
               {
-                "variable": "chbServiceCharge",
+                "variable": "chb_security_deposit",
                 "value": {
-                  "path": "$.paymentDetails[0].bill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'CHB_SERVICE_CHARGE')].adjustedAmount"
+                  "path": "SECURITY_DEPOSIT"
+                },
+                "type": "label",
+                "localisation": {
+                  "required": true,
+                  "prefix": null,
+                  "module": "rainmaker-common"
+                }
+              },
+              {
+                "variable": "chbSecurityDeposit",
+                "value": {
+                  "path": "$.paymentDetails[0].bill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'CHB_SECURITY_DEPOSIT')].adjustedAmount"
+                }
+              },
+
+              {
+                "variable": "chbCowCessCharge",
+                "value": {
+                  "path": "$.paymentDetails[0].bill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'CHB_COW_CESS')].adjustedAmount"
                 }
               },
               {
@@ -160,6 +205,18 @@
                 }
               },
               {
+                "variable": "chb_service",
+                "value": {
+                  "path": "ACTION_TEST_CHB"
+                },
+                "type": "label",
+                "localisation": {
+                  "required": true,
+                  "prefix": null,
+                  "module": "rainmaker-common"
+                }
+              },
+              {
                 "variable": "chbCgst",
                 "value": {
                   "path": "$.paymentDetails[0].bill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'CGST')].adjustedAmount"
@@ -187,6 +244,25 @@
                 "variable": "paidAmount",
                 "value": {
                   "path": "$.paymentDetails[0].totalAmountPaid"
+                }
+              },
+
+              {
+                "variable": "hallName",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].communityHallName"
+                }
+              },
+              {
+                "variable": "applicantName",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].applicantDetail.applicantName"
+                }
+              },
+              {
+                "variable": "applicantMobileNo",
+                "value": {
+                  "path": "$.hallsBookingApplication[0].applicantDetail.applicantMobileNo"
                 }
               },
               {
@@ -591,22 +667,6 @@
             ]
           },
           {
-            "derived": [
-              {
-                "variable": "pendingAmount",
-                "formula": "{{dueAmount}}>{{paidAmount}}?{{dueAmount}}-{{paidAmount}}:0"
-              },
-              {
-                "variable": "excessAmountPaid",
-                "formula": "{{paidAmount}}>{{dueAmount}}?{{paidAmount}}-{{dueAmount}}:0"
-              },
-              {
-                "variable": "chbDiscountPositive",
-                "formula": "{{chbDiscount}} < 0 ? -{{chbDiscount}} : {{chbDiscount}}"
-              }
-            ]
-          },
-          {
             "externalAPI": [
               {
                 "path": "http://egov-mdms-service:8080/egov-mdms-service/v1/_get",
@@ -628,6 +688,10 @@
                   {
                     "variable": "email",
                     "value": "$.MdmsRes.tenant.tenants[0].emailId"
+                  },
+                  {
+                    "variable": "ulbType",
+                    "value": "$.MdmsRes.tenant.tenants[0].city.ulbType"
                   },
                   {
                     "variable": "logoImage",

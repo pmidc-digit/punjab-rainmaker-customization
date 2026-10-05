@@ -54,7 +54,7 @@ serviceMaps:
        - jsonPath: $.WaterConnection.channel
 
        
-    - query: INSERT INTO eg_ws_service(connection_id,connectionCategory,connectionType,waterSource,meterId,meterInstallationDate,pipeSize,noOfTaps,connectionexecutiondate,proposedPipeSize,proposedTaps, appCreatedDate, createdby, lastmodifiedby, createdtime, lastmodifiedtime) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
+    - query: INSERT INTO eg_ws_service(connection_id,connectionCategory,connectionType,waterSource,meterId,meterInstallationDate,pipeSize,noOfTaps,connectionexecutiondate,proposedPipeSize,proposedTaps,initialMeterReading, appCreatedDate, createdby, lastmodifiedby, createdtime, lastmodifiedtime) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
       basePath: $.WaterConnection
       jsonMaps:
 
@@ -78,6 +78,8 @@ serviceMaps:
        - jsonPath: $.WaterConnection.proposedPipeSize
        
        - jsonPath: $.WaterConnection.proposedTaps
+
+       - jsonPath: $.WaterConnection.additionalDetails.initialMeterReading
        
        - jsonPath: $.WaterConnection.additionalDetails.appCreatedDate
        
@@ -151,6 +153,40 @@ serviceMaps:
           - jsonPath: $.WaterConnection.roadCuttingInfo.*.auditDetails.lastModifiedBy
 
           - jsonPath: $.WaterConnection.roadCuttingInfo.*.auditDetails.lastModifiedTime
+
+    - query: INSERT INTO eg_ws_applicationDocument(id, tenantId, documenttype, filestoreid, wsid, active, createdBy, lastModifiedBy, createdTime, lastModifiedTime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET active = ?, documenttype =?, filestoreid =?,lastmodifiedby =?, lastmodifiedtime =?;
+      basePath: $.WaterConnection.documents.*
+      jsonMaps:
+         
+          - jsonPath: $.WaterConnection.documents.*.id
+
+          - jsonPath: $.WaterConnection.tenantId
+
+          - jsonPath: $.WaterConnection.documents.*.documentType
+
+          - jsonPath: $.WaterConnection.documents.*.fileStoreId
+
+          - jsonPath: $.WaterConnection.id
+
+          - jsonPath: $.WaterConnection.documents.*.status
+
+          - jsonPath: $.WaterConnection.documents.*.auditDetails.createdBy
+
+          - jsonPath: $.WaterConnection.documents.*.auditDetails.lastModifiedBy
+
+          - jsonPath: $.WaterConnection.documents.*.auditDetails.createdTime
+
+          - jsonPath: $.WaterConnection.documents.*.auditDetails.lastModifiedTime
+
+          - jsonPath: $.WaterConnection.documents.*.status
+
+          - jsonPath: $.WaterConnection.documents.*.documentType
+
+          - jsonPath: $.WaterConnection.documents.*.fileStoreId
+
+          - jsonPath: $.WaterConnection.documents.*.auditDetails.lastModifiedBy
+
+          - jsonPath: $.WaterConnection.documents.*.auditDetails.lastModifiedTime
 
  - version: 1.0
    name: WaterConnection

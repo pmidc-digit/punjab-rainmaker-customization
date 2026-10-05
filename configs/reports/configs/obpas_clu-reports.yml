@@ -1,0 +1,1914 @@
+---
+ReportDefinitions:
+- reportName: ApplicationDetailReportCLU
+  summary: Details of file for CLU  per ULB
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  sourceColumns:
+  - name: tenantid
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: applicationno
+    label: Application Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: localized_status
+    label: Application Status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: vasikadate
+    label: Vasika Date
+    type: string
+    source: obpas_clu
+    total: false
+  - name: vasikanumber
+    label: Vasika Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: plot_no
+    label: Plot Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: zone_name
+    label: Zone Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: ward_no
+    label: Ward Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: businessservice
+    label: Service
+    type: string
+    source: obpas_clu
+    total: false
+  - name: ULB_Type
+    label: ULB Type
+    type: string
+    source: obpas_clu
+    total: false
+  - name: site_address
+    label: Site Address
+    type: string
+    source: obpas_clu
+    total: false
+  - name: district_name
+    label: District Name
+    type: number
+    source: obpas_clu
+    total: false
+  - name: net_plot_area
+    label: Net Plot Area
+    type: number
+    source: obpas_clu
+    total: false
+  - name: road_widening_area
+    label: Area Left For Road Widening
+    type: number
+    source: obpas_clu
+    total: false
+  - name: road_width
+    label: Road Width At Site
+    type: number
+    source: obpas_clu
+    total: false
+  - name: building_category
+    label: Building Category
+    type: string
+    source: obpas_clu
+    total: false
+  - name: applicant_name
+    label: Applicant Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: applicant_mobile
+    label: Applicant Mobile
+    type: string
+    source: obpas_clu
+    total: false
+  - name: professional_name
+    label: Professional Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: professional_reg_id
+    label: Professional Registration ID
+    type: string
+    source: obpas_clu
+    total: false
+  - name: professional_mobile
+    label: Professional Mobile
+    type: string
+    source: obpas_clu
+    total: false
+  searchParams:
+  - name: fromDate
+    label: From Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: and c.createdtime >= $fromDate
+  - name: toDate
+    label: To Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: and c.createdtime <= $toDate
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist 
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND c.tenantid = $ulb
+  - name: ULB_Type
+    label: ULB Type
+    type: singlevaluelist
+    pattern: list://Municipal Council:Municipal Council,Municipal Corporation:Municipal Corporation,Nagar Panchayat:Nagar Panchayat
+    source: obpas_clu 
+    wrapper: true
+    isMandatory: false
+    searchClause: AND ad.additionaldetails::jsonb -> 'siteDetails'->> 'ulbType' = $ULB_Type
+  - name: district_name
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'    
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND u.district  = $district_name
+  - name: applicationstatus
+    label: Application Status
+    type: singlevaluelist
+    pattern: 'list://DOCUMENTVERIFY_JC:Document Verify JC,PROFESSIONALACTIONREQUIRED:Professional Action Required,ATP_VERIFICATION_PENDING:ATP Verification Pending,DOCUMENTVERIFY_MTP/ME:Document Verify MTP/ME, E-SIGNED:E-Signed,FIELDINSPECTION_INPROGRESS:Field Inspection InProgress,ATPHQ_APPROVAL_PENDING:ATPHQ Approval Pending,PENDINGPAYMENT:Pending Payment,APPROVAL_PENDING:Approval Pending,MTP_VERIFICATION_PENDING:MTP Verification Pending,DOCUMENTVERIFY_DM:Document Verify DM,DOCUMENTVERIFY_JE/BI:Document Verify JE/BI,INITIATED:Initiated,DOCUMENTVERIFY_EO:Document Verify EO,PENDINGAPPROVAL:Pending Approval,PENDINGSANCTIONPAYMENT:Pending Snaction Paymnet,CANCELLED:Cancelled,REJECTED:Rejected,APPROVED:Approved,ADC_VERIFICATION_PENDING:ADC Verification Pending,DOC_VERIFICATION_PENDING:Document Verification Pending,EO_VERIFICATION_PENDING:EO Verification Pending,STP_VERIFICATION_PENDING:STP Verification Pending,PENDINGAPPLICATIONPAYMENT:Application Payment Pending,INSPECTION_REPORT_PENDING:Inspection Report Pending'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND c.applicationstatus = LOWER($applicationstatus)
+  query: >
+        Select 
+          c.applicationno,c.createdtime,
+          split_part(c.tenantid,'.',2) AS tenantid,
+          c.vasikanumber,c.vasikadate,
+          CASE 
+            WHEN c.applicationstatus = 'DOCUMENTVERIFY_JC' THEN 'Document Verify JC'
+            WHEN c.applicationstatus = 'PROFESSIONALACTIONREQUIRED' THEN 'Professional Action Required'
+            WHEN c.applicationstatus = 'ATP_VERIFICATION_PENDING' THEN 'ATP Verification Pending'
+            WHEN c.applicationstatus = 'DOCUMENTVERIFY_MTP/ME' THEN 'Document Verify MTP/ME'
+            WHEN c.applicationstatus = 'E-SIGNED' THEN 'E-Signed'
+            WHEN c.applicationstatus = 'REJECTED' THEN 'Rejected'
+            WHEN c.applicationstatus = 'FIELDINSPECTION_INPROGRESS' THEN 'Field Inspection In Progress'
+            WHEN c.applicationstatus = 'ATPHQ_APPROVAL_PENDING' THEN 'ATPHQ Approval Pending'
+            WHEN c.applicationstatus = 'PENDINGPAYMENT' THEN 'Pending Payment'
+            WHEN c.applicationstatus = 'ATP_VERIFICATION_PENDING' THEN 'ATP Verification Pending'
+            WHEN c.applicationstatus = 'APPROVAL_PENDING' THEN 'Approval Pending'
+            WHEN c.applicationstatus = 'MTP_VERIFICATION_PENDING' THEN 'MTP Verification Pending'
+            WHEN c.applicationstatus = 'DOCUMENTVERIFY_JE/BI' THEN 'Document Verify JE/BI'
+            WHEN c.applicationstatus = 'INITIATED' THEN 'Initiated'
+            WHEN c.applicationstatus = 'INSPECTION_REPORT_PENDING' THEN 'Inspection Report Pending'
+            WHEN c.applicationstatus = 'PENDINGAPPLICATIONPAYMENT' THEN 'Application Payment Pending'
+            WHEN c.applicationstatus = 'STP_VERIFICATION_PENDING' THEN 'STP Verification Pending'
+            WHEN c.applicationstatus = 'EO_VERIFICATION_PENDING' THEN 'EO Verification Pending'
+            WHEN c.applicationstatus = 'DOC_VERIFICATION_PENDING' THEN 'Document Verification Pending'
+            WHEN c.applicationstatus = 'ADC_VERIFICATION_PENDING' THEN 'ADC Verification Pending'
+            WHEN c.applicationstatus = 'APPROVED' THEN 'Approved'
+            WHEN c.applicationstatus = 'REJECTED' THEN 'Rejected'
+            WHEN c.applicationstatus = 'CANCELLED' THEN 'Cancelled'
+            WHEN c.applicationstatus = 'PENDINGSANCTIONPAYMENT' THEN 'Sanction Payment Pending'
+            WHEN c.applicationstatus = 'PENDINGAPPROVAL' THEN 'Pending Approval'
+            WHEN c.applicationstatus = 'DOCUMENTVERIFY_EO' THEN 'EO Document Verification'
+           ELSE c.applicationstatus
+           END AS localized_status,
+          ad.additionaldetails::jsonb -> 'siteDetails' -> 'zone' ->> 'name' AS zone_name,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'plotNo' AS plot_no,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'wardNo' AS ward_no,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'businessService' AS businessservice,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'hadbastNo' AS hadbast_no,
+          ad.additionaldetails::jsonb -> 'siteDetails' -> 'ulbName' ->'city' ->> 'ddrName'  AS DDR_Name,
+          ad.additionaldetails::jsonb -> 'siteDetails'->> 'ulbType'  AS ULB_Type,
+          ad.additionaldetails::jsonb -> 'siteDetails' -> 'ulbName' ->'city'->> 'ulbGrade'  AS ULB_Grade,
+          ad.additionaldetails::jsonb -> 'siteDetails' -> 'ulbName'->'city'->> 'regionName'  AS Region_Name,
+          ad.additionaldetails::jsonb -> 'siteDetails' -> 'roadType' ->> 'name' AS road_type,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'proposedSiteAddress' AS site_address,
+          ad.additionaldetails::jsonb -> 'siteDetails' -> 'ulbName' ->'city'->>'districtName'  AS district_name,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'specificationPlotArea' AS specification_plot_area,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'netPlotAreaAfterWidening' AS net_plot_area,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'areaLeftForRoadWidening' AS road_widening_area,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'roadWidthAtSite' AS road_width,
+          ad.additionaldetails::jsonb -> 'siteDetails' -> 'appliedCluCategory' ->> 'name' AS building_category,
+          ad.additionaldetails::jsonb -> 'applicationDetails' -> 'owners' -> 0 ->> 'ownerOrFirmName' AS applicant_name,
+          ad.additionaldetails::jsonb -> 'applicationDetails' -> 'owners' -> 0 ->> 'mobileNumber' AS applicant_mobile,
+          ad.additionaldetails::jsonb -> 'applicationDetails' ->> 'professionalName' AS professional_name,
+          ad.additionaldetails::jsonb -> 'applicationDetails' ->> 'professionalRegId' AS professional_reg_id,
+          ad.additionaldetails::jsonb -> 'applicationDetails' ->> 'professionalMobileNumber' AS professional_mobile 
+          from eg_clu c
+         inner join eg_clu_details ad on c.id = ad.cluid
+         inner join ulb_data u on u.ulb_code=c.tenantid
+         where 1=1 and c.tenantid != 'pb.testing' AND c.applicationno like 'PB-%'
+  groupby: GROUP BY c.applicationno,c.applicationstatus, c.vasikadate, c.vasikanumber,ad.additionaldetails,c.createdtime,c.tenantid
+  orderby: ORDER BY c.createdtime ;
+
+- reportName: officers_with_highest_pendency
+  summary: Top 7 officers with Highest Pendency
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+       pdfPageSize: A4
+  sourceColumns:
+  - name: ulb_type
+    label: ULB Type
+    type: string
+    source: obpas_clu
+    total: false
+  - name: ulb_name
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: Officer_Designation
+    label: Officer Designation
+    type: string
+    source: obpas_clu
+    total: false
+  - name: pending_files
+    label: Pending Files
+    type: string
+    source: obpas_clu
+    total: true
+  searchParams:
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND tenantid = $ulb
+  - name: district_name
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND u.district  = $district_name
+  - name: ULB_Type
+    label: ULB Type
+    type: singlevaluelist
+    pattern: list://Municipal Council:Municipal Council,Municipal Corporation:Municipal Corporation,Nagar Panchayat:Nagar Panchayat
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND m.ulb_type = $ULB_Type
+  query: >
+      WITH latest_assignee AS (
+        SELECT DISTINCT ON (wf.businessid)
+          wf.businessid,st.applicationstatus,
+          wf.tenantid,
+          wf.businessservice,
+          d.name AS designation_code
+        FROM eg_wf_processinstance_v2 wf
+        JOIN eg_wf_state_v2 st    ON wf.status = st.uuid
+        LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+        LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+        inner JOIN eg_hrms_assignment a ON a.employeeid = e.uuid
+        inner join designation d on a.designation = d.code
+         WHERE wf.businessservice in ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH') AND wf.businessid like 'PB-%'
+        ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+      ),    
+      pending_files AS (
+        SELECT
+          c.id::text AS clu_id,
+          c.applicationno,
+          c.tenantid,
+          c.status,
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'ulbType' AS ulb_type
+         FROM eg_clu c
+         INNER JOIN eg_clu_details ad ON c.id = ad.cluid
+         WHERE c.status NOT IN ('INITIATED', 'CANCELLED') AND c.applicationno like 'PB-%'
+      ),    
+      merged AS (
+        SELECT
+          la.tenantid, p.ulb_type,
+          INITCAP(REPLACE(la.tenantid, 'pb.', '')) AS ulb_name,
+          la.designation_code,
+          la.businessservice,
+          COUNT(DISTINCT p.clu_id) AS pending_files
+        FROM latest_assignee la
+        LEFT JOIN pending_files p
+          ON (
+               p.clu_id = la.businessid
+            OR p.applicationno = la.businessid
+          )
+        GROUP BY la.tenantid, INITCAP(REPLACE(la.tenantid, 'pb.', '')), la.designation_code, la.businessservice,p.ulb_type
+      )      
+
+      SELECT
+        ROW_NUMBER() OVER (ORDER BY pending_files DESC) AS Serial_No,
+        ulb_name ,businessservice,m.ulb_type,
+        designation_code as Officer_Designation,
+        pending_files 
+      FROM merged  m
+      inner join ulb_data u on u.name_of_ulb=m.ulb_name
+      where  designation_code <> 'Clerk' and designation_code <> 'Accountant'
+  orderby: ORDER BY pending_files DESC limit 7
+
+- reportName: BeyondTimelineSummary
+  summary: Summary of district-ulb wise application which breached its SLA
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: ulb_type
+    label: ULB Type
+    type: string
+    source: obpas_clu
+    total: false
+  - name: district
+    label: District
+    type: string
+    source: obpas_clu
+    total: false
+  - name: name_of_ulb
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: beyond_timeline_count
+    label: Beyond Timeline Count
+    type: string
+    source: obpas_clu
+    total: false
+  searchParams:
+  - name: district
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.district = $district
+  - name: ulb_name
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.ulb_code= $ulb_name
+  - name: ULB_Type
+    label: ULB Type
+    type: singlevaluelist
+    pattern: list://Municipal Council:Municipal Council,Municipal Corporation:Municipal Corporation,Nagar Panchayat:Nagar Panchayat
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND sc.ulb_type = $ULB_Type
+  query: >
+      WITH wf_detailed AS (
+         SELECT
+           wf.businessid AS uuid,
+           wf.businessservice,UPPER(st.applicationstatus) AS applicationstatus,
+           wf.tenantid,
+           wf.createdtime,
+           wf.lastmodifiedtime,
+           st.state,
+           st.sla AS state_sla
+           FROM eg_wf_processinstance_v2 wf
+           JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+           WHERE wf.businessservice IN ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH') AND  wf.businessid like 'PB-%'
+           and st.applicationstatus not in ('CANCELLED')         
+       ),
+      inspection_time AS (
+          SELECT
+           uuid,
+             MAX(CASE  WHEN applicationstatus = 'FIELDINSPECTION_INPROGRESS'  THEN createdtime  END
+              ) AS inspection_start
+           FROM wf_detailed
+          GROUP BY uuid
+          ), 
+      latest_status AS (
+         SELECT DISTINCT ON (uuid)
+           uuid,
+           businessservice,
+           tenantid,
+           applicationstatus ,
+           state AS current_state,
+           lastmodifiedtime
+           FROM wf_detailed
+           ORDER BY uuid, lastmodifiedtime DESC
+           ),
+      sla_data AS (
+         SELECT
+           businessservice, businessservicesla
+           FROM eg_wf_businessservice_v2
+           WHERE businessservice IN ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH')
+           ),
+      sla_calc AS (
+         SELECT
+           ls.uuid,
+           ls.tenantid,
+           ls.businessservice,
+           it.inspection_start,
+           ls.lastmodifiedtime,
+           sla.businessservicesla,ad.additionaldetails::jsonb -> 'siteDetails' ->> 'ulbType' AS ulb_type,
+           CASE WHEN(ls.lastmodifiedtime - it.inspection_start) > sla.businessservicesla  THEN 'BREACHED' ELSE 'MET'
+           END AS timeline_status
+           FROM latest_status ls
+           JOIN inspection_time it ON ls.uuid = it.uuid
+           JOIN sla_data sla  ON sla.businessservice = ls.businessservice
+           INNER JOIN eg_clu c ON c.applicationno = ls.uuid OR c.id::text = ls.uuid
+           INNER JOIN eg_clu_details ad ON c.id = ad.cluid
+           WHERE it.inspection_start IS NOT NULL and  c.applicationno like 'PB-%'
+           )
+       SELECT
+          u.district,
+          u.name_of_ulb,sc.ulb_type, 
+          COUNT(CASE WHEN sc.timeline_status = 'MET' THEN 1 END) AS met_count,
+          COUNT(CASE WHEN sc.timeline_status = 'BREACHED' THEN 1 END) AS beyond_timeline_count
+          FROM sla_calc sc
+          JOIN ulb_data u ON sc.tenantid = u.ulb_code
+          WHERE 1=1
+  groupby: GROUP BY u.district, u.name_of_ulb,sc.ulb_type
+  orderby: ORDER BY u.district, u.name_of_ulb ,sc.ulb_type DESC
+
+- reportName: DetailedListBeyondTimelineSummary
+  summary: Summary of district-ulb wise application which breached its SLA
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: ulb_type
+    label: ULB Type
+    type: string
+    source: obpas_clu
+    total: false
+  - name: district
+    label: District
+    type: string
+    source: obpas_clu
+    total: false
+  - name: name_of_ulb
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: modulename
+    label: Module Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: localized_status
+    label: Application Status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: fileno
+    label: File Number
+    type: string
+    source: obpas_clu
+    total: false
+  searchParams:
+  - name: district
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.district = $district
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.ulb_code= $ulb
+  - name: applicationstatus
+    label: Application Status
+    type: singlevaluelist
+    pattern: list://DOCUMENTVERIFY_JC:Dodumentverify JC,PROFESSIONALACTIONREQUIRED:Professional Action Required,ATP_VERIFICATION_PENDING:ATP Verification Pending,DOCUMENTVERIFY_MTP/ME:Document Verify MTP/ME, E-SIGNED:E-SIGNED,FIELDINSPECTION_INPROGRESS:Field Inspection InProgress,ATPHQ_APPROVAL_PENDING:ATPHQ Approval Pending,PENDINGPAYMENT:Pending Payment,APPROVAL_PENDING:Approval Pending,MTP_VERIFICATION_PENDING:MTP Verification Pending,DOCUMENTVERIFY_DM:Document Verify DM,DOCUMENTVERIFY_JE/BI:Document Verify JE/BI,INITIATED:Initiated,DOCUMENTVERIFY_EO:Document Verify EO,PENDINGAPPROVAL:Pending Approval,PENDINGSANCTIONPAYMENT:Pendoing Snaction Paymnet,CANCELLED:Cancelled,REJECTED:Rejected,APPROVED:Approved,ADC_VERIFICATION_PENDING:ADC Verification Pending,DOC_VERIFICATION_PENDING:Document Verification Pending,EO_VERIFICATION_PENDING:EO Verification Pending,STP_VERIFICATION_PENDING:STP Verification Pending,PENDINGAPPLICATIONPAYMENT:Application Payment Pending,INSPECTION_REPORT_PENDING:Inspection Report Pending
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND sc.applicationstatus = $applicationstatus
+  - name: ULB_Type
+    label: ULB Type
+    type: singlevaluelist
+    pattern: list://Municipal Council:Municipal Council,Municipal Corporation:Municipal Corporation,Nagar Panchayat:Nagar Panchayat
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND sc.ulb_type = $ULB_Type
+  query: |
+    WITH wf_history AS (
+         SELECT
+           wf.businessid AS uuid,
+           wf.businessservice,
+           wf.tenantid,
+           wf.createdtime,
+           wf.lastmodifiedtime,
+           st.applicationstatus,
+           st.state,
+           st.sla AS state_sla
+           FROM eg_wf_processinstance_v2 wf
+           JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+           WHERE wf.businessservice IN ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH')
+           and st.applicationstatus not in ('CANCELLED','CITIZENACTIONREQUIRED') and wf.businessid like 'PB-%'
+           ),
+      inspection_time AS (
+        SELECT
+           uuid,
+           MAX(CASE  WHEN applicationstatus = 'FIELDINSPECTION_INPROGRESS'  THEN createdtime  END
+           ) AS inspection_start
+          FROM wf_history
+          GROUP BY uuid
+           ),
+      latest_status AS (
+         SELECT DISTINCT ON (uuid)
+           uuid,
+           businessservice,
+           tenantid,state AS current_state,
+           applicationstatus ,
+           lastmodifiedtime
+           FROM wf_history
+           ORDER BY uuid, lastmodifiedtime DESC
+           ),
+      sla_data AS (
+         SELECT
+           businessservice, businessservicesla
+           FROM eg_wf_businessservice_v2
+           WHERE businessservice IN ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH')
+           ),
+      sla_calc AS (
+         SELECT
+           ls.uuid,
+           ls.tenantid,
+           ls.businessservice,ls.applicationstatus,
+           it.inspection_start,
+           ls.lastmodifiedtime,
+           sla.businessservicesla,ad.additionaldetails::jsonb -> 'siteDetails' ->> 'ulbType' AS ulb_type,
+           CASE WHEN(ls.lastmodifiedtime - it.inspection_start) > sla.businessservicesla  THEN 'BREACHED' ELSE 'MET'
+           END AS timeline_status
+           FROM latest_status ls
+           JOIN inspection_time it ON ls.uuid = it.uuid
+           JOIN sla_data sla  ON sla.businessservice = ls.businessservice
+           INNER JOIN eg_clu c ON (c.applicationno = ls.uuid OR c.id::text = ls.uuid)
+           INNER JOIN eg_clu_details ad ON c.id = ad.cluid
+           WHERE it.inspection_start IS NOT NULL  AND c.applicationno like 'PB-%'
+           )
+       SELECT
+          u.district,
+          u.name_of_ulb,
+          CASE 
+            WHEN sc.applicationstatus = 'DOCUMENTVERIFY_JC' THEN 'Document Verify JC'
+            WHEN sc.applicationstatus = 'PROFESSIONALACTIONREQUIRED' THEN 'Professional Action Required'
+            WHEN sc.applicationstatus = 'ATP_VERIFICATION_PENDING' THEN 'ATP Verification Pending'
+            WHEN sc.applicationstatus = 'DOCUMENTVERIFY_MTP/ME' THEN 'Document Verify MTP/ME'
+            WHEN sc.applicationstatus = 'E-SIGNED' THEN 'E-Signed'
+            WHEN sc.applicationstatus = 'REJECTED' THEN 'Rejected'
+            WHEN sc.applicationstatus = 'FIELDINSPECTION_INPROGRESS' THEN 'Field Inspection In Progress'
+            WHEN sc.applicationstatus = 'ATPHQ_APPROVAL_PENDING' THEN 'ATPHQ Approval Pending'
+            WHEN sc.applicationstatus = 'PENDINGPAYMENT' THEN 'Pending Payment'
+            WHEN sc.applicationstatus = 'ATP_VERIFICATION_PENDING' THEN 'ATP Verification Pending'
+            WHEN sc.applicationstatus = 'APPROVAL_PENDING' THEN 'Approval Pending'
+            WHEN sc.applicationstatus = 'MTP_VERIFICATION_PENDING' THEN 'MTP Verification Pending'
+            WHEN sc.applicationstatus = 'DOCUMENTVERIFY_JE/BI' THEN 'Document Verify JE/BI'
+            WHEN sc.applicationstatus = 'INITIATED' THEN 'Initiated'
+            WHEN sc.applicationstatus = 'INSPECTION_REPORT_PENDING' THEN 'Inspection Report Pending'
+            WHEN sc.applicationstatus = 'PENDINGAPPLICATIONPAYMENT' THEN 'Application Payment Pending'
+            WHEN sc.applicationstatus = 'STP_VERIFICATION_PENDING' THEN 'STP Verification Pending'
+            WHEN sc.applicationstatus = 'EO_VERIFICATION_PENDING' THEN 'EO Verification Pending'
+            WHEN sc.applicationstatus = 'DOC_VERIFICATION_PENDING' THEN 'Document Verification Pending'
+            WHEN sc.applicationstatus = 'ADC_VERIFICATION_PENDING' THEN 'ADC Verification Pending'
+            WHEN sc.applicationstatus = 'APPROVED' THEN 'Approved'
+            WHEN sc.applicationstatus = 'REJECTED' THEN 'Rejected'
+            WHEN sc.applicationstatus = 'CANCELLED' THEN 'Cancelled'
+            WHEN sc.applicationstatus = 'PENDINGSANCTIONPAYMENT' THEN 'Sanction Payment Pending'
+            WHEN sc.applicationstatus = 'PENDINGAPPROVAL' THEN 'Pending Approval'
+            WHEN sc.applicationstatus = 'DOCUMENTVERIFY_EO' THEN 'EO Document Verification'
+           ELSE sc.applicationstatus
+           END AS localized_status,
+          sc.uuid as fileno,sc.ulb_type,
+          'CLU' as modulename,
+          FLOOR((sc.lastmodifiedtime - sc.inspection_start) / 86400000) AS days_taken
+          FROM sla_calc sc
+          JOIN ulb_data u ON sc.tenantid = u.ulb_code
+          WHERE sc.timeline_status = 'BREACHED'
+  groupby: GROUP BY u.district, u.name_of_ulb ,sc.applicationstatus,sc.uuid,sc.ulb_type,sc.lastmodifiedtime,sc.inspection_start
+  orderby: ORDER BY days_taken,u.district, u.name_of_ulb,sc.applicationstatus,sc.uuid,sc.ulb_type DESC
+
+- reportName: officers_wise_pendency
+  summary: officers wise  Pendency Trend Analysis - Last 7 Days
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: Officer_Designation
+    label: Officer Designation
+    type: string
+    source: obpas_clu
+    total: false
+  - name: day1
+    label: Day 1
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day2
+    label: Day 2
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day3
+    label: Day 3
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day4
+    label: Day 4
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day5
+    label: Day 5
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day6
+    label: Day 6
+    type: string
+    source: obpas_clu
+    total: true
+  searchParams:
+  - name: fromDate
+    label: Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: true
+    searchClause: AND 1=1
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND tenantid = $ulb
+  - name: ULB_Type
+    label: ULB Type
+    type: singlevaluelist
+    pattern: list://Municipal Council:Municipal Council,Municipal Corporation:Municipal Corporation,Nagar Panchayat:Nagar Panchayat
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND ulb_type = $ULB_Type
+  - name: district
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND district = $district
+  query: |
+    WITH params AS (
+        SELECT
+          to_timestamp($fromDate / 1000.0) AT TIME ZONE 'Asia/Kolkata' AS base_ts,
+          (to_timestamp($fromDate / 1000.0) AT TIME ZONE 'Asia/Kolkata')::date AS base_dt
+      ),
+      
+      latest_assignee AS (
+        SELECT DISTINCT ON (wf.businessid)
+          wf.businessid,
+          wf.tenantid,
+          d.name AS designation_code
+        FROM eg_wf_processinstance_v2 wf
+        LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+        LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+        INNER JOIN eg_hrms_assignment a ON a.employeeid = e.uuid
+        INNER JOIN designation d ON d.code = a.designation
+        WHERE wf.businessservice in ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH') AND wf.businessid like 'PB-%' 
+        ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+      ),
+      
+      wf_data AS (
+        SELECT
+          la.tenantid,
+          u.district, 
+          ad.additionaldetails::jsonb -> 'siteDetails' ->> 'ulbType' AS ulb_type, 
+          la.designation_code,
+          (to_timestamp(p.lastmodifiedtime/1000.0) AT TIME ZONE 'Asia/Kolkata')::date AS created_date
+        FROM latest_assignee la
+        JOIN eg_clu p
+          ON p.id::text = la.businessid OR p.applicationno = la.businessid
+        INNER JOIN eg_clu_details ad ON p.id = ad.cluid -- JSON table join
+        INNER JOIN ulb_data u ON u.ulb_code = la.tenantid
+        WHERE p.applicationstatus not in ('PROFESSIONALACTIONREQUIRED','E-SIGNED','PENDINGPAYMENT', 'INITIATED','CANCELLED','REJECTED', 'APPROVED', 'PENDINGAPPLICATIONPAYMENT')
+      AND c.applicationno like 'PB-%'
+      ),
+      
+      
+      date_list AS (
+        SELECT (base_dt - offs) AS dt
+        FROM params, generate_series(0,7) AS g(offs)  
+      ),
+      
+      agg AS (
+        SELECT
+          d.dt,
+          w.tenantid,w.district,
+          w.ulb_type,
+          w.designation_code,
+          COUNT(w.created_date) AS cnt
+        FROM date_list d
+        INNER JOIN wf_data w ON w.created_date = d.dt
+        GROUP BY d.dt,w.tenantid, w.designation_code, w.district, w.ulb_type
+      )
+      
+      SELECT
+        COALESCE(designation_code, 'UNASSIGNED') AS officer_designation,
+        COALESCE(NULLIF(MAX(CASE WHEN dt = (SELECT base_dt FROM params)     THEN cnt END), 0)::TEXT, '') AS day1,
+        COALESCE(NULLIF(MAX(CASE WHEN dt = (SELECT base_dt FROM params) - 1 THEN cnt END), 0)::TEXT, '') AS day2,
+        COALESCE(NULLIF(MAX(CASE WHEN dt = (SELECT base_dt FROM params) - 2 THEN cnt END), 0)::TEXT, '') AS day3,
+        COALESCE(NULLIF(MAX(CASE WHEN dt = (SELECT base_dt FROM params) - 3 THEN cnt END), 0)::TEXT, '') AS day4,
+        COALESCE(NULLIF(MAX(CASE WHEN dt = (SELECT base_dt FROM params) - 4 THEN cnt END), 0)::TEXT, '') AS day5,
+        COALESCE(NULLIF(MAX(CASE WHEN dt = (SELECT base_dt FROM params) - 5 THEN cnt END), 0)::TEXT, '') AS day6,
+        COALESCE(NULLIF(MAX(CASE WHEN dt = (SELECT base_dt FROM params) - 6 THEN cnt END), 0)::TEXT, '') AS day7
+      FROM agg where 1=1 
+
+  groupby:  GROUP BY designation_code
+  orderby:  ORDER BY officer_designation
+
+- reportName: FilesNearTimelineBreachSummary
+  summary: Summary list of district-ulb wise application upcoming  breached its SLA for next 7 days
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: district
+    label: District
+    type: string
+    source: obpas_clu
+    total: false
+  - name: name_of_ulb
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: day1
+    label: Day 1
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day2
+    label: Day 2
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day3
+    label: Day 3
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day4
+    label: Day 4
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day5
+    label: Day 5
+    type: string
+    source: obpas_clu
+    total: true
+  - name: day6
+    label: Day 6
+    type: string
+    source: obpas_clu
+    total: true
+  - name: total_upcoming_breaches
+    label: Total Upcoming Breaches
+    type: string
+    source: obpas_clu
+    total: true
+  searchParams:
+  - name: fromDate
+    label: From Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: true
+    searchClause: AND 1=1
+  - name: district
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.district = $district
+  - name: tenant
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.ulb_code= $tenant
+  query: |
+      WITH params AS (
+        SELECT
+            (to_timestamp($fromDate / 1000.0) AT TIME ZONE 'Asia/Kolkata')::date AS report_dt
+        ),
+       wf_detailed AS (
+        SELECT
+           wf.businessid AS applicationno,
+           wf.tenantid,
+           wf.businessservice,
+           UPPER(st.applicationstatus) AS applicationstatus,
+           wf.createdtime,
+           wf.lastmodifiedtime
+           FROM eg_wf_processinstance_v2 wf
+           JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+           WHERE wf.businessservice in ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH') AND st.applicationstatus not in ('INITIATED','CANCELLED')
+           AND wf.businessid like 'PB-%'
+        ),
+       status_times AS (
+        SELECT
+          applicationno,
+          tenantid,
+          businessservice,
+          MIN(createdtime) FILTER ( WHERE applicationstatus = 'FIELDINSPECTION_INPROGRESS' ) AS sla_start_time,
+          MAX(lastmodifiedtime) FILTER ( WHERE applicationstatus IN ( 'APPROVED','REJECTED','PENDINGPAYMENT','BLOCKED')) AS final_time
+          FROM wf_detailed
+          GROUP BY applicationno, tenantid, businessservice
+          ), 
+       sla_master AS (
+        SELECT
+          businessservice,
+          businessservicesla
+          FROM eg_wf_businessservice_v2
+          ),
+       sla_calc AS (
+        SELECT
+          st.applicationno,
+          st.tenantid,
+          st.businessservice,
+          st.sla_start_time,
+          st.final_time,
+          (to_timestamp( (st.sla_start_time + sm.businessservicesla) /1000.0) AT TIME ZONE 'Asia/Kolkata') AS sla_breach_ts
+          FROM status_times st
+          JOIN sla_master sm ON sm.businessservice = st.businessservice
+          WHERE st.sla_start_time IS NOT NULL
+           ),
+       upcoming_breaches AS (
+        SELECT
+         tenantid,
+         businessservice,
+         sla_breach_ts::date AS breach_date
+         FROM sla_calc sc
+         JOIN params p ON TRUE
+         WHERE sc.final_time IS NULL 
+          AND sc.sla_breach_ts::date
+          BETWEEN p.report_dt AND p.report_dt + INTERVAL '7 day'
+           )
+        SELECT
+          u.district,
+          u.name_of_ulb,
+          COUNT(*) FILTER (WHERE breach_date = p.report_dt)   AS day1,
+          COUNT(*) FILTER (WHERE breach_date = p.report_dt + INTERVAL '1 day') AS day2,
+          COUNT(*) FILTER (WHERE breach_date = p.report_dt + INTERVAL '2 day') AS day3,
+          COUNT(*) FILTER (WHERE breach_date = p.report_dt + INTERVAL '3 day') AS day4,
+          COUNT(*) FILTER (WHERE breach_date = p.report_dt + INTERVAL '4 day') AS day5,
+          COUNT(*) FILTER (WHERE breach_date = p.report_dt + INTERVAL '5 day') AS day6,
+          COUNT(*) FILTER (WHERE breach_date = p.report_dt + INTERVAL '6 day') AS day7,
+          COUNT(*) AS total_upcoming_breaches
+          FROM upcoming_breaches ub
+          JOIN ulb_data u ON ub.tenantid = u.ulb_code
+          JOIN params p ON TRUE    
+             WHERE 1=1
+  groupby: GROUP BY u.district, u.name_of_ulb
+  orderby: ORDER BY u.district, u.name_of_ulb DESC
+
+- reportName: DetailedFilesNearTimelineBreach
+  summary: Detailed file list of district-ulb wise application upcoming  breached its SLA for next 7 days
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: district
+    label: District
+    type: string
+    source: obpas_clu
+    total: false
+  - name: name_of_ulb
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: applicationstatus
+    label: application status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: fileno
+    label: File No
+    type: string
+    source: obpas_clu
+    total: false
+  - name: modulename
+    label: Module Name
+    type: string
+    source: obpas_clu
+    total: false
+  searchParams:
+  - name: fromDate
+    label: From Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: true
+    searchClause: AND 1=1
+  - name: district
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.district = $district
+  - name: tenant_name
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND u.ulb_code= $tenant_name
+  query: |
+      WITH params AS (
+        SELECT
+            (to_timestamp($fromDate / 1000.0) AT TIME ZONE 'Asia/Kolkata')::date AS report_dt
+        ),
+      wf_detailed AS (
+        SELECT
+           wf.businessid AS uuid,
+           wf.businessservice,
+           wf.tenantid,
+           UPPER(st.applicationstatus) AS applicationstatus,
+           wf.createdtime,
+           wf.lastmodifiedtime
+           FROM eg_wf_processinstance_v2 wf
+           JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+           WHERE wf.businessservice in ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH') AND st.applicationstatus not in ('INITIATED','CANCELLED')
+           AND wf.businessid like 'PB-%'
+        ),
+      latest_status AS (
+        SELECT DISTINCT ON (uuid)
+           uuid,
+           applicationstatus
+           FROM wf_detailed
+           ORDER BY uuid, lastmodifiedtime DESC
+        ),
+      status_times AS (
+          SELECT
+           uuid,
+           tenantid,
+           businessservice,
+           MIN(createdtime) FILTER (
+            WHERE applicationstatus = 'FIELDINSPECTION_INPROGRESS') AS sla_start_time,
+           MAX(lastmodifiedtime) FILTER ( WHERE applicationstatus IN ( 'APPROVED','REJECTED','PENDINGPAYMENT')) AS final_time
+           FROM wf_detailed
+           GROUP BY uuid, tenantid, businessservice
+         ),
+      sla_master AS (
+        SELECT
+           businessservice,
+           businessservicesla
+          FROM eg_wf_businessservice_v2
+          ),
+      sla_calc AS (
+         SELECT
+           st.uuid,
+           st.tenantid,
+           st.businessservice,
+           ls.applicationstatus,
+           (to_timestamp((st.sla_start_time + sm.businessservicesla) / 1000.0) AT TIME ZONE 'Asia/Kolkata') AS sla_breach_ts
+           FROM status_times st
+           JOIN sla_master sm ON sm.businessservice = st.businessservice
+           JOIN latest_status ls ON ls.uuid = st.uuid
+           WHERE st.sla_start_time IS NOT NULL
+           AND st.final_time IS NULL
+           ),
+      upcoming_breaches AS (
+        SELECT
+           sc.uuid,
+           sc.tenantid,
+           sc.businessservice,
+           sc.applicationstatus,
+           sc.sla_breach_ts::date AS breach_date
+           FROM sla_calc sc
+           JOIN params p ON TRUE
+           WHERE sc.sla_breach_ts::date BETWEEN p.report_dt AND p.report_dt + INTERVAL '7 day'
+        )
+       SELECT
+         u.district,
+         u.name_of_ulb,
+         ub.applicationstatus,
+         ub.uuid as fileno,
+         'CLU' as modulename
+         FROM upcoming_breaches ub
+         JOIN ulb_data u ON ub.tenantid = u.ulb_code
+         WHERE 1=1
+  groupby: GROUP BY u.district, u.name_of_ulb,ub.applicationstatus,ub.uuid
+  orderby: ORDER BY u.district, u.name_of_ulb ,ub.applicationstatus,ub.uuid DESC
+
+- reportName: CollectionsReportCLU
+  decryptionPathId: LAYOUTREPORTS
+  summary: Collections
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: applicationno
+    label: Application Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: name
+    label: Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: mobilenumber
+    label: Mobile Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: businessservice
+    label: Service
+    type: string
+    source: obpas_clu
+    total: false
+  - name: applicationstatus
+    label: Application Status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: collector_code
+    label: Collector Code
+    type: string
+    source: obpas_clu
+    total: false
+  - name: cash_amount
+    label: Cash Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: cheque_amount
+    label: Cheque Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: card_amount
+    label: Card Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: dd_amount
+    label: DD Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: neft_amount
+    label: NEFT Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: rtgs_amount
+    label: RTGS Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: online_amount
+    label: Online Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: amountpaid
+    label: Amount Paid
+    type: string
+    source: obpas_clu
+    total: true
+  - name: payment_date
+    label: PaymentDate
+    type: string
+    source: obpas_clu
+    total: false
+  searchParams:
+  - name: fromDate
+    label: From Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND createdtime >= $fromDate
+  - name: toDate
+    label: To Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND createdtime <= $toDate
+  - name: collector_code
+    label: Collector Code
+    type: string
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND collector_code = $collector_code
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND ulb.ulb_code = $ulb
+
+  query: |
+      WITH current_holder AS (
+        SELECT DISTINCT ON (wf.businessid)
+          wf.businessid AS applicationno,
+          u.name AS employee_name,
+          e.code AS assignee_code,
+          UPPER(st.applicationstatus) AS current_stage
+        FROM eg_wf_processinstance_v2 wf
+        JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+        LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+        LEFT JOIN eg_user u ON u.uuid = wa.assignee
+        LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+        WHERE  wf.businessservice in ('CLU_MC','CLU_MC_HIGH','CLU_MC_OTH','CLU_NP','CLU_NP_HIGH','CLU_NP_OTH') AND wf.businessid like 'PB-%'
+        ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+      ),
+      
+      unique_transactions AS (
+        SELECT
+          p.id AS transaction_id,
+          p.createdtime, p.tenantid AS payment_tenant,
+          pd.amountpaid,
+          CASE WHEN upper(p.paymentmode) IN ('CASH','OFFLINE_CASH') THEN pd.amountpaid ELSE 0 END AS cash_amount,
+          CASE WHEN upper(p.paymentmode) = 'CHEQUE' THEN pd.amountpaid ELSE 0 END AS cheque_amount,
+          CASE WHEN upper(p.paymentmode) IN ('CARD','DEBIT_CARD','CREDIT_CARD','OFFLINE_CARD') THEN pd.amountpaid ELSE 0 END AS card_amount,
+          CASE WHEN upper(p.paymentmode) = 'DD' THEN pd.amountpaid ELSE 0 END AS dd_amount,
+          CASE WHEN upper(p.paymentmode) IN ('NEFT','OFFLINE_NEFT') THEN pd.amountpaid ELSE 0 END AS neft_amount,
+          CASE WHEN upper(p.paymentmode) IN ('RTGS','OFFLINE_RTGS','NEFT_RTGS') THEN pd.amountpaid ELSE 0 END AS rtgs_amount,
+          CASE WHEN upper(p.paymentmode) = 'ONLINE' THEN pd.amountpaid ELSE 0 END AS online_amount,
+          COALESCE(emp.code, 'SELF') AS collector_code,
+          a.id AS clu_id,
+          a.applicationno,
+          a.applicationstatus,
+          u_applicant.name,
+          u_applicant.mobilenumber,
+          ch.employee_name AS assignee_employee,
+          ch.assignee_code   AS assignee_code,
+          bill.consumercode  AS bill_consumercode,
+          CASE WHEN a.applicationno IS NULL THEN 'NO_MATCH_IN_EG_CLU' ELSE 'MATCHED' END AS match_status,
+          d.additionaldetails::jsonb -> 'siteDetails' ->> 'ulbType' AS ulb_type
+        FROM egcl_paymentdetail pd
+        JOIN egcl_payment p ON pd.paymentid = p.id
+        LEFT JOIN egcl_bill bill ON bill.id = pd.billid
+        -- tolerant matching: try matching consumercode to applicationno OR to id (stringified)
+        LEFT JOIN eg_clu a ON trim(bill.consumercode) = trim(a.applicationno)
+                           OR trim(bill.consumercode) = trim(a.id::text)
+        LEFT JOIN eg_clu_owner o ON o.cluid = a.id
+        LEFT JOIN eg_user u_applicant ON u_applicant.uuid = o.uuid
+        LEFT JOIN eg_clu_details d ON d.cluid = a.id
+        LEFT JOIN eg_user u ON u.id::text = p.createdby::text
+        LEFT JOIN eg_hrms_employee emp ON emp.uuid::text = u.uuid::text
+        LEFT JOIN current_holder ch ON ch.applicationno = a.applicationno OR ch.applicationno = a.id::text
+        WHERE pd.businessservice = 'clu' AND a.applicationno like 'PB-%'
+          AND upper(p.paymentstatus) != 'CANCELLED'   
+      ) 
+      SELECT
+        to_char(to_timestamp(ut.createdtime / 1000),'DD-MM-YYYY HH24:MI:SS') AS payment_date,
+        ulb.name_of_ulb AS ulb_name,
+        ut.ulb_type,
+        ut.applicationno,
+        ut.bill_consumercode,
+        ut.name,
+        ut.mobilenumber,
+        'CLU' AS businessservice,
+        ut.applicationstatus,
+        ut.collector_code,
+        ut.cash_amount, 
+        ut.cheque_amount, 
+        ut.card_amount, 
+        ut.dd_amount, 
+        ut.neft_amount, 
+        ut.rtgs_amount, 
+        ut.online_amount, 
+        ut.amountpaid
+        FROM unique_transactions ut
+        LEFT JOIN ulb_data ulb ON ulb.ulb_code = ut.payment_tenant
+       where 1=1
+  orderby: ORDER BY createdtime DESC
+
+- reportName: SLAReportCLU
+  decryptionPathId: LAYOUTREPORTS
+  summary: SLA report for clu service
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: tenantid
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: clu_application_no
+    label: Application Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: document_verify_on
+    label: Document Verified On
+    type: string
+    source: obpas_clu
+    total: false
+  - name: finalstatus_on
+    label: Approval / Rejection On
+    type: string
+    source: obpas_clu
+    total: false
+  - name: final_status
+    label: Application status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: sla_status
+    label: Sla Status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: sla_days
+    label: SLA Days
+    type: string
+    source: obpas_clu
+    total: false
+  - name: employee_name
+    label: Employee Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: employee_code
+    label: Employee Code / Current Holder Code
+    type: string
+    source: obpas_clu
+    total: false
+  searchParams:
+  - name: fromDate
+    label: From Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND n.createdtime >= $fromDate
+  - name: toDate
+    label: To Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND n.createdtime <= $toDate
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND u_data.ulb_code = $ulb
+  - name: district_name
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND u_data.district  = $district_name
+  query: |
+      WITH wf_detailed AS (
+          SELECT 
+              wf.businessid AS uuid,                                 
+              UPPER(TRIM(st.applicationstatus)) AS applicationstatus,
+              wf.createdtime,
+              wf.lastmodifiedtime,
+              wf.businessservicesla,
+              wf.tenantid,
+              wf.id AS processinstanceid
+          FROM eg_wf_processinstance_v2 wf
+          JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+          WHERE wf.businessservice IN (
+              'CLU_MC','CLU_MC_HIGH','CLU_MC_OTH',
+              'CLU_NP','CLU_NP_HIGH','CLU_NP_OTH'
+          )
+          and wf.businessid like 'PB-%'
+      ),
+      status_times AS (
+          SELECT
+              uuid,
+              MAX(CASE WHEN applicationstatus = 'FIELDINSPECTION_INPROGRESS' THEN createdtime END) AS docverify_time,
+              MAX(CASE WHEN applicationstatus IN ('APPROVED','REJECTED','E-SIGNED','BLOCKED') THEN lastmodifiedtime END) AS final_time
+          FROM wf_detailed
+          GROUP BY uuid
+      ),
+      latest_status AS (
+          SELECT uuid, applicationstatus
+          FROM (
+              SELECT
+                  uuid,
+                  applicationstatus,
+                  lastmodifiedtime,
+                  ROW_NUMBER() OVER (PARTITION BY uuid ORDER BY lastmodifiedtime DESC NULLS LAST) AS rn
+              FROM wf_detailed
+          ) x
+          WHERE rn = 1
+      ),
+      sla_data AS (
+          SELECT businessservice, businessservicesla
+          FROM eg_wf_businessservice_v2
+          WHERE businessservice IN (
+              'CLU_MC','CLU_MC_HIGH','CLU_MC_OTH',
+              'CLU_NP','CLU_NP_HIGH','CLU_NP_OTH'
+          )
+      ),
+      assignee_details AS (
+          SELECT DISTINCT ON (wf.businessid)
+              wf.businessid,
+              e.code AS employee_code,
+              u.name AS employee_name
+          FROM eg_wf_processinstance_v2 wf
+          JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+          JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+          JOIN eg_user u ON e.uuid = u.uuid
+          WHERE wf.businessservice IN (
+              'CLU_MC','CLU_MC_HIGH','CLU_MC_OTH',
+              'CLU_NP','CLU_NP_HIGH','CLU_NP_OTH'
+          )
+          ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+      )
+      SELECT DISTINCT ON (n.applicationno)
+          split_part(n.tenantid, '.', 2) AS tenantid,
+          n.applicationno AS clu_application_no,
+      
+          CASE
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'PENDINGAPPLICATIONPAYMENT','PENDINGFORPAYMENT','PENDING_PAYMENT',
+                  'PENDINGPAYMENT','PENDING_FOR_PAYMENT','PENDING_PAYMENT_FOR_DEMAND',
+                  'PENDING_FOR_DEMAND_PAYMENT','PENDING_PAYMENT_FOR_APPLICATION',
+                  'PENDING_APPL_FEE','PENDING_FOR_APPLICATION_FEE',
+                  'PENDING_SANC_FEE_PAYMENT','PENDINGSANCTIONPAYMENT'
+              ) THEN 'Payment Pending'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN ('PAYMENT_DONE','POST_PAYMENT_INPROGRESS')
+              THEN 'Payment Completed'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'VERIFICATION_PENDING','PENDINGVERIFICATION','PENDING_FOR_VERIFICATION',
+                  'LEVEL2_DOCUMENTVERIFY','LEVEL3_VERIFICATION_PENDING','LEVEL4_VERIFICATION_PENDING',
+                  'ATP_VERIFICATION_PENDING','EO_VERIFICATION_PENDING','JC_VERIFICATION_PENDING',
+                  'MTP_VERIFICATION_PENDING','ADC_VERIFICATION_PENDING','MC_VERIFICATION_PENDING',
+                  'STP_VERIFICATION_PENDING'
+              ) THEN 'Verification Pending'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'VERIFICATION_INPROGRESS','DOC_VERIFICATION_INPROGRESS',
+                  'NOC_VERIFICATION_INPROGRESS'
+              ) THEN 'Verification In Progress'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'PENDING_FOR_DOCUMENT_VERIFICATION','PENDING_FOR_DOCUMENT_VERIFY',
+                  'PENDINGDOCVERIFICATION','DOC_VERIFICATION_PENDING',
+                  'DOCUMENTVERIFY','DOCUMENTVERIFY_MTP/ME','DOCUMENTVERIFY_ATP_HQ',
+                  'DOCUMENTVERIFY_ATP/AME','DOCUMENTVERIFY_JC','DOCUMENTVERIFY_JE/BI',
+                  'DOCUMENTVERIFY_DM','DOCUMENTVERIFY_EO','DOCUMENTVERIFY_STP_HQ',
+                  'DOCUMENTVERIFY_STP(FIELD)'
+              ) THEN 'Document Verification Pending'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'PENDING_FOR_FIELD_INSPECTION','PENDING_FOR_FIELDINSPECTION',
+                  'FIELDINSPECTION_INPROGRESS','FIELDINSPECTION',
+                  'PENDING_FOR_INSPECTION','INSPECTION_REPORT_PENDING',
+                  'VENUE_INSPECTION'
+              ) THEN 'Field Inspection'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'PENDINGFORAPPROVAL','PENDINGAPPROVAL','APPROVAL_PENDING',
+                  'PENDING_FOR_APPROVAL','PENDING_APPROVAL_FOR_CONNECTION',
+                  'ATPHQ_APPROVAL_PENDING','MTPHQ_APPROVAL_PENDING',
+                  'STPHQ_APPROVAL_PENDING','CTPHQ_APPROVAL_PENDING'
+              ) THEN 'Approval Pending'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN ('APPROVAL_INPROGRESS')
+              THEN 'Approval In Progress'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'CITIZEN_ACTION_REQUIRED','CITIZENACTIONREQUIRED',
+                  'PENDING_FOR_CITIZEN_ACTION','CITIZENACTIONREQUIRED-DV',
+                  'CITIZEN_ACTION_PENDING_AT_DOC_VERIF',
+                  'CITIZEN_ACTION_PENDING_AT_FI_VERIF',
+                  'CITIZEN_ACTION_PENDING_AT_NOC_VERIF'
+              ) THEN 'Citizen Action Required'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'CITIZEN_APPROVAL_INPROCESS',
+                  'POST_PAYMENT_CITIZEN_APPROVAL_INPROCESS'
+              ) THEN 'Citizen Approval In Process'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) = 'PENDING_FOR_CONNECTION_ACTIVATION'
+              THEN 'Connection Activation Pending'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) = 'CONNECTION_ACTIVATED'
+              THEN 'Connection Activated'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'PENDING_REQUEST_FOR_DISCONNECTION',
+                  'PENDING_DISCONNECTION_FIELD_INSPECTION'
+              ) THEN 'Disconnection Process'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'PENDINGFORASSIGNMENT','PENDINGFORREASSIGNMENT'
+              ) THEN 'Pending Assignment'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'PENDING_FOR_SETTLEMENT','PENDING_FOT_SETLEMENT','FORWARD_FOT_SETLEMENT'
+              ) THEN 'Settlement Pending'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) = 'ESIGN_PENDING'
+              THEN 'E-Sign Pending'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) = 'E-SIGNED'
+              THEN 'E-Signed'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) = 'CHALLAN_GENERATED'
+              THEN 'Challan Generated'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) = 'REFUND_COMPLETED'
+              THEN 'Refund Completed'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) = 'PULLED_BACK'
+              THEN 'Pulled Back'
+      
+              WHEN UPPER(TRIM(ls.applicationstatus)) IN (
+                  'CLOSEDAFTERRESOLUTION','CLOSEDAFTERREJECTION','RL_CLOSED'
+              ) THEN 'Closed'
+      
+              ELSE UPPER(TRIM(ls.applicationstatus))
+          END AS final_status,
+      
+          TO_CHAR(TO_TIMESTAMP(st.docverify_time / 1000), 'DD-MM-YYYY') AS document_verify_on,
+          TO_CHAR(TO_TIMESTAMP(st.final_time / 1000), 'DD-MM-YYYY') AS finalstatus_on,
+      
+          CASE
+              WHEN st.final_time IS NOT NULL AND st.docverify_time IS NOT NULL
+                  THEN FLOOR((st.final_time - st.docverify_time) / 86400000)
+              WHEN st.docverify_time IS NOT NULL AND st.final_time IS NULL
+                  THEN FLOOR((EXTRACT(EPOCH FROM NOW()) * 1000 - st.docverify_time) / 86400000)
+              ELSE NULL
+          END AS sla_days,
+      
+          CASE
+              WHEN st.final_time IS NOT NULL AND st.docverify_time IS NOT NULL THEN
+                  CASE
+                      WHEN (st.final_time - st.docverify_time) > sla.businessservicesla THEN 'BREACHED'
+                      ELSE 'MET'
+                  END
+              WHEN st.docverify_time IS NOT NULL AND st.final_time IS NULL THEN 'IN-PROGRESS'
+              ELSE 'AWAITING DOCVERIFY'
+          END AS sla_status,
+      
+          ad.employee_name AS employee_name,
+          ad.employee_code AS employee_code
+      
+      FROM eg_clu n
+      INNER JOIN eg_clu_details d ON n.id = d.cluid
+      INNER JOIN ulb_data u_data ON u_data.ulb_code = n.tenantid
+      LEFT JOIN status_times st ON n.applicationno = st.uuid
+      LEFT JOIN latest_status ls ON n.applicationno = ls.uuid
+      LEFT JOIN sla_data sla
+          ON sla.businessservice = (d.additionaldetails::jsonb -> 'applicationDetails' ->> 'businessService')
+      LEFT JOIN assignee_details ad ON n.applicationno = ad.businessid
+      
+      WHERE UPPER(TRIM(ls.applicationstatus)) NOT IN ('APPLY','INITIATED','PENDINGPAYMENT') AND n.applicationno like 'PB-%'
+  orderby:  ORDER BY n.applicationno,n.createdtime DESC, tenantid, final_status
+
+- reportName: ReceiptRegisterCLU
+  decryptionPathId: LAYOUTREPORTS
+  summary: Details of collector register in CLU service
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A4
+  sourceColumns:
+  - name: tenant
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: receiptno
+    label: Receipt Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: connectionno
+    label: Application Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: receiptdate
+    label: Receipt Date
+    type: string
+    source: obpas_clu
+    total: false
+  - name: service
+    label: Service
+    type: string
+    source: obpas_clu
+    total: false
+  - name: transactiondate
+    label: Transaction Date
+    type: string
+    source: obpas_clu
+    total: false
+  - name: instrumentnumber
+    label: Instrument Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: ownername1
+    label: Owner Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: amountpaid
+    label: Amount Paid
+    type: string
+    source: obpas_clu
+    total: false
+  - name: paymentmode
+    label: Payment Mode
+    type: string
+    source: obpas_clu
+    total: false
+  - name: paymentstatus
+    label: Payment Status
+    type: string
+    source: obpas_clu
+    total: false
+  searchParams:
+  - name: fromDate
+    label: From Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND pd.receiptdate >= $fromDate
+  - name: toDate
+    label: To Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND pd.receiptdate <= $toDate
+  - name: receiptNumber
+    label: Receipt Number
+    type: string
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND pd.receiptnumber like $receiptNumber
+  - name: paymentMode
+    label: Payment Mode
+    type: singlevaluelist
+    pattern: 'list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE NEFT'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND payment.paymentmode like $paymentMode
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND pd.tenantid = $ulb
+  query: |
+      SELECT
+          pd.receiptnumber AS receiptno, split_part(pd.tenantid , '.',2) as tenant,
+          bill.consumercode AS connectionno,
+          TO_CHAR(
+              TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata',
+              'DD-MM-YYYY'
+          ) AS receiptdate,
+          pd.businessservice AS service,
+          usr.name AS collectorname,
+          TO_CHAR(
+              TO_TIMESTAMP(payment.instrumentdate / 1000) AT TIME ZONE 'Asia/Kolkata',
+              'DD-MM-YYYY'
+          ) AS transactiondate,
+          payment.instrumentnumber,
+          usr.name AS ownername1,
+          pd.amountpaid,
+          payment.paymentmode,
+          payment.paymentstatus,
+          usr.id AS user,
+          pd.manualreceiptnumber,
+          pd.manualreceiptdate
+      FROM egcl_paymentdetail pd
+      INNER JOIN egcl_bill bill 
+          ON bill.id = pd.billid 
+      INNER JOIN egcl_payment payment 
+          ON payment.id = pd.paymentid
+      LEFT JOIN eg_clu a 
+          ON bill.consumercode = a.applicationno
+      LEFT JOIN eg_clu_owner o  
+          ON o.uuid = a.id
+      LEFT JOIN eg_clu_details d 
+          ON d.cluid = a.id
+      LEFT JOIN eg_user usr 
+          ON usr.id = payment.createdby::integer
+      WHERE
+           pd.businessservice = 'clu'
+          AND payment.paymentstatus != 'CANCELLED' and a.applicationno like 'PB-%'
+  orderby: ORDER BY pd.receiptdate DESC;
+
+- reportName: CLU_Collection_Summary
+  summary: Transaction detail for CLU Module
+  version: 1.0.0
+  moduleName: rainmaker-obpas_clu
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+
+  sourceColumns:
+  - name: service_code
+    label: Service Code
+    type: string
+    source: obpas_clu
+    total: false
+  - name: module_name
+    label: Module Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: gateway
+    label: Payment Gateway
+    type: string
+    source: obpas_clu
+    total: false
+  - name: bank_name
+    label: Bank Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: ulb_name
+    label: ULB Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: ulb_type
+    label: ULB Type
+    type: string
+    source: obpas_clu
+    total: false
+  - name: district
+    label: District
+    type: string
+    source: obpas_clu
+    total: false
+  - name: application_number
+    label: Application Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: applicant_name
+    label: Applicant Name
+    type: string
+    source: obpas_clu
+    total: false
+  - name: mobile_number
+    label: Mobile Number
+    type: string
+    source: obpas_clu
+    total: false
+  - name: service_label
+    label: Payment Type
+    type: string
+    source: obpas_clu
+    total: false
+  - name: gateway_txn_id
+    label: Gateway Transaction ID
+    type: string
+    source: obpas_clu
+    total: false
+  - name: transaction_amount
+    label: Transaction Amount
+    type: string
+    source: obpas_clu
+    total: true
+  - name: created_date
+    label: Payment Date
+    type: string
+    source: obpas_clu
+    total: false
+  - name: transaction_status
+    label: Transaction Status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: year
+    label: Year
+    type: string
+    source: obpas_clu
+    total: false
+  - name: month
+    label: Month
+    type: string
+    source: obpas_clu
+    total: false
+  - name: financial_year
+    label: Financial Year
+    type: string
+    source: obpas_clu
+    total: false
+  - name: month_name
+    label: Financial Month
+    type: string
+    source: obpas_clu
+    total: false
+  - name: status_of_application
+    label: Application Status
+    type: string
+    source: obpas_clu
+    total: false
+  - name: pay1_clu_application_fees
+    label: CLU Application Fees
+    type: string
+    source: obpas_clu
+    total: true
+  - name: pay2_clu_Fee
+    label: CLU Fees
+    type: string
+    source: obpas_clu
+    total: true
+  - name: pay2_edc_fees
+    label: EDC Fees
+    type: string
+    source: obpas_clu
+    total: true
+  - name: pay2_udc_fees
+    label: UDC Fees
+    type: string
+    source: obpas_clu
+    total: true
+  - name: pay2_lf_charges
+    label: LF Charges
+    type: string
+    source: obpas_clu
+    total: true
+  - name: pay2_other1_fees
+    label: Other 1 Fees
+    type: string
+    source: obpas_clu
+    total: true
+  - name: pay2_other2_fees
+    label: Other 2 Fees
+    type: string
+    source: obpas_clu
+    total: true
+
+  searchParams:
+  - name: fromDate
+    label: From Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND pg.created_time >= $fromDate
+  - name: toDate
+    label: To Date
+    type: epoch
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND pg.created_time <= $toDate
+  - name: ulb
+    label: ULB Name
+    type: singlevaluelist
+    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+    source: obpas_clu
+    wrapper: true
+    isMandatory: false
+    searchClause: AND clu.tenantid = $ulb
+  - name: ulbtype
+    label: ULB Type
+    type: singlevaluelist
+    pattern: 'list://Municipal Corporation:Municipal Corporation,Nagar Panchayat:Nagar Panchayat,Municipal Council:Municipal Council,Improvement Trust: Improvement Trust'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND pg.additional_details->>'ulbType' = $ulbtype
+  - name: district
+    label: District
+    type: singlevaluelist
+    pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND ud.district = $district
+  - name: transactionstatus
+    label: Transaction Status
+    type: singlevaluelist
+    pattern: 'list://SUCCESS:Success,FAILURE:Failure'
+    source: obpas_clu
+    isMandatory: false
+    searchClause: AND pg.txn_status = $transactionstatus
+
+  query: |
+      SELECT 
+       CASE 
+        WHEN bd.businessservice IN ('CLU.PAY1', 'CLU.PAY2') THEN '103'
+        ELSE  bd.businessservice
+       END AS service_code,
+       'CLU' AS module_name,
+       pg.txn_id AS transaction_id, pg.txn_amount AS transaction_amount, pg.gateway,
+       'Axis' AS bank_name, 
+       CASE 
+        WHEN pg.txn_status = 'SUCCESS' THEN 'Success'
+        WHEN pg.txn_status = 'FAILURE' THEN 'Failure'
+        ELSE INITCAP(pg.txn_status) 
+       END AS transaction_status,
+       pg.tenant_id AS ulb_code,  INITCAP(SPLIT_PART(pg.tenant_id, '.', 2)) AS tenant_id, pg.additional_details->>'ulbName' AS ulb_name,
+       pg.additional_details->>'ulbType' AS ulb_type, pg.consumer_code AS application_number, pg.name AS applicant_name,   pg.mobile_number,   
+       CASE 
+        WHEN bd.businessservice = 'CLU.PAY1' THEN 'Pay 1'
+        WHEN bd.businessservice = 'CLU.PAY2' THEN 'Pay 2'
+        ELSE bd.businessservice 
+       END AS service_label,pg.gateway_txn_id,
+
+        TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000), 'DD-MM-YYYY HH24:MI:SS') AS created_date,
+        TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000), 'YYYY') AS year,
+        TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000), 'MM') AS month,
+      
+        TO_CHAR((MOD(EXTRACT(MONTH FROM TO_TIMESTAMP(pg.created_time / 1000))::INT - 4 + 12, 12) + 1), 'FM09') AS financial_month,
+        TO_CHAR((MOD(EXTRACT(MONTH FROM TO_TIMESTAMP(pg.created_time / 1000))::INT - 4 + 12, 12) + 1), 'FM09') || ' - ' || TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000), 'FMMonth') AS month_name,
+      
+        CASE 
+        WHEN EXTRACT(MONTH FROM TO_TIMESTAMP(pg.created_time / 1000)) >= 4 
+        THEN TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000), 'YYYY') || '-' || TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000) + INTERVAL '1 year', 'YY')
+        ELSE TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000) - INTERVAL '1 year', 'YYYY') || '-' || TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000), 'YY')
+        END AS financial_year,
+        CASE 
+        WHEN clu.applicationstatus = 'DOCUMENTVERIFY_JC' THEN 'Document Verify JC'
+        WHEN clu.applicationstatus = 'PROFESSIONALACTIONREQUIRED' THEN 'Professional Action Required'
+        WHEN clu.applicationstatus = 'ATP_VERIFICATION_PENDING' THEN 'ATP Verification Pending'
+        WHEN clu.applicationstatus = 'DOCUMENTVERIFY_MTP/ME' THEN 'Document Verify MTP/ME'
+        WHEN clu.applicationstatus = 'E-SIGNED' THEN 'E-Signed'
+        WHEN clu.applicationstatus = 'REJECTED' THEN 'Rejected'
+        WHEN clu.applicationstatus = 'FIELDINSPECTION_INPROGRESS' THEN 'Field Inspection In Progress'
+        WHEN clu.applicationstatus = 'ATPHQ_APPROVAL_PENDING' THEN 'ATPHQ Approval Pending'
+        WHEN clu.applicationstatus = 'PENDINGPAYMENT' THEN 'Pending Payment'
+        WHEN clu.applicationstatus = 'APPROVAL_PENDING' THEN 'Approval Pending'
+        WHEN clu.applicationstatus = 'MTP_VERIFICATION_PENDING' THEN 'MTP Verification Pending'
+        WHEN clu.applicationstatus = 'DOCUMENTVERIFY_JE/BI' THEN 'Document Verify JE/BI'
+        WHEN clu.applicationstatus = 'INITIATED' THEN 'Initiated'
+        WHEN clu.applicationstatus = 'INSPECTION_REPORT_PENDING' THEN 'Inspection Report Pending'
+        WHEN clu.applicationstatus = 'PENDINGAPPLICATIONPAYMENT' THEN 'Application Payment Pending'
+        WHEN clu.applicationstatus = 'STP_VERIFICATION_PENDING' THEN 'STP Verification Pending'
+        WHEN clu.applicationstatus = 'EO_VERIFICATION_PENDING' THEN 'EO Verification Pending'
+        WHEN clu.applicationstatus = 'DOC_VERIFICATION_PENDING' THEN 'Document Verification Pending'
+        WHEN clu.applicationstatus = 'ADC_VERIFICATION_PENDING' THEN 'ADC Verification Pending'
+        WHEN clu.applicationstatus = 'APPROVED' THEN 'Approved'
+        WHEN clu.applicationstatus = 'CANCELLED' THEN 'Cancelled'
+        WHEN clu.applicationstatus = 'PENDINGSANCTIONPAYMENT' THEN 'Sanction Payment Pending'
+        WHEN clu.applicationstatus = 'PENDINGAPPROVAL' THEN 'Pending Approval'
+        WHEN clu.applicationstatus = 'DOCUMENTVERIFY_EO' THEN 'EO Document Verification'
+        ELSE clu.applicationstatus
+        END AS status_of_application,
+        clu.applicationtype AS category,ud.district,
+   
+       COALESCE((SELECT SUM(dd_sub.taxamount) FROM egbs_demanddetail_v1 dd_sub WHERE dd_sub.demandid = bd.demandid AND bd.businessservice = 'CLU.PAY1' AND dd_sub.taxheadcode = 'CLU_PROCESSING_FEE'), 0) AS pay1_clu_application_fees,
+       COALESCE((SELECT SUM(dd_sub.taxamount) FROM egbs_demanddetail_v1 dd_sub WHERE dd_sub.demandid = bd.demandid AND bd.businessservice = 'CLU.PAY2' AND dd_sub.taxheadcode = 'CLU_CLU_FEE'), 0) AS pay2_clu_Fee,
+       COALESCE((SELECT SUM(dd_sub.taxamount) FROM egbs_demanddetail_v1 dd_sub WHERE dd_sub.demandid = bd.demandid AND bd.businessservice = 'CLU.PAY2' AND dd_sub.taxheadcode = 'CLU_EDC_FEE'), 0) AS pay2_edc_fees,
+       COALESCE((SELECT SUM(dd_sub.taxamount) FROM egbs_demanddetail_v1 dd_sub WHERE dd_sub.demandid = bd.demandid AND bd.businessservice = 'CLU.PAY2' AND dd_sub.taxheadcode = 'CLU_UDC_FEE'), 0) AS pay2_udc_fees,
+       COALESCE((SELECT SUM(dd_sub.taxamount) FROM egbs_demanddetail_v1 dd_sub WHERE dd_sub.demandid = bd.demandid AND bd.businessservice = 'CLU.PAY2' AND dd_sub.taxheadcode = 'CLU_LF_FEE'), 0) AS pay2_lf_charges,
+       COALESCE((SELECT SUM(dd_sub.taxamount) FROM egbs_demanddetail_v1 dd_sub WHERE dd_sub.demandid = bd.demandid AND bd.businessservice = 'CLU.PAY2' AND dd_sub.taxheadcode = 'CLU_OTHER1_FEE'), 0) AS pay2_other1_fees,
+       COALESCE((SELECT SUM(dd_sub.taxamount) FROM egbs_demanddetail_v1 dd_sub WHERE dd_sub.demandid = bd.demandid AND bd.businessservice = 'CLU.PAY2' AND dd_sub.taxheadcode = 'CLU_OTHER2_FEE'), 0) AS pay2_other2_fees
+       FROM eg_pg_transactions pg 
+       INNER JOIN egbs_bill_v1 bill ON bill.id = pg.bill_id
+       INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id
+       LEFT JOIN eg_clu clu ON pg.consumer_code = clu.applicationno AND pg.tenant_id = clu.tenantid
+       LEFT JOIN ulb_data ud ON pg.tenant_id = ud.ulb_code
+       WHERE bd.businessservice IN ('CLU.PAY1', 'CLU.PAY2') 
+       AND pg.tenant_id != 'pb.testing' and clu.applicationno like 'PB-%'
+  orderby: ORDER BY application_number, created_date;

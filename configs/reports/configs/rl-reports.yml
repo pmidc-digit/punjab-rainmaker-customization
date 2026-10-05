@@ -1,0 +1,1442 @@
+ReportDefinitions:
+  - reportName: RENT&LEASEDETAILSReport
+    decryptionPathId: RLREPORTS
+    summary: Details of application in Rent & Lease service
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenant_id
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: application_number
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: name
+        label: Name
+        type: string
+        source: rl
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: rl
+        total: false
+      - name: status
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: property_id
+        label: Property Id
+        type: string
+        source: rl
+        total: false
+      - name: start_date
+        label: Start Date
+        type: string
+        source: rl
+        total: false
+      - name: end_date
+        label: End Date
+        type: string
+        source: rl
+        total: false
+      - name: amount_tobe_deducted
+        label: Amount To Be Deducted
+        type: string
+        source: rl
+        total: true
+      - name: amount_to_be_refund
+        label: Amount To Be Refund
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: status
+        label: Application Status
+        type: singlevaluelist
+        pattern: 'list://INITIATED:Initiated,FORWARD_FOT_SETLEMENT:Forward For Settlement,CLOSED:Closed,APPROVED:Approved,PENDINGFORAPPROVAL:Pending For Approval,PENDING_FOR_DOCUMENT_VERIFY:Pending For Document Verify,PENDING_FOR_PAYMENT:Pending For Payment,PENDING_REQUEST_FOR_DISCONNECTION:Pending Request For Disconnection'
+        source: rl
+        isMandatory: false
+        searchClause: AND r.status = $status
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND r.created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND r.created_time<=$toDate
+    query: |
+      -- Use CTE to force query plan, compute & use CTE later
+       SELECT
+          r.application_number, 
+          r.status, 
+          r.property_id, 
+          TO_CHAR(TO_TIMESTAMP(r.start_date / 1000), 'DD-MM-YYYY') AS start_date,
+          TO_CHAR(TO_TIMESTAMP(r.end_date / 1000), 'DD-MM-YYYY') AS end_date,
+          r.amount_tobe_deducted,
+          r.amount_to_be_refund, 
+          u.mobilenumber, 
+          r.tenant_id,
+          u.name
+          FROM eg_rl_allotment AS r
+          LEFT JOIN eg_rl_owner_info AS o ON o.allotment_id = r.id
+          LEFT JOIN eg_user AS u ON u.uuid = o.user_uuid
+          WHERE 1=1 AND r.tenant_id != 'pb.testing' AND r.tenant_id = $tenantid
+
+  - reportName: STATERENT&LEASEDETAILSReport
+    decryptionPathId: RLREPORTS
+    summary: Details of application in Rent & Lease service
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenant_id
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: application_number
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: name
+        label: Name
+        type: string
+        source: rl
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: rl
+        total: false
+      - name: status
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: property_id
+        label: Property Id
+        type: string
+        source: rl
+        total: false
+      - name: start_date
+        label: Start Date
+        type: string
+        source: rl
+        total: false
+      - name: end_date
+        label: End Date
+        type: string
+        source: rl
+        total: false
+      - name: amount_tobe_deducted
+        label: Amount To Be Deducted
+        type: string
+        source: rl
+        total: true
+      - name: amount_to_be_refund
+        label: Amount To Be Refund
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: status
+        label: Application Status
+        type: singlevaluelist
+        pattern: 'list://INITIATED:Initiated,FORWARD_FOT_SETLEMENT:Forward For Settlement,CLOSED:Closed,APPROVED:Approved,PENDINGFORAPPROVAL:Pending For Approval,PENDING_FOR_DOCUMENT_VERIFY:Pending For Document Verify,PENDING_FOR_PAYMENT:Pending For Payment,PENDING_REQUEST_FOR_DISCONNECTION:Pending Request For Disconnection'
+        source: rl
+        isMandatory: false
+        searchClause: AND r.status = $status
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND r.created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND r.created_time<=$toDate
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: rl
+        isMandatory: true
+        searchClause: AND r.tenant_id =$ulb
+
+    query: |
+      -- Use CTE to force query plan, compute & use CTE later
+       SELECT
+          r.application_number, 
+          r.status, 
+          r.property_id, 
+          TO_CHAR(TO_TIMESTAMP(r.start_date / 1000), 'DD-MM-YYYY') AS start_date,
+          TO_CHAR(TO_TIMESTAMP(r.end_date / 1000), 'DD-MM-YYYY') AS end_date,
+          r.amount_tobe_deducted,
+          r.amount_to_be_refund, 
+          u.mobilenumber, 
+          r.tenant_id,
+          u.name
+          FROM eg_rl_allotment AS r
+          LEFT JOIN eg_rl_owner_info AS o ON o.allotment_id = r.id
+          LEFT JOIN eg_user AS u ON u.uuid = o.user_uuid
+          WHERE 1=1 AND r.tenant_id != 'pb.testing' 
+
+  - reportName: StateCollectionsReport
+    decryptionPathId: RLREPORTS  
+    summary: Collections
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenantid
+        label: Ulb Name
+        type: string
+        source: rl
+        total: false
+      - name: applicationno
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: name
+        label: Name
+        type: string
+        source: rl
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: rl
+        total: false
+      - name: businessservice
+        label: Businessservice
+        type: string
+        source: rl
+        total: false
+      - name: current_stage
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: cash_amount
+        label: Cash Amount
+        type: string
+        source: rl
+        total: true
+      - name: cheque_amount
+        label: Cheque Amount
+        type: string
+        source: rl
+        total: true
+      - name: card_amount
+        label: Card Amount
+        type: string
+        source: rl
+        total: true
+      - name: dd_amount
+        label: DD Amount
+        type: string
+        source: rl
+        total: true
+      - name: neft_amount
+        label: NEFT Amount
+        type: string
+        source: rl
+        total: true
+      - name: rtgs_amount
+        label: RTGS Amount
+        type: string
+        source: rl
+        total: true
+      - name: online_amount
+        label: Online Amount
+        type: string
+        source: rl
+        total: true
+      - name: amountpaid
+        label: Amount Paid
+        type: string
+        source: rl
+        total: true
+      - name: PaymentDate
+        label: Payment Date
+        type: string
+        source: rl
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND createdtime <= $toDate
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: rl
+        isMandatory: false
+        searchClause: AND tenantid = $ulb
+    query: |
+      -- Use CTE to force query plan, compute & use CTE later
+       WITH current_holder AS (
+        SELECT DISTINCT ON (wf.businessid)
+          wf.businessid AS applicationno,
+          wf.tenantid AS tenantid, 
+          u.name AS employee_name,
+          e.code AS assignee_code,
+          UPPER(st.applicationstatus) AS current_stage
+         FROM eg_wf_processinstance_v2 wf
+         JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+         LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+         LEFT JOIN eg_user u ON u.uuid = wa.assignee
+         LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+         WHERE wf.businessservice IN ('RENT_AND_LEASE_LG','RENT_N_LEASE_NEW')
+         ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+        ),
+        unique_transactions AS (
+         SELECT
+          p.id AS transaction_id,
+          p.createdtime,
+          p.tenantid AS tenantid,  
+          pd.amountpaid,
+          CASE WHEN p.paymentmode IN ('CASH','OFFLINE_CASH') THEN pd.amountpaid ELSE 0 END AS cash_amount,
+          CASE WHEN p.paymentmode = 'CHEQUE' THEN pd.amountpaid ELSE 0 END AS cheque_amount,
+          CASE WHEN p.paymentmode IN ('CARD','DEBIT_CARD','CREDIT_CARD','OFFLINE_CARD') THEN pd.amountpaid ELSE 0 END AS card_amount,
+          CASE WHEN p.paymentmode = 'DD' THEN pd.amountpaid ELSE 0 END AS dd_amount,
+          CASE WHEN p.paymentmode IN ('NEFT','OFFLINE_NEFT') THEN pd.amountpaid ELSE 0 END AS neft_amount,
+          CASE WHEN p.paymentmode IN ('RTGS','OFFLINE_RTGS','NEFT_RTGS') THEN pd.amountpaid ELSE 0 END AS rtgs_amount,
+          CASE WHEN p.paymentmode = 'ONLINE' THEN pd.amountpaid ELSE 0 END AS online_amount,
+          COALESCE(emp.code, 'SELF') AS collector_code,
+          r.application_number AS applicationno,
+          r.status,
+          'Rent & Lease' AS businessservice,
+          u_cust.name AS name,
+          u_cust.mobilenumber AS mobilenumber,
+          ch.employee_name AS assignee_employee,
+          ch.assignee_code AS assignee_code , ch.current_stage AS current_stage
+          FROM egcl_paymentdetail pd
+          JOIN egcl_payment p ON pd.paymentid = p.id
+          JOIN egcl_bill bill ON bill.id = pd.billid
+          JOIN eg_rl_allotment r ON r.application_number = bill.consumercode
+          INNER JOIN public.eg_rl_owner_info o ON o.allotment_id= r.id
+          LEFT JOIN eg_user u_cust ON u_cust.uuid = o.user_uuid
+          LEFT JOIN eg_user u ON u.id::text = p.createdby::text
+          LEFT JOIN eg_hrms_employee emp ON emp.uuid::text = u.uuid::text
+          LEFT JOIN current_holder ch ON ch.applicationno = r.application_number
+          WHERE pd.businessservice = 'rl-services' 
+          AND p.paymentstatus != 'CANCELLED' 
+        ) 
+       SELECT
+        applicationno,
+        name,tenantid,
+        mobilenumber,
+        'Rent & Lease' AS businessservice,status,
+        current_stage ,
+        collector_code,
+        cash_amount,
+        cheque_amount,
+        card_amount,
+        dd_amount,
+        neft_amount,
+        rtgs_amount,
+        online_amount,
+        amountpaid,
+        to_char(to_timestamp(createdtime / 1000),'DD-MM-YYYY HH24:MI:SS') AS PaymentDate
+        FROM unique_transactions
+        WHERE 1=1 AND tenantid != 'pb.testing' 
+    orderby: ORDER BY createdtime DESC
+
+  - reportName: CollectionsReport
+    decryptionPathId: RLREPORTS
+    summary: Collections
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenant_id
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: applicationno
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: name
+        label: Name
+        type: string
+        source: rl
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: rl
+        total: false
+      - name: businessservice
+        label: Businessservice
+        type: string
+        source: rl
+        total: false
+      - name: current_stage
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: cash_amount
+        label: Cash Amount
+        type: string
+        source: rl
+        total: true
+      - name: cheque_amount
+        label: Cheque Amount
+        type: string
+        source: rl
+        total: true
+      - name: card_amount
+        label: Card Amount
+        type: string
+        source: rl
+        total: true
+      - name: dd_amount
+        label: DD Amount
+        type: string
+        source: rl
+        total: true
+      - name: neft_amount
+        label: NEFT Amount
+        type: string
+        source: rl
+        total: true
+      - name: rtgs_amount
+        label: RTGS Amount
+        type: string
+        source: rl
+        total: true
+      - name: online_amount
+        label: Online Amount
+        type: string
+        source: rl
+        total: true
+      - name: amountpaid
+        label: Amount Paid
+        type: string
+        source: rl
+        total: true
+      - name: PaymentDate
+        label: Payment Date
+        type: string
+        source: rl
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND createdtime >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND createdtime <= $toDate
+    query: |
+      -- Use CTE to force query plan, compute & use CTE later
+       WITH current_holder AS (
+        SELECT DISTINCT ON (wf.businessid)
+          wf.businessid AS applicationno,
+          wf.tenantid AS tenantid, 
+          u.name AS employee_name,
+          e.code AS assignee_code,
+          UPPER(st.applicationstatus) AS current_stage
+         FROM eg_wf_processinstance_v2 wf
+         JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+         LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+         LEFT JOIN eg_user u ON u.uuid = wa.assignee
+         LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+         WHERE wf.businessservice IN ('RENT_AND_LEASE_LG','RENT_N_LEASE_NEW')
+         ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+        ),
+        unique_transactions AS (
+         SELECT
+          p.id AS transaction_id,
+          p.createdtime,
+          p.tenantid AS tenantid,  
+          pd.amountpaid,
+          CASE WHEN p.paymentmode IN ('CASH','OFFLINE_CASH') THEN pd.amountpaid ELSE 0 END AS cash_amount,
+          CASE WHEN p.paymentmode = 'CHEQUE' THEN pd.amountpaid ELSE 0 END AS cheque_amount,
+          CASE WHEN p.paymentmode IN ('CARD','DEBIT_CARD','CREDIT_CARD','OFFLINE_CARD') THEN pd.amountpaid ELSE 0 END AS card_amount,
+          CASE WHEN p.paymentmode = 'DD' THEN pd.amountpaid ELSE 0 END AS dd_amount,
+          CASE WHEN p.paymentmode IN ('NEFT','OFFLINE_NEFT') THEN pd.amountpaid ELSE 0 END AS neft_amount,
+          CASE WHEN p.paymentmode IN ('RTGS','OFFLINE_RTGS','NEFT_RTGS') THEN pd.amountpaid ELSE 0 END AS rtgs_amount,
+          CASE WHEN p.paymentmode = 'ONLINE' THEN pd.amountpaid ELSE 0 END AS online_amount,
+          COALESCE(emp.code, 'SELF') AS collector_code,
+          r.application_number AS applicationno,
+          r.status,
+          'Rent & Lease' AS businessservice,
+          u_cust.name AS name,
+          u_cust.mobilenumber AS mobilenumber,
+          ch.employee_name AS assignee_employee,
+          ch.assignee_code AS assignee_code , ch.current_stage AS current_stage
+          FROM egcl_paymentdetail pd
+          JOIN egcl_payment p ON pd.paymentid = p.id
+          JOIN egcl_bill bill ON bill.id = pd.billid
+          JOIN eg_rl_allotment r ON r.application_number = bill.consumercode
+          INNER JOIN public.eg_rl_owner_info o ON o.allotment_id= r.id
+          LEFT JOIN eg_user u_cust ON u_cust.uuid = o.user_uuid
+          LEFT JOIN eg_user u ON u.id::text = p.createdby::text
+          LEFT JOIN eg_hrms_employee emp ON emp.uuid::text = u.uuid::text
+          LEFT JOIN current_holder ch ON ch.applicationno = r.application_number
+          WHERE pd.businessservice = 'rl-services'
+          AND p.paymentstatus != 'CANCELLED'
+        ) 
+       SELECT
+        applicationno,
+        name,tenantid,
+        mobilenumber,
+        'Rent & Lease' AS businessservice,status,
+        current_stage ,
+        collector_code,
+        cash_amount,
+        cheque_amount,
+        card_amount,
+        dd_amount,
+        neft_amount,
+        rtgs_amount,
+        online_amount,
+        amountpaid,
+        to_char(to_timestamp(createdtime / 1000),'DD-MM-YYYY HH24:MI:SS') AS PaymentDate
+        FROM unique_transactions
+        WHERE 1=1 AND tenantid != 'pb.testing' AND tenantid = $tenantid
+    orderby: ORDER BY createdtime DESC
+    
+  - reportName: ReceiptRegisterRL
+    decryptionPathId: RLREPORTS
+    summary: Details of collector register in Rent & Lease service
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenant_id
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: receiptno
+        label: Receipt Number
+        type: string
+        source: rl
+        total: false
+      - name: connectionno
+        label: Connection Number
+        type: string
+        source: rl
+        total: false
+      - name: receiptdate
+        label: Receipt Date
+        type: string
+        source: rl
+        total: false
+      - name: service
+        label: Service
+        type: string
+        source: rl
+        total: false
+      - name: collectorname
+        label: Collector Name
+        type: string
+        source: rl
+        total: false
+      - name: transactiondate
+        label: Transaction Date
+        type: string
+        source: rl
+        total: false
+      - name: payername
+        label: Payer Name
+        type: string
+        source: rl
+        total: false
+      - name: paymentmode
+        label: Payment Mode
+        type: string
+        source: rl
+        total: false
+      - name: paymentstatus
+        label: Payment Status
+        type: string
+        source: rl
+        total: false
+      - name: ownername1
+        label: Owner Name
+        type: string
+        source: rl
+        total: false
+      - name: arrear_charge
+        label: Arrear Charge
+        type: string
+        source: rl
+        total: true
+      - name: cgst_charge
+        label: CGST Charge
+        type: string
+        source: rl
+        total: true
+      - name: sgst_charge
+        label: SGST Charge
+        type: string
+        source: rl
+        total: true
+      - name: other_charges
+        label: Other Charges
+        type: string
+        source: rl
+        total: true
+      - name: amount_paid
+        label: Amount Paid
+        type: string
+        source: rl
+        total: true
+      - name: advance_paid
+        label: Advance Paid
+        type: string
+        source: rl
+        total: true
+      - name: amountcollected
+        label: Amount Collected
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND pd.receiptdate >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND pd.receiptdate <= $toDate
+      - name: receiptno
+        label: Receipt Number
+        type: string
+        source: rl
+        isMandatory: false
+        searchClause: AND pd.receiptnumber like $receiptno
+      - name: paymentMode
+        label: Payment Mode
+        type: singlevaluelist
+        pattern: list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE NEFT
+        source: rl
+        isMandatory: false
+        searchClause: AND payment.paymentmode like $paymentMode
+    query: |
+      SELECT
+          pd.tenantid AS tenantid,
+          pd.receiptnumber AS receiptno,
+          bill.consumercode AS connectionno,
+          TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate,
+          'Rent & lease' AS service,
+          usr.name AS collectorname,
+          TO_CHAR(TO_TIMESTAMP(payment.instrumentdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS transactiondate,
+          payment.instrumentnumber AS instrumentnumber,
+          u_owner.name AS payername,
+          payment.paymentmode AS paymentmode,
+          payment.paymentstatus AS paymentstatus,
+          u_owner.name AS ownername1,
+          pd.manualreceiptnumber AS manualreceiptnumber,
+          pd.manualreceiptdate AS manualreceiptdate,
+          SUM(CASE WHEN dd.taxheadcode = 'RL_ARREAR_FEE' THEN dd.taxamount ELSE 0 END) AS arrear_charge,
+          SUM(CASE WHEN dd.taxheadcode = 'RL_CGST_FEE' THEN dd.taxamount ELSE 0 END) AS cgst_charge,
+          SUM(CASE WHEN dd.taxheadcode = 'RL_SGST_FEE' THEN dd.taxamount ELSE 0 END) AS sgst_charge,
+          SUM(CASE WHEN dd.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN dd.taxamount ELSE 0 END) AS other_charges,
+          SUM(CASE WHEN dd.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END) AS amount_paid,
+          ABS(SUM(CASE WHEN dd.taxheadcode = 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END)) AS advance_paid,
+          pd.amountpaid AS amountcollected
+      FROM egcl_paymentdetail pd
+      INNER JOIN egcl_bill bill ON bill.id = pd.billid AND pd.tenantid = bill.tenantid
+      INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id
+      INNER JOIN egbs_demanddetail_v1 dd ON dd.demandid = bd.demandid
+      INNER JOIN egbs_demand_v1 d ON d.id = dd.demandid
+      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid
+      JOIN eg_rl_allotment r ON r.application_number = bill.consumercode
+      INNER JOIN public.eg_rl_owner_info o ON o.allotment_id = r.id
+      LEFT JOIN eg_user u_owner ON u_owner.uuid = o.user_uuid
+      LEFT JOIN eg_user usr ON usr.id = payment.createdby::integer
+      WHERE pd.businessservice = 'rl-services' 
+        AND d.status <> 'CANCELLED'
+        AND pd.tenantid != 'pb.testing' 
+        AND pd.tenantid = $tenantid
+    groupby: GROUP BY pd.tenantid, pd.receiptnumber, bill.consumercode, pd.receiptdate, usr.name, payment.instrumentdate, payment.instrumentnumber, u_owner.name, pd.amountpaid, payment.paymentmode, payment.paymentstatus, pd.manualreceiptnumber, pd.manualreceiptdate
+    orderby: ORDER BY pd.receiptdate DESC
+
+
+  - reportName: StateReceiptRegisterRL
+    decryptionPathId: RLREPORTS
+    summary: Details of collector register in Rent & Lease service
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: receiptno
+        label: Receipt Number
+        type: string
+        source: rl
+        total: false
+      - name: connectionno
+        label: Connection Number
+        type: string
+        source: rl
+        total: false
+      - name: receiptdate
+        label: Receipt Date
+        type: string
+        source: rl
+        total: false
+      - name: service
+        label: Service
+        type: string
+        source: rl
+        total: false
+      - name: collectorname
+        label: Collector Name
+        type: string
+        source: rl
+        total: false
+      - name: transactiondate
+        label: Transaction Date
+        type: string
+        source: rl
+        total: false
+      - name: payername
+        label: Payer Name
+        type: string
+        source: rl
+        total: false
+      - name: paymentmode
+        label: Payment Mode
+        type: string
+        source: rl
+        total: false
+      - name: paymentstatus
+        label: Payment Status
+        type: string
+        source: rl
+        total: false
+      - name: ownername1
+        label: Owner Name
+        type: string
+        source: rl
+        total: false
+      - name: arrear_charge
+        label: Arrear Charge
+        type: string
+        source: rl
+        total: true
+      - name: cgst_charge
+        label: CGST Charge
+        type: string
+        source: rl
+        total: true
+      - name: sgst_charge
+        label: SGST Charge
+        type: string
+        source: rl
+        total: true
+      - name: other_charges
+        label: Other Charges
+        type: string
+        source: rl
+        total: true
+      - name: amount_paid
+        label: Amount Paid
+        type: string
+        source: rl
+        total: true
+      - name: advance_paid
+        label: Advance Paid
+        type: string
+        source: rl
+        total: true
+      - name: amountcollected
+        label: Amount Collected
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND pd.receiptdate >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND pd.receiptdate <= $toDate
+      - name: receiptno
+        label: Receipt Number
+        type: string
+        source: rl
+        isMandatory: false
+        searchClause: AND pd.receiptnumber LIKE $receiptno
+      - name: paymentMode
+        label: Payment Mode
+        type: singlevaluelist
+        pattern: list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE NEFT
+        source: rl
+        isMandatory: false
+        searchClause: AND payment.paymentmode LIKE $paymentMode
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: rl
+        isMandatory: false
+        searchClause: AND pd.tenantid = $ulb
+
+    query: |
+      SELECT
+          pd.tenantid AS tenantid,
+          pd.receiptnumber AS receiptno,
+          bill.consumercode AS connectionno,
+          TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate,
+          'Rent & lease' AS service,
+          usr.name AS collectorname,
+          TO_CHAR(TO_TIMESTAMP(payment.instrumentdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS transactiondate,
+          payment.instrumentnumber AS instrumentnumber,
+          u_owner.name AS payername,
+          payment.paymentmode AS paymentmode,
+          payment.paymentstatus AS paymentstatus,
+          u_owner.name AS ownername1,
+          pd.manualreceiptnumber AS manualreceiptnumber,
+          pd.manualreceiptdate AS manualreceiptdate,
+          SUM(CASE WHEN dd.taxheadcode = 'RL_ARREAR_FEE' THEN dd.taxamount ELSE 0 END) AS arrear_charge,
+          SUM(CASE WHEN dd.taxheadcode = 'RL_CGST_FEE' THEN dd.taxamount ELSE 0 END) AS cgst_charge,
+          SUM(CASE WHEN dd.taxheadcode = 'RL_SGST_FEE' THEN dd.taxamount ELSE 0 END) AS sgst_charge,
+          SUM(CASE WHEN dd.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN dd.taxamount ELSE 0 END) AS other_charges,
+          SUM(CASE WHEN dd.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END) AS amount_paid,
+          ABS(SUM(CASE WHEN dd.taxheadcode = 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END)) AS advance_paid,
+          pd.amountpaid AS amountcollected
+      FROM egcl_paymentdetail pd
+      INNER JOIN egcl_bill bill ON bill.id = pd.billid AND pd.tenantid = bill.tenantid
+      INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id
+      INNER JOIN egbs_demanddetail_v1 dd ON dd.demandid = bd.demandid
+      INNER JOIN egbs_demand_v1 d ON d.id = dd.demandid
+      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid
+      JOIN eg_rl_allotment r ON r.application_number = bill.consumercode
+      INNER JOIN public.eg_rl_owner_info o ON o.allotment_id = r.id
+      LEFT JOIN eg_user u_owner ON u_owner.uuid = o.user_uuid
+      LEFT JOIN eg_user usr ON usr.id = payment.createdby::integer
+      WHERE pd.businessservice = 'rl-services' 
+        AND d.status <> 'CANCELLED'
+        AND pd.tenantid != 'pb.testing'
+    groupby: GROUP BY pd.tenantid, pd.receiptnumber, bill.consumercode, pd.receiptdate, usr.name, payment.instrumentdate, payment.instrumentnumber, u_owner.name, pd.amountpaid, payment.paymentmode, payment.paymentstatus, pd.manualreceiptnumber, pd.manualreceiptdate
+    orderby: ORDER BY pd.receiptdate DESC
+
+  - reportName: RLdetailreport
+    summary: Details of application in Rent & Lease service learning
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A4
+    sourceColumns:
+      - name: tenant_id
+        label: Tenant id
+        type: string
+        source: rl
+        total: false
+      - name: status
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: property_id
+        label: Property Id
+        type: string
+        source: rl
+        total: false
+      - name: application_type
+        label: Application type
+        type: string
+        source: rl
+        total: false
+      - name: application_number
+        label: Application number
+        type: string
+        source: rl
+        total: false      
+    searchParams:
+      - name: status
+        label: Application Status
+        type: singlevaluelist
+        pattern: 'list://INITIATED:Initiated,FORWARD_FOT_SETLEMENT:Forward For Settlement,CLOSED:Closed, APPROVED:Approved,PENDINGFORAPPROVAL:Pending For Approval , PENDING_FOR_DOCUMENT_VERIFY:Pending For Document Verify,PENDING_FOR_PAYMENT:Pending For Payment,PENDING_REQUEST_FOR_DISCONNECTION:Pending Request For Disconnection'
+        source: rl
+        isMandatory: false
+        searchClause: AND status = $status
+      - name: ulb
+        label: ULB
+        type: singlevaluelist
+        pattern: 'http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name'
+        source: rl
+        isMandatory: false
+        searchClause: AND tenant_id = $ulb
+
+    query: |
+        select tenant_id, status, property_id, application_type, application_number from public.eg_rl_allotment 
+        where 1=1
+
+  - reportName: RentAndLeaseNewApplicationsReport
+    decryptionPathId: RLREPORTS
+    summary: Details of applications in Rent & Lease service with owner name, ULB, rent amount and status
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenant_id
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: application_number
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: application_type
+        label: Application Type
+        type: string
+        source: rl
+        total: false
+      - name: property_id
+        label: Property ID
+        type: string
+        source: rl
+        total: false
+      - name: application_status
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: application_date
+        label: Application Date
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodfrom
+        label: Tax Period From
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodto
+        label: Tax Period To
+        type: string
+        source: rl
+        total: false
+      - name: demand_amount
+        label: Demand Amount
+        type: string
+        source: rl
+        total: true
+      - name: collected_amount
+        label: Collected Amount
+        type: string
+        source: rl
+        total: true
+      - name: pending_amount
+        label: Pending Rent Amount
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: applicationNumber
+        label: Application Number
+        type: string
+        source: rl
+        isMandatory: false
+        searchClause: AND a.application_number LIKE $applicationNumber
+      - name: applicationType
+        label: Application Type
+        type: singlevaluelist
+        pattern: 'list://NEW:New,LEGACY:Legacy'
+        source: rl
+        isMandatory: true
+        searchClause: AND UPPER(a.application_type) = $applicationType
+      - name: status
+        label: Application Status
+        type: singlevaluelist
+        pattern: 'list://INITIATED:Initiated,FORWARD_FOT_SETLEMENT:Forward For Settlement,CLOSED:Closed, APPROVED:Approved,PENDINGFORAPPROVAL:Pending For Approval , PENDING_FOR_DOCUMENT_VERIFY:Pending For Document Verify,PENDING_FOR_PAYMENT:Pending For Payment,PENDING_REQUEST_FOR_DISCONNECTION:Pending Request For Disconnection'
+        source: rl
+        isMandatory: false
+        searchClause: AND a.status = $status
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND a.created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND a.created_time <= $toDate
+
+    query: |
+      SELECT
+          a.tenant_id AS tenantid,
+          a.application_number,
+          a.application_type,
+          a.property_id,
+          a.status AS application_status,
+          TO_CHAR(
+              TO_TIMESTAMP(a.created_time / 1000),
+              'DD-MM-YYYY HH24:MI:SS'
+          ) AS application_date,
+          TO_CHAR(
+              TO_TIMESTAMP(d.taxperiodfrom / 1000),
+              'DD-MM-YYYY'
+          ) AS taxperiodfrom,
+          TO_CHAR(
+              TO_TIMESTAMP(d.taxperiodto / 1000),
+              'DD-MM-YYYY'
+          ) AS taxperiodto,
+          COALESCE(SUM(dd.taxamount), 0) AS demand_amount,
+          COALESCE(SUM(dd.collectionamount), 0) AS collected_amount,
+          COALESCE(SUM(dd.taxamount - dd.collectionamount), 0) AS pending_amount
+      FROM eg_rl_allotment a
+      LEFT JOIN egbs_demand_v1 d
+            ON d.consumercode = a.application_number
+          AND d.businessservice = 'rl-services'
+          AND d.tenantid = a.tenant_id
+      LEFT JOIN egbs_demanddetail_v1 dd
+            ON dd.demandid = d.id
+          AND dd.tenantid = d.tenantid
+      WHERE 1=1 AND a.tenant_id != 'pb.testing'
+      AND a.tenant_id = $tenantid
+
+    groupby: GROUP BY a.id, a.application_number, a.application_type, a.property_id, a.tenant_id, a.status, a.created_time, d.id, d.taxperiodfrom, d.taxperiodto
+    orderby: ORDER BY a.created_time DESC
+    
+  - reportName: StateRentAndLeaseNewApplicationsReport
+    decryptionPathId: RLREPORTS
+    summary: Details of applications in Rent & Lease service with owner name, ULB, rent amount and status
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: application_number
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: application_type
+        label: Application Type
+        type: string
+        source: rl
+        total: false
+      - name: property_id
+        label: Property ID
+        type: string
+        source: rl
+        total: false
+      - name: application_status
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: application_date
+        label: Application Date
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodfrom
+        label: Tax Period From
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodto
+        label: Tax Period To
+        type: string
+        source: rl
+        total: false
+      - name: demand_amount
+        label: Demand Amount
+        type: string
+        source: rl
+        total: true
+      - name: collected_amount
+        label: Collected Amount
+        type: string
+        source: rl
+        total: true
+      - name: pending_amount
+        label: Pending Rent Amount
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: applicationNumber
+        label: Application Number
+        type: string
+        source: rl
+        isMandatory: false
+        searchClause: AND a.application_number LIKE $applicationNumber
+      - name: applicationType
+        label: Application Type
+        type: singlevaluelist
+        pattern: 'list://NEW:New,LEGACY:Legacy'
+        source: rl
+        isMandatory: true
+        searchClause: AND UPPER(a.application_type) = $applicationType
+      - name: status
+        label: Application Status
+        type: singlevaluelist
+        pattern: 'list://INITIATED:Initiated,FORWARD_FOT_SETLEMENT:Forward For Settlement,CLOSED:Closed, APPROVED:Approved,PENDINGFORAPPROVAL:Pending For Approval , PENDING_FOR_DOCUMENT_VERIFY:Pending For Document Verify,PENDING_FOR_PAYMENT:Pending For Payment,PENDING_REQUEST_FOR_DISCONNECTION:Pending Request For Disconnection'
+        source: rl
+        isMandatory: false
+        searchClause: AND a.status = $status
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND a.created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: true
+        searchClause: AND a.created_time <= $toDate
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: rl
+        isMandatory: false
+        searchClause: AND a.tenant_id = $ulb
+
+    query: |
+      SELECT
+          a.tenant_id AS tenantid,
+          a.application_number,
+          a.application_type,
+          a.property_id,
+          a.status AS application_status,
+          TO_CHAR(
+              TO_TIMESTAMP(a.created_time / 1000),
+              'DD-MM-YYYY HH24:MI:SS'
+          ) AS application_date,
+          TO_CHAR(
+              TO_TIMESTAMP(d.taxperiodfrom / 1000),
+              'DD-MM-YYYY'
+          ) AS taxperiodfrom,
+          TO_CHAR(
+              TO_TIMESTAMP(d.taxperiodto / 1000),
+              'DD-MM-YYYY'
+          ) AS taxperiodto,
+          COALESCE(SUM(dd.taxamount), 0) AS demand_amount,
+          COALESCE(SUM(dd.collectionamount), 0) AS collected_amount,
+          COALESCE(SUM(dd.taxamount - dd.collectionamount), 0) AS pending_amount
+      FROM eg_rl_allotment a
+      LEFT JOIN egbs_demand_v1 d
+            ON d.consumercode = a.application_number
+          AND d.businessservice = 'rl-services'
+          AND d.tenantid = a.tenant_id
+      LEFT JOIN egbs_demanddetail_v1 dd
+            ON dd.demandid = d.id
+          AND dd.tenantid = d.tenantid
+      WHERE 1=1 AND a.tenant_id != 'pb.testing'
+
+    groupby: GROUP BY a.id, a.application_number, a.application_type, a.property_id, a.tenant_id, a.status, a.created_time, d.id, d.taxperiodfrom, d.taxperiodto
+    orderby: ORDER BY a.created_time DESC    
+
+  - reportName: StateRentAndLeaseDefaulterReport
+    decryptionPathId: RLREPORTS
+    summary: Report of properties/tenants in Rent & Lease service with pending rent dues (defaulters), showing demand amount, collected amount and pending rent amount
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: application_number
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: property_id
+        label: Property ID
+        type: string
+        source: rl
+        total: false
+      - name: application_status
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: created_time
+        label: Created time
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodfrom
+        label: Tax Period From
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodto
+        label: Tax Period To
+        type: string
+        source: rl
+        total: false
+      - name: demand_amount
+        label: Demand Amount
+        type: string
+        source: rl
+        total: true
+      - name: collected_amount
+        label: Collected Amount
+        type: string
+        source: rl
+        total: true
+      - name: pending_amount
+        label: Pending Rent Amount
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: applicationNumber
+        label: Application Number
+        type: string
+        source: rl
+        isMandatory: false
+        searchClause: AND a.application_number LIKE $applicationNumber
+      - name: status
+        label: Application Status
+        type: singlevaluelist
+        pattern: 'list://INITIATED:Initiated,FORWARD_FOT_SETLEMENT:Forward For Settlement,CLOSED:Closed,APPROVED:Approved,PENDINGFORAPPROVAL:Pending For Approval , PENDING_FOR_DOCUMENT_VERIFY:Pending For Document Verify,PENDING_FOR_PAYMENT:Pending For Payment,PENDING_REQUEST_FOR_DISCONNECTION:Pending Request For Disconnection'
+        source: rl
+        isMandatory: false
+        searchClause: AND a.status = $status
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: false
+        searchClause: AND a.created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: false
+        searchClause: AND a.created_time <= $toDate
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: rl
+        isMandatory: false
+        searchClause: AND a.tenant_id = $ulb
+
+    query: |
+      SELECT
+          a.tenant_id AS tenantid,
+          a.application_number AS application_number,
+          a.property_id AS property_id,
+          a.status AS application_status,
+          TO_CHAR(TO_TIMESTAMP(a.created_time / 1000), 'DD-MM-YYYY HH24:MI:SS') AS created_time,
+          TO_CHAR(TO_TIMESTAMP(d.taxperiodfrom / 1000), 'DD-MM-YYYY') AS taxperiodfrom,
+          TO_CHAR(TO_TIMESTAMP(d.taxperiodto / 1000), 'DD-MM-YYYY') AS taxperiodto,
+          SUM(dd.taxamount) AS demand_amount,
+          SUM(dd.collectionamount) AS collected_amount,
+          SUM(dd.taxamount - dd.collectionamount) AS pending_amount
+      FROM eg_rl_allotment a
+      JOIN egbs_demand_v1 d
+          ON d.consumercode = a.application_number
+        AND d.businessservice = 'rl-services'
+        AND d.tenantid = a.tenant_id
+      JOIN egbs_demanddetail_v1 dd
+          ON dd.demandid = d.id
+        AND dd.tenantid = d.tenantid
+      WHERE a.status <> 'REJECTED'
+        AND 1=1 
+        AND a.tenant_id != 'pb.testing'
+
+    groupby: GROUP BY a.id, a.application_number, a.property_id, a.tenant_id, a.status, a.created_time, d.id, d.taxperiodfrom, d.taxperiodto HAVING SUM(dd.taxamount - dd.collectionamount) > 0 AND TO_TIMESTAMP(d.taxperiodto / 1000)::date < DATE_TRUNC('month', CURRENT_DATE)::date
+    orderby: ORDER BY a.created_time DESC
+    
+  - reportName: RentAndLeaseDefaulterReport
+    decryptionPathId: RLREPORTS
+    summary: Report of properties/tenants in Rent & Lease service with pending rent dues (defaulters), showing demand amount, collected amount and pending rent amount
+    version: 1.0.0
+    moduleName: rainmaker-rl
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenant_id
+        label: ULB Name
+        type: string
+        source: rl
+        total: false
+      - name: application_number
+        label: Application Number
+        type: string
+        source: rl
+        total: false
+      - name: property_id
+        label: Property ID
+        type: string
+        source: rl
+        total: false
+      - name: application_status
+        label: Application Status
+        type: string
+        source: rl
+        total: false
+      - name: created_time
+        label: Created time
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodfrom
+        label: Tax Period From
+        type: string
+        source: rl
+        total: false
+      - name: taxperiodto
+        label: Tax Period To
+        type: string
+        source: rl
+        total: false
+      - name: demand_amount
+        label: Demand Amount
+        type: string
+        source: rl
+        total: true
+      - name: collected_amount
+        label: Collected Amount
+        type: string
+        source: rl
+        total: true
+      - name: pending_amount
+        label: Pending Rent Amount
+        type: string
+        source: rl
+        total: true
+    searchParams:
+      - name: applicationNumber
+        label: Application Number
+        type: string
+        source: rl
+        isMandatory: false
+        searchClause: AND a.application_number LIKE $applicationNumber
+      - name: status
+        label: Application Status
+        type: singlevaluelist
+        pattern: 'list://INITIATED:Initiated,FORWARD_FOT_SETLEMENT:Forward For Settlement,CLOSED:Closed, APPROVED:Approved,PENDINGFORAPPROVAL:Pending For Approval , PENDING_FOR_DOCUMENT_VERIFY:Pending For Document Verify,PENDING_FOR_PAYMENT:Pending For Payment,PENDING_REQUEST_FOR_DISCONNECTION:Pending Request For Disconnection'
+        source: rl
+        isMandatory: false
+        searchClause: AND a.status = $status
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rl
+        isMandatory: false
+        searchClause: AND a.created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rl
+        isMandatory: false
+        searchClause: AND a.created_time <= $toDate
+
+    query: |
+      SELECT
+          a.tenant_id AS tenantid,
+          a.application_number AS application_number,
+          a.property_id AS property_id,
+          a.status AS application_status,
+          TO_CHAR(TO_TIMESTAMP(a.created_time / 1000), 'DD-MM-YYYY HH24:MI:SS') AS created_time,
+          TO_CHAR(TO_TIMESTAMP(d.taxperiodfrom / 1000), 'DD-MM-YYYY') AS taxperiodfrom,
+          TO_CHAR(TO_TIMESTAMP(d.taxperiodto / 1000), 'DD-MM-YYYY') AS taxperiodto,
+          SUM(dd.taxamount) AS demand_amount,
+          SUM(dd.collectionamount) AS collected_amount,
+          SUM(dd.taxamount - dd.collectionamount) AS pending_amount
+      FROM eg_rl_allotment a
+      JOIN egbs_demand_v1 d
+          ON d.consumercode = a.application_number
+        AND d.businessservice = 'rl-services'
+        AND d.tenantid = a.tenant_id
+      JOIN egbs_demanddetail_v1 dd
+          ON dd.demandid = d.id
+        AND dd.tenantid = d.tenantid
+      WHERE a.status <> 'REJECTED'
+        AND 1=1 
+        AND a.tenant_id != 'pb.testing'
+        AND a.tenant_id = $tenantid
+
+    groupby: GROUP BY a.id, a.application_number, a.property_id, a.tenant_id, a.status, a.created_time, d.id, d.taxperiodfrom, d.taxperiodto HAVING SUM(dd.taxamount - dd.collectionamount) > 0 AND TO_TIMESTAMP(d.taxperiodto / 1000)::date < DATE_TRUNC('month', CURRENT_DATE)::date
+    orderby: ORDER BY a.created_time DESC

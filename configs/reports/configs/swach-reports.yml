@@ -80,7 +80,7 @@ ReportDefinitions:
         swach.last_updated_by as lastupdatedby, us.name as ownername,us.mobilenumber as mobileno
         FROM public.egov_swach_imagedata  swach
         INNER JOIN ulb_data ulb on swach.tenant_id = ulb.ulb_code
-        INNER JOIN public.eg_user us ON us.uuid = swach.uuid
+        INNER JOIN public.eg_user us ON us.uuid = swach.uuid and tenant_id = $tenantid
 
   - reportName: ULBwiseComplaintCountReport
     summary: Fetches complaint stats ULB wise
@@ -163,9 +163,9 @@ ReportDefinitions:
     query: |
       select 
       CASE
-      WHEN initcap(split_part(sc.tenantid, '.', 2)) IN ('Abohar', 'Amritsar', 'Batala', 'Bathinda', 'Mohali', 'Moga',
+      WHEN initcap(split_part(sc.tenantid, '.', 2)) IN ('Abohar', 'Amritsar', 'Batala', 'Barnala', 'Bathinda', 'Mohali', 'Moga',
       'Pathankot', 'Phagwara', 'Patiala', 'Jalandhar', 'Kapurthala', 'Hoshiarpur', 'Ludhiana')
-      THEN 'MC ' || initcap(split_part(sc.tenantid, '.', 2))
+      THEN 'M C ' || initcap(split_part(sc.tenantid, '.', 2))
       ELSE initcap(split_part(sc.tenantid, '.', 2))
       END AS "ULB",
       ulb.district as District,
@@ -471,35 +471,86 @@ ReportDefinitions:
       isMandatory: false
       searchClause: AND ess.applicationstatus=$appstatus
     query: |
-      SELECT 
-      DISTINCT ON (servicerequestid)
-      (case when ua.name is null then '30048|23/xn3x2FAxn8vYAN0IdplsOxaE=' else ua.name end) as lastassignedto,
-      initcap(split_part(ess.tenantid, '.', 2)) as "ULB",
-      (SELECT deptmap_def.name FROM (VALUES tbl_def_dept) AS deptmap_def(name,code) INNER JOIN (VALUES tbl_dept) AS deptmap(serviceCode, department, slaHours) on deptmap.serviceCode = ess.servicecode and deptmap_def.code = deptmap.department) AS department, 
-      regexp_replace(servicecode, '([a-z])([A-Z])', '\1 \2','g') AS servicecode,
-      servicerequestid AS complaintNo, 
-      to_char(to_timestamp(TRUNC(CAST(ess.createdtime AS bigint) / 1000)), 'DD/MM/YYYY') AS date, 
-      (case when eg_user.name is null then '30048|23/xn3x2FAxn8vYAN0IdplsOxaE=' else eg_user.name end) as name,  --value for NULL
-      eg_user.mobilenumber AS mobileno, 
-      esa.landmark as landmark, 
-      esa.doorno||', '||esa.plotno||', '||esa.buildingname||', '||esa.street as address, 
-      ess.description,
-      ess.source,
-      ess.tenantid,
-      Initcap(ess.applicationstatus) as status,
-      to_char((To_timestamp(ess.createdtime/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY')  AS actiondate
-      FROM eg_swach_service_v2 ess
-      left outer join eg_swach_address_v2 esa on ess.id = esa.parentid
-      left outer join eg_user on eg_user.uuid::text = ess.createdby
-      left outer join eg_pgr_action as epa on epa.businesskey = ess.servicerequestid and epa.action in ('assign','reassign','resolve')
-      left outer join eg_user as ua on (ua.id = epa.assignee::int 
-      -- or ua.id = split_part(epa.by,':',1)::INTEGER
+      WITH ranked_assignments AS (
+        SELECT
+          p.businessid                                AS servicerequestid,
+          a.assignee::text                            AS assignee_uuid,
+          COALESCE(a.lastmodifiedtime, a.createdtime) AS asg_time,
+          ROW_NUMBER() OVER (
+            PARTITION BY p.businessid
+            ORDER BY COALESCE(a.lastmodifiedtime, a.createdtime) DESC
+          ) AS rn
+        FROM public.eg_wf_processinstance_v2 p
+        JOIN public.eg_wf_assignee_v2 a
+          ON a.processinstanceid = p.id
+      ),
+      assignee_two AS (
+        SELECT
+          servicerequestid,
+          -- we only need the second latest assignee (previous)
+          MAX(CASE WHEN rn = 2 THEN assignee_uuid END) AS lastassignedto_uuid
+        FROM ranked_assignments
+        GROUP BY servicerequestid
       )
-      WHERE 
-      ess.tenantid !='pb.testing'
-      --AND ess.status IN ('open','assigned','reassigrequested','rejected','closed','resolved')
-   
-    orderby: ORDER BY servicerequestid, ess.createdtime desc
+      SELECT DISTINCT ON (ess.servicerequestid)
+          -- match legacy style: use ua alias + CASE expression
+          (CASE
+             WHEN ua.name IS NULL THEN '30048|23/xn3x2FAxn8vYAN0IdplsOxaE='
+             ELSE ua.name
+           END) AS lastassignedto,
+      
+          initcap(split_part(ess.tenantid, '.', 2)) AS "ULB",
+      
+          -- department mapping expressed like your legacy subselect
+          (
+            SELECT dmap_def.name
+            FROM (VALUES tbl_def_dept) AS dmap_def(name, code)
+            JOIN (VALUES tbl_dept) AS dmap(servicecode, department, slahours)
+              ON dmap.servicecode = ess.servicecode
+             AND dmap_def.code    = dmap.department
+          ) AS department,
+      
+          regexp_replace(ess.servicecode, '([a-z])([A-Z])', '\1 \2','g') AS servicecode,
+          ess.servicerequestid AS complaintNo,
+          to_char(to_timestamp(TRUNC(CAST(ess.createdtime AS bigint) / 1000)), 'DD/MM/YYYY') AS date,
+      
+          -- creator info (kept as in your pattern)
+          (CASE
+             WHEN creator.name IS NULL THEN '30048|23/xn3x2FAxn8vYAN0IdplsOxaE='
+             ELSE creator.name
+           END) AS name,
+          creator.mobilenumber AS mobileno,
+      
+          esa.landmark AS landmark,
+          (esa.doorno||', '||esa.plotno||', '||esa.buildingname||', '||esa.street) AS address,
+      
+          ess.description,
+          ess.source,
+          ess.tenantid,
+          initcap(ess.applicationstatus) AS status,
+          to_char((to_timestamp(ess.createdtime/1000) AT TIME ZONE 'Asia/Kolkata'),'DD-MM-YYYY') AS actiondate
+      
+      FROM public.eg_swach_service_v2 AS ess
+      LEFT OUTER JOIN public.eg_swach_address_v2 AS esa
+        ON ess.id = esa.parentid
+      
+      -- resolve creator (who created the complaint)
+      LEFT OUTER JOIN public.eg_user AS creator
+        ON creator.uuid::text = ess.createdby
+      
+      -- bring in only the previous (second-latest) assignee as per ranked CTE
+      LEFT OUTER JOIN assignee_two AS atwo
+        ON atwo.servicerequestid = ess.servicerequestid
+      
+      -- resolve previous assignee -> employee -> user, and alias user as 'ua' to match legacy syntax
+      LEFT OUTER JOIN public.eg_hrms_employee AS h_prev
+        ON h_prev.uuid = atwo.lastassignedto_uuid
+      LEFT OUTER JOIN public.eg_user AS ua
+        ON ua.uuid::text = h_prev.uuid
+      
+      WHERE ess.tenantid <> 'pb.testing'
+      
+    orderby: ORDER BY ess.servicerequestid, ess.createdtime DESC; 
 
 
   - reportName: Detailed_Attendance_report_swach
@@ -634,3 +685,248 @@ ReportDefinitions:
           eur.role_code = 'PESCO'
       
     groupby: group by eu.name, eu.username, eu.mobilenumber
+    
+  - reportName: AmritsarSummaryEmployeeReport
+    decryptionPathId: SWACHAMRITSARSUMMARYREPORT
+    summary: Swach Employee Summary Report
+    version: 1.0.0
+    moduleName: rainmaker-swach
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: employee_code
+        label: employee_code
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: name
+        label: name
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: mobilenumber
+        label: mobilenumber
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: pendingatlme
+        label: pendingatlme
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: pendingforassignment
+        label: pendingforassignment
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: pendingforreassignment
+        label: pendingforreassignment
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: rejected
+        label: rejected
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: resolved
+        label: resolved
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: total
+        label: total
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: pendingpercentage
+        label: pendingpercentage
+        type: string
+        source: rainmaker-swach
+        total: false
+    searchParams:
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rainmaker-swach
+        isMandatory: false
+        searchClause: AND created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rainmaker-swach
+        isMandatory: false
+        searchClause: AND created_time <= $toDate
+    query: >
+      WITH employee_counts AS (
+       SELECT
+        h.code AS employee_code,u.name as name,
+        u.mobilenumber AS mobilenumber,
+        ss.createdtime AS created_time,
+        COUNT(CASE WHEN ss.applicationstatus = 'PENDINGATLME' THEN ss.servicerequestid END) AS PENDINGATLME,
+        COUNT(CASE WHEN ss.applicationstatus = 'PENDINGFORASSIGNMENT' THEN ss.servicerequestid END) AS PENDINGFORASSIGNMENT,
+        COUNT(CASE WHEN ss.applicationstatus = 'PENDINGFORREASSIGNMENT' THEN ss.servicerequestid END) AS PENDINGFORREASSIGNMENT,
+        COUNT(CASE WHEN ss.applicationstatus = 'REJECTED' THEN ss.servicerequestid END) AS REJECTED,
+        COUNT(CASE WHEN ss.applicationstatus = 'RESOLVED' THEN ss.servicerequestid END) AS RESOLVED
+       FROM
+          eg_wf_processinstance_v2 p
+       INNER JOIN eg_wf_assignee_v2 a ON a.processinstanceid = p.id
+       INNER JOIN eg_hrms_employee h ON h.uuid = a.assignee
+       INNER JOIN eg_swach_service_v2 ss ON ss.servicerequestid = p.businessid
+      INNER JOIN  eg_user u on u.uuid= h.uuid
+        WHERE
+         p.businessservice = 'SBMR'
+         AND p.tenantid = $tenantid
+         AND p.latest = 'true'
+        GROUP BY h.code, u.mobilenumber,u.name,ss.createdtime,ss.applicationstatus,ss.servicerequestid
+      )
+      SELECT
+      *,
+      (PENDINGATLME + PENDINGFORASSIGNMENT + PENDINGFORREASSIGNMENT 
+      + REJECTED + RESOLVED) AS TOTAL,
+       ROUND(
+      100.0 * (PENDINGATLME + PENDINGFORASSIGNMENT + PENDINGFORREASSIGNMENT)
+      / NULLIF(PENDINGATLME + PENDINGFORASSIGNMENT + PENDINGFORREASSIGNMENT + REJECTED + RESOLVED,0),2
+       ) AS pendingpercentage
+      FROM
+      employee_counts
+      WHERE 1=1 
+    orderby: ORDER BY employee_code
+
+
+  - reportName: SwachEventReport
+    decryptionPathId: STATEPETREPORTS
+    summary: Swach Event Complaint Report
+    version: 1.0.0
+    moduleName: rainmaker-swach
+    externalService:
+    - entity: $.MdmsRes.SwachReform.SwachBharatCategory
+      apiURL: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?moduleName=SwachReform&masterName=SwachBharatCategory&tenantId=$tenantId
+      keyOrder: serviceCode,keywords,department
+      tableName: tbl_dept1        
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+    - name: complaint_type
+      label: Complaint Type
+      type: string
+      source: rainmaker-swach
+      total: false
+
+    - name: complaintid
+      label: Complaint ID
+      type: string
+      source: rainmaker-swach
+      total: false
+
+    - name: ulb
+      label: ULB
+      type: string
+      source: rainmaker-swach
+      total: false
+    - name: date
+      label: Date
+      type: string
+      source: rainmaker-swach
+      total: false
+
+    - name: mediaurl
+      label: MediaURL
+      type: string
+      source: rainmaker-swach
+      total: false
+    searchParams:
+    - name: ulb
+      label: ULB
+      type: singlevaluelist
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+      source: pt
+      wrapper: true
+      isMandatory: false
+      searchClause: AND tenantid = $ulb    
+    - name: fromDate
+      label: From Date
+      type: epoch
+      source: rainmaker-swach
+      isMandatory: false
+      searchClause: AND createdtime >= $fromDate
+    - name: toDate
+      label: To Date
+      type: epoch
+      source: rainmaker-swach
+      isMandatory: false
+      searchClause: AND createdtime <= $toDate
+    query: >
+      SELECT
+        m.keywords AS complaint_type,
+        s.servicerequestid AS complaintid,
+        s.tenantid as tenantid,
+        INITCAP(split_part(s.tenantid,'.',2)) AS ulb,
+        to_char(
+            to_timestamp(createdtime / 1000),
+            'DD-MM-YYYY'
+        ) AS date,
+        s.additionaldetails ->> 'mediaURL' AS mediaurl
+      FROM eg_swach_service_v2 s
+      LEFT JOIN (VALUES tbl_dept1) AS m(servicecode, keywords, department)
+      ON m.servicecode = s.servicecode
+      WHERE s.createdby = 'af2af7bb-9482-4667-a2ef-a7d8fd29181c'
+      AND 1 = 1
+    orderby: ORDER BY date
+
+  - reportName: ULBwiseEventCountReport
+    decryptionPathId: STATEPETREPORTS
+    summary: ULB wise Event Count Report
+    version: 1.0.0
+    moduleName: rainmaker-swach
+    externalService:
+    - entity: $.MdmsRes.SwachReform.SwachBharatCategory
+      apiURL: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?moduleName=SwachReform&masterName=SwachBharatCategory&tenantId=$tenantId
+      keyOrder: serviceCode,keywords,department
+      tableName: tbl_dept1    
+    additionalConfig:
+    print:
+      pdfPageSize: A1
+
+    sourceColumns:
+    - name: ulb
+      label: ULB
+      type: string
+      source: rainmaker-swach
+      total: false
+    - name: complaint_type
+      label: Complaint Type
+      type: string
+      source: rainmaker-swach
+      total: false
+    - name: total_requests
+      label: Total Requests
+      type: number
+      source: rainmaker-swach
+      total: true
+    searchParams:
+    - name: fromDate
+      label: From Date
+      type: epoch
+      source: rainmaker-swach
+      isMandatory: false
+      searchClause: AND createdtime >= $fromDate
+    - name: toDate
+      label: To Date
+      type: epoch
+      source: rainmaker-swach
+      isMandatory: false
+      searchClause: AND createdtime <= $toDate
+    query: >
+      SELECT
+      INITCAP(split_part(s.tenantid, '.', 2)) AS ulb,
+      m.keywords AS complaint_type,
+      COUNT(s.servicerequestid) AS total_requests
+      FROM eg_swach_service_v2 s
+      LEFT JOIN (VALUES tbl_dept1) AS m(servicecode, keywords, department)
+      ON m.servicecode = s.servicecode
+      WHERE createdby = 'af2af7bb-9482-4667-a2ef-a7d8fd29181c'
+    groupby: GROUP BY s.tenantid, m.keywords
+    orderby: ORDER BY ulb, complaint_type

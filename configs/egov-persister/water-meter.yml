@@ -9,9 +9,9 @@ serviceMaps:
       queryMaps:
         - query: >
             INSERT INTO eg_ws_meterreading (id, tenantid, connectionNo, billingPeriod, meterStatus,
-                                            lastReading, lastReadingDate, currentReading, currentReadingDate,
+                                            lastReading, lastReadingDate, currentReading, currentReadingDate,consumption,
                                             createdby, lastmodifiedby, createdtime, lastmodifiedtime)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
           basePath: $.meterReadings
           jsonMaps:
             - jsonPath: $.meterReadings.id
@@ -23,6 +23,7 @@ serviceMaps:
             - jsonPath: $.meterReadings.lastReadingDate
             - jsonPath: $.meterReadings.currentReading
             - jsonPath: $.meterReadings.currentReadingDate
+            - jsonPath: $.meterReadings.consumption
             - jsonPath: $.meterReadings.auditDetails.createdBy
             - jsonPath: $.meterReadings.auditDetails.lastModifiedBy
             - jsonPath: $.meterReadings.auditDetails.createdTime
@@ -36,12 +37,11 @@ serviceMaps:
         - query: >
             UPDATE egbs_demand_v1 
             SET status = 'CANCELLED' 
-            WHERE id = ? AND tenantid = ? AND consumerCode = ? AND businessservice = ?;
+            WHERE id = ? AND status='ACTIVE' AND tenantid = ? AND businessservice = ?;
           basePath: $
           jsonMaps:
             - jsonPath: $.id
             - jsonPath: $.tenantId
-            - jsonPath: $.consumerCode
             - jsonPath: $.businessService
 
         - query: >
@@ -52,11 +52,13 @@ serviceMaps:
             AND egbs_bill_v1.status = 'ACTIVE' 
             AND egbs_billdetail_v1.demandid = ?
             AND egbs_bill_v1.tenantid = ?
+            AND egbs_billdetail_v1.consumerCode = ?
             AND egbs_billdetail_v1.businessservice = ?;
           basePath: $
           jsonMaps:
             - jsonPath: $.id
             - jsonPath: $.tenantId
+            - jsonPath: $.consumerCode
             - jsonPath: $.businessService
     - version: 1.0
       name: UpdateLatestMeterReading

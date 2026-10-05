@@ -1253,6 +1253,11 @@ ReportDefinitions:
     type: string
     source: tl
     total: false
+  - name: licensetype
+    label: licensetype
+    type: string
+    source: tl
+    total: false    
   - name: name
     label: report.tl.user.name
     type: string
@@ -1337,6 +1342,7 @@ ReportDefinitions:
   query: |  
     SELECT 
       licensenumber,
+      (case when oldlicensenumber is null then 'New' else 'Renewal' end) AS licensetype,
       to_char((To_timestamp(issueddate / 1000) at time Zone 'Asia/Kolkata'), 'DD/MM/YYYY') as formattedIssuedDate,
       tl.tradeName,
       initcap(tl.status) as status,
@@ -2446,7 +2452,7 @@ ReportDefinitions:
       group by tradelicensedetailid
     ) tlown ON tlown.tradelicensedetailid = tld.id
     where validto < extract (epoch from NOW())*1000 and licensenumber is not null and licensenumber not in (select oldlicensenumber from eg_tl_tradelicense where oldlicensenumber is not null)
-    and tenantid! ='pb.testing'
+    and tenantid !='pb.testing'
   orderby: order by tenantid
 
 
@@ -2471,6 +2477,11 @@ ReportDefinitions:
     type: string
     source: tl
     total: false
+  - name: status
+    label: status
+    type: string
+    source: tl
+    total: false    
   - name: oldlicensenumber
     label: report.tl.oldlicensenumber
     type: string
@@ -2501,6 +2512,11 @@ ReportDefinitions:
     type: string
     source: tl
     total: false
+  - name: address
+    label: address
+    type: string
+    source: tl
+    total: false    
   - name: mobilenumber
     label: report.tl.mobilenumber
     type: string
@@ -2510,6 +2526,7 @@ ReportDefinitions:
     select 
       distinct on (tl.applicationnumber)
        applicationnumber,
+       tl.status,
       split_part(tl.tenantid,'.',2) as ulb,
       licensenumber,
       oldlicensenumber,
@@ -2517,6 +2534,7 @@ ReportDefinitions:
       tradename,
       zonename,
       blockname,
+      concat_ws(', ', tla.doorno, tla.buildingname, tla.street) as address,
       split_part(name,',',1) as ownername,
       split_part(mobilenumber,',',1) as mobilenumber
     from eg_tl_tradelicense tl

@@ -463,13 +463,13 @@ async function findEstimate(requestBody){
 // }
 
 
-async function _estimateIntegrationTaxProcessor(req1, res1) {
+ async function _estimateIntegrationTaxProcessor(req1, res1) {
 
     log("Calling PMIDC estimate API: "+ JSON.stringify(res1) )
 
     let estimate = await request.post({
         url: url.resolve(PT_INTEGRATION_HOST, "/apt_estimate_pt_2013/api_estimate_pt_2013"),
-        body: {request:req1, response:res1},
+       body: {request:req1, response:res1},
         json: true
     })
 
@@ -1005,7 +1005,7 @@ router.post('/protected/punjab-pt/pre-hook/pg-service/transaction/v1/_create', a
         request
     } = getRequestResponse(req)
 
-    if (request['Transaction']['tenantId'] == 'pb.jalandhar' || request['Transaction']['tenantId'] == 'pb.testing') {
+    if (request['Transaction']['tenantId'] == 'pb.jalandhar') {
         let original_callback = request['Transaction']['callbackUrl'];
         request['Transaction']['gateway'] = 'PAYU'
         url_callback = url.parse(original_callback)
