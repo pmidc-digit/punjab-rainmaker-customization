@@ -5584,6 +5584,16 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
+  - name: receiptcancelleddate
+    label: receiptcancelleddate
+    type: string
+    source: ws
+    total: false
+  - name: receiptcancelby
+    label: receiptcancelby
+    type: string
+    source: ws
+    total: false
   searchParams:
   - name: fromDate
     label: fromDate
@@ -5643,8 +5653,13 @@ ReportDefinitions:
         receipt_breakup.*,
         to_char((To_timestamp(pd.manualreceiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS g8issuedate, 
         manualreceiptnumber as g8receiptno,
-        bill.additionaldetails
-      FROM egcl_paymentdetail pd Left outer join eg_user on eg_user.id = pd.createdby::INTEGER, egcl_payment payment left outer join bank_branches on bank_branches.ifsc=payment.ifsccode, receipt_breakup, egcl_bill bill
+        bill.additionaldetails,
+        to_char((To_timestamp(pd.lastmodifiedtime/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS receiptcancelleddate,
+        (case when cancel_user.name is null then '30048|21Fj+c3k2ldB0X3AzIh7atXB' else cancel_user.name end) as receiptcancelby
+      FROM egcl_paymentdetail pd 
+      Left outer join eg_user on eg_user.id = pd.createdby::INTEGER 
+      Left outer join eg_user cancel_user on cancel_user.id = pd.lastmodifiedby::INTEGER, 
+      egcl_payment payment left outer join bank_branches on bank_branches.ifsc=payment.ifsccode, receipt_breakup, egcl_bill bill
       --,(select string_agg(distinct propertyid,',') as propertyid, string_agg(distinct locality,',') as locality from eg_pt_address where tenantid=$tenantid group by propertyid ) pt_addr
       where pd.paymentid=payment.id and bill.id=pd.billid and payment.paymentstatus = 'CANCELLED' and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE') and payment.tenantid=$tenantid 
       --and pt.propertyid = bill.consumercode 
@@ -6511,7 +6526,7 @@ ReportDefinitions:
       source: ws
       total: false                   
     - name: sc_status
-      label: wc_status
+      label: sc_status
       type: string
       source: ws
       total: false 
@@ -6541,7 +6556,21 @@ ReportDefinitions:
       type: boundarylist
       source: pt
       isMandatory: false
-      searchClause: AND bm.localitycode IN ($localityArray)                                                       
+      searchClause: AND bm.localitycode IN ($localityArray) 
+    - name: usagecategory
+      label: Category
+      type: singlevaluelist
+      pattern: "list://RESIDENTIAL:Residential,NONRESIDENTIAL.COMMERCIAL:Commercial,NONRESIDENTIAL.INSTITUTIONAL:Institutional,NONRESIDENTIAL:Non-Residencial,NONRESIDENTIAL.OTHERS:Other,MIXED:Mixed"
+      source: ws
+      isMandatory: false
+      searchClause: AND pt.usagecategory = $usagecategory 
+    - name: isExempted
+      label: Exempted Status
+      type: singlevaluelist
+      pattern: "list://Exempted:Exempted"
+      source: pt
+      isMandatory: false
+      searchClause: AND ($isExempted = 'All' OR ($isExempted = 'Exempted' AND pt.usagecategory LIKE 'RESIDENTIAL%' AND CAST(COALESCE(NULLIF(TRIM(CAST(pt.landarea AS VARCHAR)), ''), '0') AS NUMERIC) <= 125))
   query:
     WITH latest_bill AS (
         SELECT 
@@ -6554,7 +6583,7 @@ ReportDefinitions:
         WHERE bill.businessservice = 'SW'
       and bill.tenantid = $tenantid
     )
-    SELECT 
+    SELECT DISTINCT
         to_char(
             (to_timestamp(lb.fromperiod / 1000) AT TIME ZONE 'Asia/Kolkata'),
             'YYYY-MM'
@@ -6571,7 +6600,7 @@ ReportDefinitions:
         to_char((to_timestamp(lb.expirydate / 1000) AT TIME ZONE 'Asia/Kolkata'),'YYYY-MM-DD HH24:MI:SS') AS expiry_date,
         lb.totalamount,
         bm.localityname,bm.localitycode,bm.zonecode,bm.blockcode,
-        wc.status AS wc_status,
+        wc.status AS sc_status,
         wc.additionaldetails ->> 'groups' AS group_name,
         pt.landarea,
         b.status AS bill_status
@@ -6584,7 +6613,6 @@ ReportDefinitions:
     WHERE wc.tenantid = $tenantid
       AND wc.connectionno IS NOT NULL
       AND wc.status = 'Active' 
-
 - reportName: WSTotal_Bill_Generate
   summary: WS Total Bill Generate Report
   version: 1.0.0
@@ -6669,8 +6697,22 @@ ReportDefinitions:
       type: boundarylist
       source: pt
       isMandatory: false
-      searchClause: AND bm.localitycode IN ($localityArray)                                                     
-  query:
+      searchClause: AND bm.localitycode IN ($localityArray)  
+    - name: usagecategory
+      label: Category
+      type: singlevaluelist
+      pattern: "list://RESIDENTIAL:Residential,NONRESIDENTIAL.COMMERCIAL:Commercial,NONRESIDENTIAL.INSTITUTIONAL:Institutional,NONRESIDENTIAL:Non-Residencial,NONRESIDENTIAL.OTHERS:Other,MIXED:Mixed"
+      source: ws
+      isMandatory: false
+      searchClause: AND pt.usagecategory = $usagecategory
+    - name: isExempted
+      label: Exempted Status
+      type: singlevaluelist
+      pattern: "list://Exempted:Exempted"
+      source: pt
+      isMandatory: false
+      searchClause: AND ($isExempted = 'All' OR ($isExempted = 'Exempted' AND pt.usagecategory LIKE 'RESIDENTIAL%' AND CAST(COALESCE(NULLIF(TRIM(CAST(pt.landarea AS VARCHAR)), ''), '0') AS NUMERIC) <= 125))
+  query: |                                                   
     WITH latest_bill AS (
         SELECT 
             bill.*,
@@ -6682,7 +6724,7 @@ ReportDefinitions:
         WHERE bill.businessservice = 'WS'
       and bill.tenantid = $tenantid
     )
-    SELECT 
+    SELECT DISTINCT
         to_char(
             (to_timestamp(lb.fromperiod / 1000) AT TIME ZONE 'Asia/Kolkata'),
             'YYYY-MM'
@@ -6712,8 +6754,6 @@ ReportDefinitions:
     WHERE wc.tenantid = $tenantid
       AND wc.connectionno IS NOT NULL
       AND wc.status = 'Active'
-
-
 - reportName: Bill_Amendment_Report
   summary: Bill Amendment Report
   version: 1.0.0
@@ -7338,6 +7378,11 @@ ReportDefinitions:
         type: string
         source: ws
         total: false
+      - name: zone
+        label: zone
+        type: string
+        source: ws
+        total: false            
       - name: demand_amount
         label: Demand Amount
         type: string
@@ -7384,6 +7429,13 @@ ReportDefinitions:
         source: ws
         total: false
   searchParams:
+    - name: zone
+      label: Zone
+      type: singlevaluelist
+      pattern: 'list://SOUTH:SOUTH,CENTRE:CENTRE,WEST:WEST,EAST:EAST,OUTSIDE-MC-LIMIT:OUTSIDE-MC-LIMIT,NORTH:NORTH'
+      source: ws
+      isMandatory: false
+      searchClause: AND zone = $zone  
     - name: billDateFrom
       label: Bill Date From
       type: epoch
@@ -7414,18 +7466,18 @@ ReportDefinitions:
       searchClause: AND 1=1
   query:
                      SELECT
-              quarter,
+              quarter,zone, 
               consumercode,
               demand_amount,
               first_bill_no,
               first_bill_amount,
-              TO_CHAR(first_bill_date, 'DD-MM-YYYY') AS first_bill_date,
+              TO_CHAR(TO_TIMESTAMP(first_bill_date / 1000.0) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY HH24:MI:SS') AS first_bill_date,
               first_bill_status,
               latest_bill_no,
               latest_bill_amount,
-              TO_CHAR(latest_bill_date, 'DD-MM-YYYY') AS latest_bill_date,
+              TO_CHAR(TO_TIMESTAMP(latest_bill_date / 1000.0) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY HH24:MI:SS') AS latest_bill_date,
               latest_bill_status
-          FROM mv_ws_amritsar_bills_summary          
+          FROM mv_ws_bill_history_zone          
         WHERE taxperiodfrom::text = $taxPeriodfrom 
               AND taxperiodto::text   = $taxPeriodto 
 
@@ -7448,6 +7500,11 @@ ReportDefinitions:
         type: string
         source: ws
         total: false
+      - name: zone
+        label: zone
+        type: string
+        source: ws
+        total: false         
       - name: demand_amount
         label: Demand Amount
         type: string
@@ -7494,6 +7551,13 @@ ReportDefinitions:
         source: ws
         total: false
   searchParams:
+    - name: zone
+      label: Zone
+      type: singlevaluelist
+      pattern: 'list://SOUTH:SOUTH,CENTRE:CENTRE,WEST:WEST,EAST:EAST,OUTSIDE-MC-LIMIT:OUTSIDE-MC-LIMIT,NORTH:NORTH'
+      source: ws
+      isMandatory: false
+      searchClause: AND zone = $zone
     - name: billDateFrom
       label: Bill Date From
       type: epoch
@@ -7523,18 +7587,18 @@ ReportDefinitions:
       wrapper: true
       searchClause: AND 1=1
   query:
-                   SELECT
+                   SELECT 
               quarter,
-              consumercode,
+              consumercode, zone,
               demand_amount,
               first_bill_no,
               first_bill_amount,
-              TO_CHAR(first_bill_date, 'DD-MM-YYYY') AS first_bill_date,
+              TO_CHAR(TO_TIMESTAMP(first_bill_date / 1000.0) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY HH24:MI:SS') AS first_bill_date,
               first_bill_status,
               latest_bill_no,
               latest_bill_amount,
-              TO_CHAR(latest_bill_date, 'DD-MM-YYYY') AS latest_bill_date,
+              TO_CHAR(TO_TIMESTAMP(latest_bill_date / 1000.0) AT TIME ZONE 'Asia/Kolkata','DD-MM-YYYY HH24:MI:SS') AS latest_bill_date,
               latest_bill_status
-          FROM mv_sw_amritsar_bills_summary          
+          FROM mv_sw_bill_history_zone          
         WHERE taxperiodfrom::text = $taxPeriodfrom 
               AND taxperiodto::text   = $taxPeriodto 
