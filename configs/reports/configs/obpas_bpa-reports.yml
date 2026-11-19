@@ -156,6 +156,11 @@ ReportDefinitions:
     type: string
     source: obpas_bpa
     total: false
+  - name: cash_amount
+    label: Cash Amount
+    type: string
+    source: obpas_bpa
+    total: true
   - name: cheque_amount
     label: Cheque Amount
     type: string
@@ -202,13 +207,13 @@ ReportDefinitions:
     type: epoch
     source: obpas_bpa
     isMandatory: true
-    searchClause: AND createdtime >= $fromDate
+    searchClause: AND 1=1
   - name: toDate
     label: To Date
     type: epoch
     source: obpas_bpa
     isMandatory: true
-    searchClause: AND createdtime <= $toDate
+    searchClause: AND 1=1
   - name: businessservice
     label: Service
     type: singlevaluelist
@@ -222,7 +227,7 @@ ReportDefinitions:
     pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
     source: obpas_bpa
     isMandatory: false
-    searchClause: and tenantid = $ulb
+    searchClause: AND tenantid = $ulb
   - name: collector_code
     label: Collector Code
     type: string
@@ -230,80 +235,93 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND collector_code = $collector_code
   query: |
-      WITH current_holder AS (
-        SELECT DISTINCT ON (wf.businessid)
-          wf.businessid AS applicationno,
-          u.name AS employee_name,wf.tenantid,
-          e.code AS assignee_code,
-          wf.businessservice,
-          UPPER(st.applicationstatus) AS current_stage
-        FROM eg_wf_processinstance_v2 wf
-        JOIN eg_wf_state_v2 st ON wf.status = st.uuid
-        LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
-        LEFT JOIN eg_user u ON u.uuid = wa.assignee
-        LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
-        WHERE wf.businessservice in   ('BPA_LOW','BPA_NP_HIGH_OTH','BPA_MC','BPA_NP','BPA_MC_HIGH_OTH','BPA_NP_HIGH','BPA_MC_HIGH') and wf.businessid like 'PB-%'
-        ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+      WITH filtered_payments AS (
+          SELECT 
+              p.id AS transaction_id,
+              p.createdtime,
+              p.tenantid,
+              p.paymentmode,
+              p.createdby,
+              pd.amountpaid,
+              TRIM(bill.consumercode) AS consumercode
+          FROM egcl_payment p
+          INNER JOIN egcl_paymentdetail pd ON pd.paymentid = p.id
+          LEFT JOIN egcl_bill bill ON bill.id = pd.billid
+          WHERE p.createdtime >= $fromDate 
+            AND p.createdtime <= $toDate
+            AND LOWER(p.tenantid) != 'pb.testing'
+            AND UPPER(p.paymentstatus) != 'CANCELLED'
+            AND pd.businessservice IN ('BPA.NC_APP_FEE', 'BPA.NC_SAN_FEE')
       ),
-      
       unique_transactions AS (
-        SELECT
-          p.id AS transaction_id,
-          p.createdtime,INITCAP(split_part(p.tenantid, '.', 2)) AS tenant, 
-          pd.amountpaid,
-          CASE WHEN upper(p.paymentmode) IN ('CASH','OFFLINE_CASH') THEN pd.amountpaid ELSE 0 END AS cash_amount,
-          CASE WHEN upper(p.paymentmode) = 'CHEQUE' THEN pd.amountpaid ELSE 0 END AS cheque_amount,
-          CASE WHEN upper(p.paymentmode) IN ('CARD','DEBIT_CARD','CREDIT_CARD','OFFLINE_CARD') THEN pd.amountpaid ELSE 0 END AS card_amount,
-          CASE WHEN upper(p.paymentmode) = 'DD' THEN pd.amountpaid ELSE 0 END AS dd_amount,
-          CASE WHEN upper(p.paymentmode) IN ('NEFT','OFFLINE_NEFT') THEN pd.amountpaid ELSE 0 END AS neft_amount,
-          CASE WHEN upper(p.paymentmode) IN ('RTGS','OFFLINE_RTGS','NEFT_RTGS') THEN pd.amountpaid ELSE 0 END AS rtgs_amount,
-          CASE WHEN upper(p.paymentmode) = 'ONLINE' THEN pd.amountpaid ELSE 0 END AS online_amount,
-          COALESCE(emp.code, 'SELF') AS collector_code,
-          a.id AS bpa_id,
-          a.applicationno,
-          CASE 
-            WHEN UPPER(a.status) IN ('LEVEL3_VERIFICATION_PENDING', 'LEVEL_3_PENDING', 'FIELDINSPECTION_PENDING') THEN 'ATP Verification Pending'
-            WHEN UPPER(a.status) = 'FIELDINSPECTION_INPROGRESS' THEN 'Field Inspection In Progress' -- Naya rule yahan add kiya hai
-            WHEN UPPER(a.status) = 'CITIZEN_APPROVAL_INPROGRESS' THEN 'Citizen Approval In Progress'
-            WHEN UPPER(a.status) = 'PENDING_FOR_PAYMENT' THEN 'Pending for Payment'
-            WHEN UPPER(a.status) = 'DOC_VERIFICATION_PENDING' THEN 'Document Verification Pending'
-            WHEN UPPER(a.status) = 'VERIFICATION_INPROGRESS' THEN 'Verification In Progress'
-            WHEN UPPER(a.status) = 'APPROVED' THEN 'Approved'
-            WHEN UPPER(a.status) = 'REJECTED' THEN 'Rejected'
-            ELSE INITCAP(REPLACE(a.status, '_', ' ')) 
-          END AS localized_status,
-          u_applicant.name,
-          u_applicant.mobilenumber,
-          ch.employee_name AS assignee_employee,
-          ch.assignee_code   AS assignee_code,
-          bill.consumercode  AS bill_consumercode,
-          ch.businessservice,
-          CASE WHEN a.applicationno IS NULL THEN 'NO_MATCH_IN_EG_BPA' ELSE 'MATCHED' END AS match_status
-        FROM egcl_paymentdetail pd
-        JOIN egcl_payment p ON pd.paymentid = p.id
-        LEFT JOIN egcl_bill bill ON bill.id = pd.billid
-        LEFT JOIN eg_bpa_buildingplan a ON trim(bill.consumercode) = trim(a.applicationno)
-                           OR trim(bill.consumercode) = trim(a.id::text)
-        LEFT JOIN eg_user u_applicant ON u_applicant.uuid = a.accountid
-        LEFT JOIN eg_user u ON u.id::text = p.createdby::text
-        LEFT JOIN eg_hrms_employee emp ON emp.uuid::text = u.uuid::text
-        LEFT JOIN current_holder ch ON ch.applicationno = a.applicationno OR ch.applicationno = a.id::text
-        WHERE pd.businessservice in ('BPA.NC_APP_FEE','BPA.NC_SAN_FEE') AND (a.additionaldetails->>'isMigrationTrue' IS NULL OR a.additionaldetails->>'isMigrationTrue' != 'true')
-          AND upper(p.paymentstatus) != 'CANCELLED'
+          SELECT 
+              to_char(to_timestamp(fp.createdtime / 1000), 'DD-MM-YYYY HH24:MI:SS') AS payment_date,
+              fp.createdtime,
+              fp.tenantid,
+              INITCAP(split_part(fp.tenantid, '.', 2)) AS tenant,
+              INITCAP(split_part(fp.tenantid, '.', 2)) AS "Tenant",
+              a.applicationno,
+              fp.consumercode AS bill_consumercode,
+              u_applicant.name,
+              u_applicant.mobilenumber,
+              'BPA' AS businessservice,
+              CASE 
+                  WHEN UPPER(a.status) IN ('LEVEL3_VERIFICATION_PENDING', 'LEVEL_3_PENDING', 'FIELDINSPECTION_PENDING') THEN 'ATP Verification Pending'
+                  WHEN UPPER(a.status) = 'FIELDINSPECTION_INPROGRESS' THEN 'Field Inspection In Progress'
+                  WHEN UPPER(a.status) = 'CITIZEN_APPROVAL_INPROGRESS' THEN 'Citizen Approval In Progress'
+                  WHEN UPPER(a.status) = 'PENDING_FOR_PAYMENT' THEN 'Pending for Payment'
+                  WHEN UPPER(a.status) = 'DOC_VERIFICATION_PENDING' THEN 'Document Verification Pending'
+                  WHEN UPPER(a.status) = 'VERIFICATION_INPROGRESS' THEN 'Verification In Progress'
+                  WHEN UPPER(a.status) = 'APPROVED' THEN 'Approved'
+                  WHEN UPPER(a.status) = 'REJECTED' THEN 'Rejected'
+                  ELSE INITCAP(REPLACE(a.status, '_', ' ')) 
+              END AS status,
+              COALESCE(emp.code, 'SELF') AS collector_code,
+              CASE WHEN UPPER(fp.paymentmode) IN ('CASH', 'OFFLINE_CASH') THEN fp.amountpaid ELSE 0 END AS cash_amount,
+              CASE WHEN UPPER(fp.paymentmode) = 'CHEQUE' THEN fp.amountpaid ELSE 0 END AS cheque_amount,
+              CASE WHEN UPPER(fp.paymentmode) IN ('CARD', 'DEBIT_CARD', 'CREDIT_CARD', 'OFFLINE_CARD') THEN fp.amountpaid ELSE 0 END AS card_amount,
+              CASE WHEN UPPER(fp.paymentmode) = 'DD' THEN fp.amountpaid ELSE 0 END AS dd_amount,
+              CASE WHEN UPPER(fp.paymentmode) IN ('NEFT', 'OFFLINE_NEFT') THEN fp.amountpaid ELSE 0 END AS neft_amount,
+              CASE WHEN UPPER(fp.paymentmode) IN ('RTGS', 'OFFLINE_RTGS', 'NEFT_RTGS') THEN fp.amountpaid ELSE 0 END AS rtgs_amount,
+              CASE WHEN UPPER(fp.paymentmode) = 'ONLINE' THEN fp.amountpaid ELSE 0 END AS online_amount,
+              fp.amountpaid
+          FROM filtered_payments fp
+          -- 2. Two-step direct index joins instead of slow OR conditions
+          LEFT JOIN eg_bpa_buildingplan a1 ON a1.applicationno = fp.consumercode
+          LEFT JOIN eg_bpa_buildingplan a2 ON a2.id::text = fp.consumercode AND a1.id IS NULL
+          LEFT JOIN LATERAL (
+              SELECT 
+                  COALESCE(a1.id, a2.id) AS id,
+                  COALESCE(a1.applicationno, a2.applicationno) AS applicationno,
+                  COALESCE(a1.status, a2.status) AS status,
+                  COALESCE(a1.accountid, a2.accountid) AS accountid,
+                  COALESCE(a1.additionaldetails, a2.additionaldetails) AS additionaldetails
+          ) a ON TRUE
+          LEFT JOIN eg_user u_applicant ON u_applicant.uuid = a.accountid
+          LEFT JOIN eg_user u ON u.id::text = fp.createdby::text
+          LEFT JOIN eg_hrms_employee emp ON emp.uuid::text = u.uuid::text
+          WHERE (
+              a.additionaldetails IS NULL 
+              OR a.additionaldetails->>'isMigrationTrue' IS NULL 
+              OR LOWER(a.additionaldetails->>'isMigrationTrue') != 'true'
+          )
       )
-      
-      SELECT  
-        to_char(to_timestamp(createdtime / 1000),'DD-MM-YYYY HH24:MI:SS') AS payment_date,
-        applicationno,tenant,
-        bill_consumercode,
-        name,
-        mobilenumber,
-        'BPA' AS businessservice,
-         localized_status AS status,
-        collector_code,
-        cash_amount, cheque_amount, card_amount, dd_amount, neft_amount, rtgs_amount, online_amount, amountpaid
-      FROM unique_transactions where 1=1 AND LOWER(tenant) != 'testing'
-  orderby: ORDER BY applicationno,createdtime DESC
+      SELECT 
+          payment_date,
+          tenantid,
+          "Tenant",
+          tenant,
+          applicationno,
+          bill_consumercode,
+          name,
+          mobilenumber,
+          businessservice,
+          status,
+          collector_code,
+          cash_amount, cheque_amount, card_amount, dd_amount, neft_amount, rtgs_amount, online_amount, amountpaid
+      FROM unique_transactions
+      WHERE 1=1
+  orderby: ORDER BY applicationno, createdtime DESC
 
 - reportName: SLAReportbpa
   decryptionPathId: LAYOUTREPORTS
@@ -1959,17 +1977,18 @@ ReportDefinitions:
           
           UNION ALL
           
-          SELECT tenantid, applicationstatus, 'CLU' as module 
-          FROM eg_clu 
-          WHERE tenantid != 'pb.testing'  and applicationno like 'PB-%'
-            AND createdby != '9ff4f498-46b0-4d7b-b833-874a8b1d0c27'
-          
+          SELECT c.tenantid, c.applicationstatus, 'CLU' as module 
+          FROM eg_clu  c
+          inner join eg_clu_details cd on cd.cluid = c.id
+          WHERE c.tenantid != 'pb.testing'  and c.applicationno like 'PB-%'
+            AND c.createdby != '9ff4f498-46b0-4d7b-b833-874a8b1d0c27' and cd.additionaldetails::text not LIKE '%isMigrationTrue%'  OR cd.additionaldetails IS NULL          
           UNION ALL
           
-          SELECT tenantid, applicationstatus, 'Layout' as module 
-          FROM eg_layout 
-          WHERE tenantid != 'pb.testing'  and applicationno like 'PB-%'
-            AND createdby != '9ff4f498-46b0-4d7b-b833-874a8b1d0c27'
+          SELECT l.tenantid, l.applicationstatus, 'Layout' as module 
+          FROM eg_layout l
+          inner join eg_layout_details ld on ld.layoutid = l.id
+          WHERE l.tenantid != 'pb.testing'  and l.applicationno like 'PB-%'
+            AND l.createdby != '9ff4f498-46b0-4d7b-b833-874a8b1d0c27' AND ld.additionaldetails IS NOT NULL AND ld.additionaldetails::text NOT LIKE '%isMigrationTrue%'
       ),
       ulb_metadata AS (
           -- 2. Metadata Join
@@ -2987,3 +3006,192 @@ ReportDefinitions:
       ORDER BY userid, createddate DESC
     ) useraddr ON users.id = useraddr.userid
     WHERE (bpa.additionaldetails->>'isMigrationTrue' IS NULL OR bpa.additionaldetails->>'isMigrationTrue' != 'true')
+
+- reportName: StatePetRegistrationReport
+  decryptionPathId: STATEPETREPORTS
+  summary: State-wide Pet Registration and Status Report covering Gender, New/Renewal segregation, Deceased, and Revoked applications across all ULBs
+  version: 1.0.0
+  moduleName: rainmaker-ptr
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+    - name: ulb
+      label: ULB Name
+      type: string
+      source: ptr
+      total: false
+    - name: applicationnumber
+      label: Application Number
+      type: string
+      source: ptr
+      total: false
+    - name: applicationtype
+      label: Application Type (New/Renew)
+      type: string
+      source: ptr
+      total: false
+    - name: previousapplicationnumber
+      label: Previous Application Number
+      type: string
+      source: ptr
+      total: false
+    - name: name
+      label: Owner Name
+      type: string
+      source: ptr
+      total: false
+    - name: mobilenumber
+      label: Mobile Number
+      type: string
+      source: ptr
+      total: false
+    - name: petname
+      label: Pet Name
+      type: string
+      source: ptr
+      total: false
+    - name: pettype
+      label: Pet Type
+      type: string
+      source: ptr
+      total: false
+    - name: petgender
+      label: Gender
+      type: string
+      source: ptr
+      total: false
+    - name: petage
+      label: Pet Age
+      type: string
+      source: ptr
+      total: false
+    - name: breedtype
+      label: Breed Type
+      type: string
+      source: ptr
+      total: false
+    - name: petcolor
+      label: Pet Color
+      type: string
+      source: ptr
+      total: false
+    - name: vaccinationnumber
+      label: Vaccination Number
+      type: string
+      source: ptr
+      total: false
+    - name: doctorname
+      label: Doctor Name
+      type: string
+      source: ptr
+      total: false
+    - name: clinicname
+      label: Clinic Name
+      type: string
+      source: ptr
+      total: false
+    - name: status
+      label: Application Status
+      type: string
+      source: ptr
+      total: false
+    - name: assignee_employee
+      label: Assignee Employee
+      type: string
+      source: ptr
+      total: false
+    - name: assignee_code
+      label: Assignee Code
+      type: string
+      source: ptr
+      total: false
+  searchParams:
+    - name: ulb
+      label: ULB
+      type: singlevaluelist
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+      source: ptr
+      isMandatory: false
+      searchClause: AND r.tenantid = $ulb
+    - name: applicationtype
+      label: Application Type
+      type: singlevaluelist
+      pattern: list://NEW:New,RENEW:Renew
+      source: ptr
+      isMandatory: false
+      searchClause: AND ($applicationtype = 'ALL' OR ($applicationtype IN ('NEW', 'NEWAPPLICATION') AND (UPPER(COALESCE(r.applicationtype, '')) IN ('NEWAPPLICATION', 'NEW') OR (r.applicationtype IS NULL AND r.previousapplicationnumber IS NULL AND r.status != 'RENEWED'))) OR ($applicationtype IN ('RENEW', 'RENEWAL', 'RENEWAPPLICATION') AND (UPPER(COALESCE(r.applicationtype, '')) IN ('RENEWAPPLICATION', 'RENEW', 'RENEWAL') OR r.previousapplicationnumber IS NOT NULL OR r.status = 'RENEWED')))
+    - name: petgender
+      label: Sex of Pet
+      type: singlevaluelist
+      pattern: list://MALE:Male,FEMALE:Female
+      source: ptr
+      isMandatory: false
+      searchClause: AND ($petgender = 'ALL' OR UPPER(pd.petgender) = $petgender)
+    - name: status
+      label: Status
+      type: singlevaluelist
+      pattern: list://INITIATED:INITIATED,DOCUMENTVERIFY:DOCUMENTVERIFY,PENDINGAPPROVAL:PENDINGAPPROVAL,PENDINGPAYMENT:PENDINGPAYMENT,APPROVED:APPROVED,REJECTED:REJECTED,RENEWED:RENEWED,DECEASED:DECEASED,REVOKED:REVOKED,CITIZENACTIONREQUIRED:CITIZENACTIONREQUIRED
+      source: ptr
+      isMandatory: false
+      searchClause: AND ($status = 'ALL' OR r.status = $status)
+    - name: fromDate
+      label: From Date
+      type: epoch
+      source: ptr
+      isMandatory: true
+      searchClause: AND r.createdtime >= $fromDate
+    - name: toDate
+      label: To Date
+      type: epoch
+      source: ptr
+      isMandatory: true
+      searchClause: AND r.createdtime <= $toDate
+  query: |
+    -- State-wide Pet Status and Segregation Query across all ULBs
+    WITH current_holder AS (
+        SELECT DISTINCT ON (wf.businessid)
+            wf.businessid AS applicationnumber,
+            u.name AS assignee_employee,
+            e.code AS assignee_code
+          FROM eg_wf_processinstance_v2 wf
+          JOIN eg_wf_state_v2 st ON wf.status = st.uuid
+          LEFT JOIN eg_wf_assignee_v2 wa ON wf.id = wa.processinstanceid
+          LEFT JOIN eg_user u ON u.uuid = wa.assignee
+          LEFT JOIN eg_hrms_employee e ON e.uuid = wa.assignee
+          WHERE wf.businessservice = 'ptr'
+          ORDER BY wf.businessid, wf.lastmodifiedtime DESC
+    )
+    SELECT
+        split_part(r.tenantid, '.', 2) AS ulb,
+        r.applicationnumber,
+        CASE
+            WHEN UPPER(COALESCE(r.applicationtype, '')) IN ('RENEWAPPLICATION', 'RENEW', 'RENEWAL')
+                  OR r.previousapplicationnumber IS NOT NULL
+                  OR r.status = 'RENEWED'
+            THEN 'Renew'
+            ELSE 'New'
+        END AS applicationtype,
+        r.previousapplicationnumber,
+        u.name,
+        u.mobilenumber,
+        pd.petname,
+        pd.pettype,
+        pd.petgender,
+        pd.petage,
+        pd.breedtype,
+        pd.petcolor,
+        pd.vaccinationnumber,
+        pd.doctorname,
+        pd.clinicname,
+        r.status,
+        ch.assignee_employee,
+        ch.assignee_code
+    FROM eg_ptr_registration AS r
+    LEFT JOIN eg_ptr_owner AS o ON o.ptrregistrationid = r.id
+    LEFT JOIN eg_ptr_petdetails AS pd ON r.id = pd.petdetailsid
+    LEFT JOIN eg_user AS u ON u.uuid = o.uuid
+    LEFT JOIN current_holder ch ON ch.applicationnumber = r.applicationnumber
+    WHERE 1 = 1
+      AND r.tenantid NOT IN ('pb.testing')
+  orderby: ORDER BY r.tenantid, r.createdtime DESC;
