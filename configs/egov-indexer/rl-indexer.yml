@@ -1,0 +1,84 @@
+serviceMaps:
+  serviceName: rl-service
+  mappings:
+    # Create allotment index document
+    - version: 1.0
+      description: Index Rent and Lease allotment details on creation
+      topic: save-rl-allotment
+      configKey: INDEX
+      indexes:
+        - name: rlindex-v1
+          type: general
+          id: $.id, $.tenantId
+          isBulk: true
+          jsonPath: $.AllotmentDetails.*
+          timeStampField: $.auditDetails.createdTime
+          customJsonMapping:
+            Data:
+              id: $.id
+              tenantId: $.tenantId
+              propertyId: $.propertyId
+              status: $.status
+              applicationNumber: $.applicationNumber
+              previousApplicationNumber: $.previousApplicationNumber
+              applicationType: $.applicationType
+              startDate: $.startDate
+              endDate: $.endDate
+              isGSTApplicable: $.isGSTApplicable
+              isCowCessApplicable: $.isCowCessApplicable
+              isRefundApplicableOnDiscontinuation: $.isRefundApplicableOnDiscontinuation
+              termAndCondition: $.termAndCondition
+              penaltyType: $.penaltyType
+              registrationNumber: $.registrationNumber
+              tradeLicenseNumber: $.tradeLicenseNumber
+              additionalDetails: $.additionalDetails
+              ownerInfo: $.OwnerInfo
+              documents: $.Document
+              rentRevisions: $.rentRevisions
+              auditDetails: $.auditDetails
+              createdTime: $.auditDetails.createdTime
+              lastModifiedTime: $.auditDetails.lastModifiedTime
+              "@timestamp": $.auditDetails.createdTime
+
+    # Update allotment index document
+    - version: 1.0
+      description: Update Rent and Lease allotment details in the index
+      topic: update-rl-allotment
+      configKey: INDEX
+      indexes:
+        - name: rlindex-v1
+          type: general
+          id: $.id, $.tenantId
+          isBulk: true
+          jsonPath: $.AllotmentDetails.*
+          timeStampField: $.auditDetails.lastModifiedTime
+          customJsonMapping:
+            Data:
+              id: $.id
+              tenantId: $.tenantId
+              propertyId: $.propertyId
+              status: $.status
+              applicationNumber: $.applicationNumber
+              previousApplicationNumber: $.previousApplicationNumber
+              applicationType: $.applicationType
+              startDate: $.startDate
+              endDate: $.endDate
+              isGSTApplicable: $.isGSTApplicable
+              isCowCessApplicable: $.isCowCessApplicable
+              isRefundApplicableOnDiscontinuation: $.isRefundApplicableOnDiscontinuation
+              termAndCondition: $.termAndCondition
+              penaltyType: $.penaltyType
+              reasonForClosure: $.reasonForClosure
+              amountToBeDeducted: $.amountToBeDeducted
+              notesComments: $.notesComments
+              amountToBeRefund: $.amountToBeRefund
+              registrationNumber: $.registrationNumber
+              tradeLicenseNumber: $.tradeLicenseNumber
+              additionalDetails: $.additionalDetails
+              ownerInfo: $.OwnerInfo
+              documents: $.Document
+              rentRevisions: $.rentRevisions
+              auditDetails: $.auditDetails
+              createdTime: $.auditDetails.createdTime
+              lastModifiedTime: $.auditDetails.lastModifiedTime
+              "@timestamp": $.auditDetails.lastModifiedTime
