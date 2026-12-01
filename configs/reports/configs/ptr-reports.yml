@@ -1622,3 +1622,112 @@ ReportDefinitions:
       WHERE 1 = 1
         AND r.tenantid NOT IN ('pb.testing')
     orderby: ORDER BY r.tenantid, r.createdtime DESC;
+
+  - reportName: PTRSLADependencyReport
+    summary: PTR SLA Dependency Report - ULB-wise pending Pet Registration applications against configured SLA
+    version: 1.0.0
+    moduleName: rainmaker-ptr
+    sourceColumns:
+      - name: district
+        label: District
+        type: string
+        source: ptr
+        total: false
+      - name: ulbname
+        label: ULB Name
+        type: string
+        source: ptr
+        total: false
+      - name: totalpending
+        label: Total Pending
+        type: string
+        source: ptr
+        total: true
+      - name: pendingwithinsla
+        label: Pending Within SLA
+        type: string
+        source: ptr
+        total: true
+      - name: pendingbeyondsla
+        label: Pending Beyond SLA
+        type: string
+        source: ptr
+        total: true
+      - name: pendingwithoutsla
+        label: Pending Without SLA
+        type: string
+        source: ptr
+        total: true
+      - name: slabreachpercentage
+        label: SLA Breach %
+        type: string
+        source: ptr
+        total: false
+    searchParams:
+      - name: district
+        label: District
+        type: singlevaluelist
+        pattern: list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran
+        source: ptr
+        isMandatory: false
+        searchClause: AND u.district = $district
+      - name: ulb
+        label: ULB
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: ptr
+        isMandatory: false
+        searchClause: AND p.tenantid = $ulb
+    query: |
+      WITH sla_cfg AS (
+        SELECT tenantid AS cfg_tenant,
+               COALESCE(MAX(businessservicesla), 0) AS sla_ms
+        FROM eg_wf_businessservice_v2
+        WHERE businessservice = 'ptr'
+        GROUP BY tenantid
+      ),
+      wf_apps AS (
+        SELECT wf.tenantid, wf.businessid,
+               MIN(wf.createdtime) AS first_ts,
+               (array_agg(wf.status ORDER BY wf.createdtime DESC NULLS LAST,
+                                             wf.lastmodifiedtime DESC NULLS LAST,
+                                             wf.id DESC))[1] AS last_state_uuid
+        FROM eg_wf_processinstance_v2 wf
+        WHERE wf.businessservice = 'ptr'
+          AND wf.tenantid <> 'pb.testing'
+        GROUP BY wf.tenantid, wf.businessid
+      ),
+      pending AS (
+        SELECT a.tenantid, a.businessid,
+               CASE
+                 WHEN COALESCE(c.sla_ms, 0) <= 0 THEN 'NOSLA'
+                 WHEN (EXTRACT(EPOCH FROM now()) * 1000)::bigint - a.first_ts > c.sla_ms THEN 'BEYOND'
+                 ELSE 'WITHIN'
+               END AS sla_bucket
+        FROM wf_apps a
+        JOIN eg_wf_state_v2 st ON st.uuid = a.last_state_uuid
+        LEFT JOIN sla_cfg c ON c.cfg_tenant = split_part(a.tenantid, '.', 1)
+        WHERE COALESCE(st.isterminatestate, false) = false
+          AND COALESCE(st.isstartstate, false) = false
+          AND UPPER(COALESCE(st.applicationstatus, '')) NOT IN ('INITIATED', 'APPROVED', 'REJECTED', 'CANCELLED')
+          AND UPPER(COALESCE(st.state, ''))             NOT IN ('INITIATED', 'APPROVED', 'REJECTED', 'CANCELLED')
+      ),
+      ulb_map AS (
+        SELECT DISTINCT ON (ulb_code) ulb_code, district, name_of_ulb
+        FROM ulb_data
+        ORDER BY ulb_code
+      )
+      SELECT
+        COALESCE(u.district, 'UNKNOWN') AS district,
+        COALESCE(u.name_of_ulb, initcap(split_part(p.tenantid, '.', 2))) AS ulbname,
+        COUNT(*) AS totalpending,
+        SUM(CASE WHEN p.sla_bucket = 'WITHIN' THEN 1 ELSE 0 END) AS pendingwithinsla,
+        SUM(CASE WHEN p.sla_bucket = 'BEYOND' THEN 1 ELSE 0 END) AS pendingbeyondsla,
+        SUM(CASE WHEN p.sla_bucket = 'NOSLA'  THEN 1 ELSE 0 END) AS pendingwithoutsla,
+        COALESCE(ROUND(100.0 * SUM(CASE WHEN p.sla_bucket = 'BEYOND' THEN 1 ELSE 0 END)
+              / NULLIF(SUM(CASE WHEN p.sla_bucket IN ('WITHIN', 'BEYOND') THEN 1 ELSE 0 END), 0), 2), 0) AS slabreachpercentage
+      FROM pending p
+      LEFT JOIN ulb_map u ON u.ulb_code = p.tenantid
+      WHERE 1=1
+    groupby: GROUP BY COALESCE(u.district, 'UNKNOWN'), COALESCE(u.name_of_ulb, initcap(split_part(p.tenantid, '.', 2)))
+    orderby: ORDER BY district, ulbname
