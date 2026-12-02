@@ -231,3 +231,21 @@ serviceMaps:
        - jsonPath: $.services.*.tenantId
 
        - jsonPath: $.services.*.serviceRequestId
+
+ - version: 1.0
+   name: PGR
+   description: Persists Swachhata complaint ID in eg_pgr_service table
+   fromTopic: update-swachhata-pgrid
+   isTransaction: true
+   queryMaps:
+
+    - query: UPDATE eg_pgr_service SET swachhata_complaint_id=? WHERE tenantid=? AND servicerequestid=?;
+
+      basePath: services.*
+      jsonMaps:
+
+       - jsonPath: $.services.*.swachhata_complaint_id
+
+       - jsonPath: $.services.*.tenantId
+
+       - jsonPath: $.services.*.serviceRequestId
