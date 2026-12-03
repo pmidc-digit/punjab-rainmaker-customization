@@ -23,6 +23,11 @@ ReportDefinitions:
         type: string
         source: ws
         total: false
+      - name: connectiontype
+        label: Connection Type
+        type: string
+        source: ws
+        total: false
       - name: billnumber
         label: reports.ws.billnumber
         type: string
@@ -92,7 +97,7 @@ ReportDefinitions:
         isMandatory: false
         searchClause: AND payment.paymentstatus like $paymentStatus
       - name: paymentMode
-        label: paymentMode
+        label: Payment Mode
         type: singlevaluelist
         pattern: list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE NEFT
         source: pt
@@ -101,10 +106,28 @@ ReportDefinitions:
     query: >
       -- Use CTE to force query plan, compute & use CTE later
 
+      WITH sw_ct AS (
+        SELECT DISTINCT ON (k.code) k.code AS consumercode, s.connectiontype
+        FROM eg_sw_connection c
+        INNER JOIN eg_sw_service s ON s.connection_id = c.id
+        CROSS JOIN LATERAL (VALUES (c.connectionno), (c.applicationno)) AS k(code)
+        WHERE c.tenantid = $tenantid AND k.code IS NOT NULL
+        ORDER BY k.code, (CASE WHEN c.status = 'Active' THEN 0 ELSE 1 END), c.lastmodifiedtime DESC NULLS LAST
+      ),
+      ws_ct AS (
+        SELECT DISTINCT ON (k.code) k.code AS consumercode, s.connectiontype
+        FROM eg_ws_connection c
+        INNER JOIN eg_ws_service s ON s.connection_id = c.id
+        CROSS JOIN LATERAL (VALUES (c.connectionno), (c.applicationno)) AS k(code)
+        WHERE c.tenantid = $tenantid AND k.code IS NOT NULL
+        ORDER BY k.code, (CASE WHEN c.status = 'Active' THEN 0 ELSE 1 END), c.lastmodifiedtime DESC NULLS LAST
+      )
+
       select
         receiptnumber as receiptno,
         to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as receiptdate1,
         bill.businessservice as service,
+        COALESCE(sw_ct.connectiontype, ws_ct.connectiontype, 'NA') as connectiontype,
         billnumber,
         to_char((To_timestamp(bill.billdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as billdate1,
         paidby,
@@ -118,8 +141,13 @@ ReportDefinitions:
 
       inner join egcl_payment as payment on payment.id=pd.paymentid and payment.paymentstatus!='CANCELLED'
 
+      left join sw_ct on sw_ct.consumercode = bill.consumercode and bill.businessservice like 'SW%'
+
+      left join ws_ct on ws_ct.consumercode = bill.consumercode and bill.businessservice like 'WS%'
+
       where payment.tenantid=$tenantid
     orderby: order by pd.receiptdate desc
+
   - reportName: ReceiptRegisterSW_OLD
     summary: Receipt Register
     version: 1.0.0
