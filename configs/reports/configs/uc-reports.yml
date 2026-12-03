@@ -1757,108 +1757,6 @@ ReportDefinitions:
         WHERE payment.tenantid=$tenantid AND businessservice not in ('PT','TL','FIRENOC') and payment.paymentstatus != 'CANCELLED'
     groupby: group by collectorname , paymentmode
     
-   
-  - reportName: echallanReport_v2
-    decryptionPathId: MiscReceiptULB_v2
-    summary: eChallan Report
-    version: 1.0.0
-    moduleName: rainmaker-uc
-    additionalConfig:
-      print:
-        pdfPageSize: "A3"
-    sourceColumns:
-      - name: challanno
-        label: reports.uc.challanno
-        type: string
-        source: uc
-        total: false
-      - name: businessservice
-        label: reports.uc.businessservice
-        type: string
-        source: uc
-        total: false
-      - name: description
-        label: reports.uc.description
-        type: string
-        source: uc
-        total: false
-      - name: applicationstatus
-        label: reports.uc.challanstatus
-        type: string
-        source: uc
-        total: false
-      - name: collectorname
-        label: reports.uc.collectorname
-        type: string
-        source: uc
-        total: false
-      - name: status
-        label: reports.uc.billstatus
-        type: string
-        source: uc
-        total: false
-      - name: receiptnumber
-        label: reports.uc.receiptnumber
-        type: string
-        source: uc
-        total: false
-      - name: receiptdate
-        label: reports.uc.receiptdate
-        type: string
-        source: uc
-        total: false
-      - name: totalamount
-        label: reports.uc.totalamount
-        type: string
-        source: uc
-        total: true
-    searchParams:
-      - name: fromDate
-        label: reports.uc.fromDate
-        type: epoch
-        source: uc
-        isMandatory: true
-        searchClause: AND eg_echallan.createdtime >= $fromDate
-      - name: toDate
-        label: reports.uc.toDate
-        type: epoch
-        source: uc
-        isMandatory: true
-        searchClause: AND eg_echallan.createdtime <= $toDate
-      - name: businessservice
-        label: reports.uc.businessservice
-        type: singlevaluelist
-        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?moduleName=BillingService&masterName=BusinessService&tenantId=$tenantid|$.MdmsRes.BillingService.BusinessService[*].code|$.MdmsRes.BillingService.BusinessService[*].code
-        source: uc
-        wrapper: true
-        isMandatory: false
-        searchClause: AND eg_echallan.businessservice = $businessservice
-      - name: collectorname
-        label: reports.uc.collectorname
-        type: singlevaluelist
-        pattern: http://egov-hrms:8080/egov-hrms/employees/_search?tenantId=$tenantid&roles=UC_EMP|$.Employees[*].user.uuid|$.Employees[*].user.name
-        source: uc
-        wrapper: true
-        isMandatory: false
-        searchClause: AND eg_user.uuid = $collectorname
-    query: |
-        SELECT
-          eg_echallan.challanno as challanno,
-          eg_echallan.businessservice as businessservice,
-          eg_echallan.description as description,
-          eg_echallan.applicationstatus as applicationstatus,
-          eg_user.name as collectorname,
-          egcl_bill.status as status,
-          egcl_paymentdetail.receiptnumber as receiptnumber,
-          To_char((To_timestamp(egcl_paymentdetail.receiptdate / 1000) at time Zone 'Asia/Kolkata'), 'DD/MM/YYYY') as receiptdate,
-          egcl_bill.totalamount as totalamount
-        FROM eg_echallan
-        LEFT JOIN egcl_bill ON eg_echallan.challanno = egcl_bill.consumercode
-                           AND egcl_bill.tenantid = eg_echallan.tenantid
-        LEFT JOIN egcl_paymentdetail ON egcl_bill.id = egcl_paymentdetail.billid
-        LEFT JOIN eg_user ON eg_echallan.createdby = eg_user.uuid
-        WHERE eg_echallan.tenantid = $tenantid
-    orderby: ORDER BY eg_echallan.createdtime DESC
         
   - reportName: NewMiscReceiptULB_v2
     decryptionPathId: MiscReceiptULB_v2
@@ -2053,3 +1951,208 @@ ReportDefinitions:
         LEFT OUTER JOIN bank_branches on bank_branches.ifsc=payment.ifsccode 
         WHERE  payment.tenantid=$tenantid AND bill.businessservice not in ('PT','TL','FIRENOC','WS','SW','WS.ONE_TIME_FEE') and payment.paymentstatus != 'CANCELLED'
     orderby: ORDER BY paydetail.receiptdate DESC 
+
+  - reportName: echallanReport_v2
+    decryptionPathId: MiscReceiptULB_v2
+    summary: eChallan Report
+    version: 1.0.0
+    moduleName: rainmaker-uc
+    additionalConfig:
+      print:
+        pdfPageSize: "A3"
+    sourceColumns:
+      - name: ulb
+        label: reports.uc.ulb
+        type: string
+        source: uc
+        total: false
+      - name: receiptnumber
+        label: reports.uc.receiptnumber
+        type: string
+        source: uc
+        total: false
+      - name: receiptdate
+        label: reports.uc.receiptdate
+        type: string
+        source: uc
+        total: false
+      - name: g8issuedate
+        label: reports.uc.g8issuedate
+        type: string
+        source: uc
+        total: false
+      - name: g8receiptno
+        label: reports.uc.g8receiptno
+        type: string
+        source: uc
+        total: false
+      - name: receiptstatus
+        label: reports.uc.receiptstatus
+        type: string
+        source: uc
+        total: false
+      - name: businessdetails
+        label: reports.uc.businessdetails
+        type: string
+        source: uc
+        total: false
+      - name: cgst
+        label: reports.uc.cgst
+        type: string
+        source: uc
+        total: true
+      - name: tax
+        label: reports.uc.tax
+        type: string
+        source: uc
+        total: true
+      - name: fieldcollection
+        label: reports.uc.fieldcollection
+        type: string
+        source: uc
+        total: true
+      - name: sgst
+        label: reports.uc.sgst
+        type: string
+        source: uc
+        total: true
+      - name: cheque_dd_no
+        label: reports.uc.cheque_dd_no
+        type: string
+        source: uc
+        total: false
+      - name: cheque_dd_date
+        label: reports.uc.cheque_dd_date
+        type: string
+        source: uc
+        total: false
+      - name: bankname
+        label: reports.uc.bankname
+        type: string
+        source: uc
+        total: false
+      - name: branchname
+        label: reports.uc.branchname
+        type: string
+        source: uc
+        total: false
+      - name: collectiontype
+        label: reports.uc.collectiontype
+        type: string
+        source: uc
+        total: false
+      - name: collectorname
+        label: reports.uc.collectorname
+        type: string
+        source: uc
+        total: false
+      - name: totalamount
+        label: reports.uc.totalamount
+        type: string
+        source: uc
+        total: true
+      - name: paymentmode
+        label: reports.uc.paymentmode
+        type: string
+        source: uc
+        total: false
+      - name: payername
+        label: reports.uc.payername
+        type: string
+        source: uc
+        total: false
+      - name: comments
+        label: reports.uc.comments
+        type: string
+        source: uc
+        total: false
+      - name: doorno
+        label: reports.uc.doorno
+        type: string
+        source: uc
+        total: false
+      - name: buildingname
+        label: reports.uc.buildingname
+        type: string
+        source: uc
+        total: false
+      - name: street
+        label: reports.uc.street
+        type: string
+        source: uc
+        total: false
+    searchParams:
+      - name: fromDate
+        label: reports.uc.fromDate
+        type: epoch
+        source: uc
+        isMandatory: true
+        searchClause: AND egcl_paymentdetail.receiptdate >= $fromDate
+      - name: toDate
+        label: reports.uc.toDate
+        type: epoch
+        source: uc
+        isMandatory: true
+        searchClause: AND egcl_paymentdetail.receiptdate <= $toDate
+      - name: businessservice
+        label: reports.uc.businessservice
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?moduleName=BillingService&masterName=BusinessService&tenantId=$tenantid|$.MdmsRes.BillingService.BusinessService[*].code|$.MdmsRes.BillingService.BusinessService[*].code
+        source: uc
+        wrapper: true
+        isMandatory: false
+        searchClause: AND eg_echallan.businessservice = $businessservice
+      - name: collectorname
+        label: reports.uc.collectorname
+        type: singlevaluelist
+        pattern: http://egov-hrms:8080/egov-hrms/employees/_search?tenantId=$tenantid&roles=UC_EMP|$.Employees[*].user.id|$.Employees[*].user.name
+        source: uc
+        wrapper: true
+        isMandatory: false
+        searchClause: AND eg_user.id = $collectorname::INTEGER
+    query: |
+        SELECT
+            string_agg(DISTINCT egcl_bill.status, ',') AS billstatus,
+            string_agg(DISTINCT payment.paymentstatus, ',') AS receiptstatus,
+            string_agg(DISTINCT payment.tenantid, ',') AS ulb,
+            string_agg(DISTINCT egcl_bill.totalamount::text, ','::text) AS totalamount,
+            eg_echallan.challanno,
+            string_agg(DISTINCT eg_echallan.businessservice, ',') AS businessdetails,
+            string_agg(DISTINCT eg_echallan.description, ',') AS comments,
+            string_agg(DISTINCT eg_echallan.applicationstatus, ',') AS status,
+            string_agg(DISTINCT egcl_paymentdetail.receiptnumber, ',') AS receiptnumber,
+            string_agg(DISTINCT egchallan.doorno, ',') AS doorno,
+            string_agg(DISTINCT egchallan.buildingname, ',') AS buildingname,
+            string_agg(DISTINCT egchallan.street, ',') AS street,
+            string_agg(DISTINCT payment.mobilenumber, ',') AS mobilenumber,
+            string_agg(DISTINCT egcl_paymentdetail.manualreceiptnumber, ',') AS g8receiptno,
+            to_char(to_timestamp(egcl_paymentdetail.manualreceiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD/MM/YYYY') AS g8issuedate,
+            string_agg(DISTINCT payment.ifsccode, ',') AS ifsc,
+            string_agg(DISTINCT bank_branches.bank_name, ',') AS bankname,
+            string_agg(DISTINCT bank_branches.branch, ',') AS branchname,
+            string_agg(DISTINCT payment.instrumentnumber, ',') AS cheque_dd_no,
+            to_char(to_timestamp(payment.instrumentdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS cheque_dd_date,
+            string_agg(DISTINCT payment.transactionnumber, ',') AS transactionnumber,
+            string_agg(DISTINCT payment.paymentmode, ',') AS paymentmode,
+            sum(CASE WHEN bad.taxheadcode LIKE '%_CGST' THEN bad.adjustedamount ELSE 0 END) AS cgst,
+            sum(CASE WHEN bad.taxheadcode LIKE '%_SGST' THEN bad.adjustedamount ELSE 0 END) AS sgst,
+            sum(CASE WHEN bad.taxheadcode LIKE '%_TAX' THEN bad.adjustedamount ELSE 0 END) AS tax,
+            sum(CASE WHEN bad.taxheadcode LIKE '%_FEE' THEN bad.adjustedamount ELSE 0 END) AS fieldcollection,
+            string_agg(DISTINCT payment.payername, ',') AS payername,
+            string_agg(DISTINCT eg_user.name, ',') AS collectorname,
+            'System' AS collectiontype,
+            to_char(to_timestamp(egcl_paymentdetail.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD/MM/YYYY') AS receiptdate
+        FROM eg_echallan
+        JOIN egcl_bill ON eg_echallan.tenantid = egcl_bill.tenantid AND eg_echallan.challanno = egcl_bill.consumercode
+        JOIN egcl_paymentdetail ON egcl_paymentdetail.tenantid = eg_echallan.tenantid AND egcl_bill.id = egcl_paymentdetail.billid
+        JOIN eg_challan_address egchallan ON egchallan.echallanid = eg_echallan.id
+        JOIN egcl_payment payment ON payment.tenantid = eg_echallan.tenantid AND egcl_paymentdetail.paymentid = payment.id
+        JOIN egcl_billdetial billd ON billd.billid = egcl_bill.id
+        JOIN egcl_billaccountdetail bad ON bad.billdetailid = billd.id
+        LEFT JOIN bank_branches ON bank_branches.ifsc = payment.ifsccode
+        JOIN eg_user ON payment.createdby::integer = eg_user.id
+        WHERE 
+        egcl_bill.businessservice NOT IN ('PT', 'TL', 'FIRENOC', 'WS', 'SW', 'WS.ONE_TIME_FEE')
+          AND payment.paymentstatus <> 'CANCELLED' AND payment.tenantid=$tenantid 
+    groupby: GROUP BY eg_echallan.challanno, egcl_paymentdetail.receiptdate,egcl_paymentdetail.receiptnumber, payment.instrumentdate, egcl_paymentdetail.manualreceiptdate
+    orderby: ORDER BY egcl_paymentdetail.receiptdate DESC
