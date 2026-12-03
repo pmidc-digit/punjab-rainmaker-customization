@@ -1767,18 +1767,8 @@ ReportDefinitions:
       print:
         pdfPageSize: "A3"
     sourceColumns:
-      - name: totalamount
-        label: reports.uc.totalamount
-        type: string
-        source: uc
-        total: true
       - name: challanno
         label: reports.uc.challanno
-        type: string
-        source: uc
-        total: false
-      - name: status
-        label: reports.uc.status
         type: string
         source: uc
         total: false
@@ -1793,7 +1783,17 @@ ReportDefinitions:
         source: uc
         total: false
       - name: applicationstatus
-        label: reports.uc.applicationstatus
+        label: reports.uc.challanstatus
+        type: string
+        source: uc
+        total: false
+      - name: collectorname
+        label: reports.uc.collectorname
+        type: string
+        source: uc
+        total: false
+      - name: status
+        label: reports.uc.billstatus
         type: string
         source: uc
         total: false
@@ -1807,34 +1807,59 @@ ReportDefinitions:
         type: string
         source: uc
         total: false
+      - name: totalamount
+        label: reports.uc.totalamount
+        type: string
+        source: uc
+        total: true
     searchParams:
       - name: fromDate
         label: reports.uc.fromDate
         type: epoch
         source: uc
-        isMandatory: false
+        isMandatory: true
         searchClause: AND eg_echallan.createdtime >= $fromDate
       - name: toDate
         label: reports.uc.toDate
         type: epoch
         source: uc
-        isMandatory: false
+        isMandatory: true
         searchClause: AND eg_echallan.createdtime <= $toDate
+      - name: businessservice
+        label: reports.uc.businessservice
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?moduleName=BillingService&masterName=BusinessService&tenantId=$tenantid|$.MdmsRes.BillingService.BusinessService[*].code|$.MdmsRes.BillingService.BusinessService[*].code
+        source: uc
+        wrapper: true
+        isMandatory: false
+        searchClause: AND eg_echallan.businessservice = $businessservice
+      - name: collectorname
+        label: reports.uc.collectorname
+        type: singlevaluelist
+        pattern: http://egov-hrms:8080/egov-hrms/employees/_search?tenantId=$tenantid&roles=UC_EMP|$.Employees[*].user.uuid|$.Employees[*].user.name
+        source: uc
+        wrapper: true
+        isMandatory: false
+        searchClause: AND eg_user.uuid = $collectorname
     query: |
-        -- Use CTE to force query plan, compute & use CTE later
         SELECT
-        egcl_bill.status,
-        egcl_bill.totalamount,
-        eg_echallan.challanno,
-        eg_echallan.businessservice,
-        eg_echallan.description,
-        eg_echallan.applicationstatus,
-        egcl_paymentdetail.receiptnumber,
-        To_char((To_timestamp(egcl_paymentdetail.receiptdate / 1000) at time Zone 'Asia/Kolkata'), 'DD/MM/YYYY') as receiptdate
-        from eg_echallan left JOIN egcl_bill ON eg_echallan.challanno=egcl_bill.consumercode left join egcl_paymentdetail on egcl_bill.id=egcl_paymentdetail.billid 
-        where eg_echallan.tenantid=$tenantid
+          eg_echallan.challanno as challanno,
+          eg_echallan.businessservice as businessservice,
+          eg_echallan.description as description,
+          eg_echallan.applicationstatus as applicationstatus,
+          eg_user.name as collectorname,
+          egcl_bill.status as status,
+          egcl_paymentdetail.receiptnumber as receiptnumber,
+          To_char((To_timestamp(egcl_paymentdetail.receiptdate / 1000) at time Zone 'Asia/Kolkata'), 'DD/MM/YYYY') as receiptdate,
+          egcl_bill.totalamount as totalamount
+        FROM eg_echallan
+        LEFT JOIN egcl_bill ON eg_echallan.challanno = egcl_bill.consumercode
+                           AND egcl_bill.tenantid = eg_echallan.tenantid
+        LEFT JOIN egcl_paymentdetail ON egcl_bill.id = egcl_paymentdetail.billid
+        LEFT JOIN eg_user ON eg_echallan.createdby = eg_user.uuid
+        WHERE eg_echallan.tenantid = $tenantid
     orderby: ORDER BY eg_echallan.createdtime DESC
-    
+        
   - reportName: NewMiscReceiptULB_v2
     decryptionPathId: MiscReceiptULB_v2
     summary: Receipt Register Miscellaneous
