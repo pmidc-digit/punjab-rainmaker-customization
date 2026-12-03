@@ -922,3 +922,166 @@ ReportDefinitions:
       WHERE createdby = 'af2af7bb-9482-4667-a2ef-a7d8fd29181c'
     groupby: GROUP BY s.tenantid, m.keywords
     orderby: ORDER BY ulb, complaint_type
+
+  - reportName: SwachLMEwiseEmployeeReport
+    decryptionPathId: STATEPETREPORTS
+    summary: Swach LME-wise Employee Complaint Report
+    version: 1.0.0
+    moduleName: rainmaker-swach
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: employee_code
+        label: Employee Code
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: name
+        label: Name
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: mobilenumber
+        label: Mobile Number
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: ulb
+        label: ULB
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: complaintno
+        label: Complaint No
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: complainttype
+        label: Complaint Type
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: date
+        label: Complaint Date
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: source
+        label: Source
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: status
+        label: Status
+        type: string
+        source: rainmaker-swach
+        total: false
+      - name: pendingatlme
+        label: Pending At LME
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: pendingforassignment
+        label: Pending For Assignment
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: pendingforreassignment
+        label: Pending For Reassignment
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: rejected
+        label: Rejected
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: resolved
+        label: Resolved
+        type: string
+        source: rainmaker-swach
+        total: true
+      - name: total
+        label: Total
+        type: string
+        source: rainmaker-swach
+        total: true
+    searchParams:
+      - name: employeeCode
+        label: Employee Code
+        type: string
+        source: rainmaker-swach
+        isMandatory: false
+        searchClause: AND employee_code = $employeeCode
+      - name: ulb
+        label: ULB
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: pt
+        wrapper: true
+        isMandatory: false
+        searchClause: AND tenantid = $ulb
+      - name: appstatus
+        label: Status
+        type: singlevaluelist
+        pattern: 'list://PENDINGATLME:Pending at LME,PENDINGFORASSIGNMENT:Pending for assignment,PENDINGFORREASSIGNMENT:Pending for reassignment,REJECTED:Rejected,RESOLVED:Resolved'
+        source: rainmaker-swach
+        isMandatory: false
+        searchClause: AND applicationstatus = $appstatus
+      - name: fromDate
+        label: From Date
+        type: epoch
+        source: rainmaker-swach
+        isMandatory: false
+        searchClause: AND created_time >= $fromDate
+      - name: toDate
+        label: To Date
+        type: epoch
+        source: rainmaker-swach
+        isMandatory: false
+        searchClause: AND created_time <= $toDate
+    query: >
+      WITH lme_complaints AS (
+        SELECT DISTINCT
+          h.code                 AS employee_code,
+          u.name                 AS name,
+          u.mobilenumber         AS mobilenumber,
+          ss.tenantid            AS tenantid,
+          ss.servicerequestid    AS complaintno,
+          ss.servicecode         AS servicecode,
+          ss.applicationstatus   AS applicationstatus,
+          ss.source              AS source,
+          ss.createdtime         AS created_time
+        FROM eg_wf_processinstance_v2 p
+        INNER JOIN eg_wf_assignee_v2 a   ON a.processinstanceid = p.id
+        INNER JOIN eg_hrms_employee h    ON h.uuid = a.assignee
+        INNER JOIN eg_user u             ON u.uuid = h.uuid
+        INNER JOIN eg_swach_service_v2 ss ON ss.servicerequestid = p.businessid
+                                         AND ss.tenantid = p.tenantid
+        WHERE p.businessservice = 'SBMR'
+          AND p.latest = 'true'
+          AND ss.tenantid <> 'pb.testing'
+      )
+      SELECT
+        employee_code,
+        name,
+        mobilenumber,
+        tenantid,
+        initcap(split_part(tenantid, '.', 2)) AS ulb,
+        complaintno,
+        regexp_replace(servicecode, '([a-z])([A-Z])', '\1 \2', 'g') AS complainttype,
+        to_char((to_timestamp(created_time / 1000) AT TIME ZONE 'Asia/Kolkata'), 'DD-MM-YYYY') AS date,
+        source,
+        initcap(applicationstatus) AS status,
+        applicationstatus,
+        created_time,
+        CASE WHEN applicationstatus = 'PENDINGATLME' THEN 1 ELSE 0 END AS pendingatlme,
+        CASE WHEN applicationstatus = 'PENDINGFORASSIGNMENT' THEN 1 ELSE 0 END AS pendingforassignment,
+        CASE WHEN applicationstatus = 'PENDINGFORREASSIGNMENT' THEN 1 ELSE 0 END AS pendingforreassignment,
+        CASE WHEN applicationstatus = 'REJECTED' THEN 1 ELSE 0 END AS rejected,
+        CASE WHEN applicationstatus = 'RESOLVED' THEN 1 ELSE 0 END AS resolved,
+        1 AS total
+      FROM lme_complaints
+      WHERE 1=1
+    orderby: ORDER BY employee_code, created_time DESC
