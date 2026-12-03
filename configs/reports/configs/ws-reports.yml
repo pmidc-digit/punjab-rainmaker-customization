@@ -106,35 +106,28 @@ ReportDefinitions:
     query: >
       -- Use CTE to force query plan, compute & use CTE later
 
-      WITH conn_type AS (
-        SELECT DISTINCT ON (x.svc, x.consumercode) x.svc, x.consumercode, x.connectiontype
-        FROM (
-          SELECT 'SW' AS svc, c.connectionno AS consumercode, s.connectiontype, c.status, c.lastmodifiedtime
-          FROM eg_sw_connection c INNER JOIN eg_sw_service s ON s.connection_id = c.id
-          WHERE c.tenantid = $tenantid AND c.connectionno IS NOT NULL
-          UNION ALL
-          SELECT 'SW', c.applicationno, s.connectiontype, c.status, c.lastmodifiedtime
-          FROM eg_sw_connection c INNER JOIN eg_sw_service s ON s.connection_id = c.id
-          WHERE c.tenantid = $tenantid AND c.applicationno IS NOT NULL
-          UNION ALL
-          SELECT 'WS', c.connectionno, s.connectiontype, c.status, c.lastmodifiedtime
-          FROM eg_ws_connection c INNER JOIN eg_ws_service s ON s.connection_id = c.id
-          WHERE c.tenantid = $tenantid AND c.connectionno IS NOT NULL
-          UNION ALL
-          SELECT 'WS', c.applicationno, s.connectiontype, c.status, c.lastmodifiedtime
-          FROM eg_ws_connection c INNER JOIN eg_ws_service s ON s.connection_id = c.id
-          WHERE c.tenantid = $tenantid AND c.applicationno IS NOT NULL
-        ) x
-        ORDER BY x.svc, x.consumercode,
-                 (CASE WHEN x.status = 'Active' THEN 0 ELSE 1 END),
-                 x.lastmodifiedtime DESC NULLS LAST
+      WITH sw_ct AS (
+        SELECT DISTINCT ON (k.code) k.code AS consumercode, s.connectiontype
+        FROM eg_sw_connection c
+        INNER JOIN eg_sw_service s ON s.connection_id = c.id
+        CROSS JOIN LATERAL (VALUES (c.connectionno), (c.applicationno)) AS k(code)
+        WHERE c.tenantid = $tenantid AND k.code IS NOT NULL
+        ORDER BY k.code, (CASE WHEN c.status = 'Active' THEN 0 ELSE 1 END), c.lastmodifiedtime DESC NULLS LAST
+      ),
+      ws_ct AS (
+        SELECT DISTINCT ON (k.code) k.code AS consumercode, s.connectiontype
+        FROM eg_ws_connection c
+        INNER JOIN eg_ws_service s ON s.connection_id = c.id
+        CROSS JOIN LATERAL (VALUES (c.connectionno), (c.applicationno)) AS k(code)
+        WHERE c.tenantid = $tenantid AND k.code IS NOT NULL
+        ORDER BY k.code, (CASE WHEN c.status = 'Active' THEN 0 ELSE 1 END), c.lastmodifiedtime DESC NULLS LAST
       )
 
       select
         receiptnumber as receiptno,
         to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as receiptdate1,
         bill.businessservice as service,
-        COALESCE(ct.connectiontype, 'NA') as connectiontype,
+        COALESCE(sw_ct.connectiontype, ws_ct.connectiontype, 'NA') as connectiontype,
         billnumber,
         to_char((To_timestamp(bill.billdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as billdate1,
         paidby,
@@ -148,7 +141,9 @@ ReportDefinitions:
 
       inner join egcl_payment as payment on payment.id=pd.paymentid and payment.paymentstatus!='CANCELLED'
 
-      left join conn_type ct on ct.consumercode = bill.consumercode and ct.svc = split_part(bill.businessservice,'.',1)
+      left join sw_ct on sw_ct.consumercode = bill.consumercode and bill.businessservice like 'SW%'
+
+      left join ws_ct on ws_ct.consumercode = bill.consumercode and bill.businessservice like 'WS%'
 
       where payment.tenantid=$tenantid
     orderby: order by pd.receiptdate desc
