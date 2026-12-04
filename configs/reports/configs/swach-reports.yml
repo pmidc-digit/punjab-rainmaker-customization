@@ -357,6 +357,7 @@ ReportDefinitions:
       WHERE sc.tenantid != 'pb.testing'
     groupby: GROUP BY tenantid,ulb.district
     orderby: ORDER BY tenantid
+
   - reportName: SwachStateDescriptionReport_v2
     decryptionPathId: DescriptionReport_v2
     summary: Fetches state description wise reports 
@@ -471,78 +472,55 @@ ReportDefinitions:
       isMandatory: false
       searchClause: AND ess.applicationstatus=$appstatus
     query: |
-      WITH ranked_assignments AS (
-        SELECT
-          p.businessid                                AS servicerequestid,
-          a.assignee::text                            AS assignee_uuid,
-          COALESCE(p.lastmodifiedtime, p.createdtime) AS asg_time,
-          ROW_NUMBER() OVER (
-            PARTITION BY p.businessid
-            ORDER BY COALESCE(p.lastmodifiedtime, p.createdtime) DESC
-          ) AS rn
-        FROM public.eg_wf_processinstance_v2 p
-        JOIN public.eg_wf_assignee_v2 a
-          ON a.processinstanceid = p.id
-        WHERE a.assignee IS NOT NULL AND a.assignee <> ''
-      ),
-      assignee_two AS (
-        SELECT
-          servicerequestid,
-          MAX(CASE WHEN rn = 1 THEN assignee_uuid END) AS lastassignedto_uuid
-        FROM ranked_assignments
-        GROUP BY servicerequestid
-      )
       SELECT DISTINCT ON (ess.servicerequestid)
           (CASE
              WHEN ua.name IS NULL THEN '30048|23/xn3x2FAxn8vYAN0IdplsOxaE='
              ELSE ua.name
            END) AS lastassignedto,
-      
           initcap(split_part(ess.tenantid, '.', 2)) AS "ULB",
-      
           (
             SELECT dmap_def.name
             FROM (VALUES tbl_def_dept) AS dmap_def(name, code)
             JOIN (VALUES tbl_dept) AS dmap(servicecode, department, slahours)
               ON dmap.servicecode = ess.servicecode
              AND dmap_def.code    = dmap.department
+            LIMIT 1
           ) AS department,
-      
           regexp_replace(ess.servicecode, '([a-z])([A-Z])', '\1 \2','g') AS servicecode,
           ess.servicerequestid AS complaintNo,
           to_char(to_timestamp(TRUNC(CAST(ess.createdtime AS bigint) / 1000)), 'DD/MM/YYYY') AS date,
-      
           (CASE
              WHEN creator.name IS NULL THEN '30048|23/xn3x2FAxn8vYAN0IdplsOxaE='
              ELSE creator.name
            END) AS name,
           creator.mobilenumber AS mobileno,
-      
           esa.landmark AS landmark,
-          (esa.doorno||', '||esa.plotno||', '||esa.buildingname||', '||esa.street) AS address,
-      
+          concat_ws(', ', esa.doorno, esa.plotno, esa.buildingname, esa.street) AS address,
           ess.description,
           ess.source,
           ess.tenantid,
           initcap(ess.applicationstatus) AS status,
           to_char((to_timestamp(ess.createdtime/1000) AT TIME ZONE 'Asia/Kolkata'),'DD-MM-YYYY') AS actiondate
-      
       FROM public.eg_swach_service_v2 AS ess
       LEFT OUTER JOIN public.eg_swach_address_v2 AS esa
         ON ess.id = esa.parentid
-      
       LEFT OUTER JOIN public.eg_user AS creator
         ON creator.uuid::text = ess.createdby
-      
-      LEFT OUTER JOIN assignee_two AS atwo
-        ON atwo.servicerequestid = ess.servicerequestid
-      
+      LEFT JOIN LATERAL (
+        SELECT a.assignee::text AS assignee_uuid
+        FROM public.eg_wf_processinstance_v2 p
+        JOIN public.eg_wf_assignee_v2 a
+          ON a.processinstanceid = p.id
+        WHERE p.businessid = ess.servicerequestid
+          AND a.assignee IS NOT NULL
+          AND a.assignee <> ''
+        ORDER BY COALESCE(p.lastmodifiedtime, p.createdtime) DESC
+        LIMIT 1
+      ) AS atwo ON TRUE
       LEFT OUTER JOIN public.eg_user AS ua
-        ON ua.uuid::text = atwo.lastassignedto_uuid
-      
+        ON ua.uuid::text = atwo.assignee_uuid
       WHERE ess.tenantid <> 'pb.testing'
-      
-    orderby: ORDER BY ess.servicerequestid, ess.createdtime DESC; 
+    orderby: ORDER BY ess.servicerequestid, ess.createdtime DESC;
 
 
   - reportName: Detailed_Attendance_report_swach
