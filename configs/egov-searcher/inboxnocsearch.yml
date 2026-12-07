@@ -280,3 +280,69 @@ SearchDefinitions:
         jsonFormat: {"ResponseInfo": {},"Noc": []}
         outJsonPath: $.Noc
         responseInfoPath: $.ResponseInfo
+    - name: inboxnoctenantwiseapplnsearch
+      query:
+        baseQuery: |
+          Select row_to_json(result) from (
+            select noc.tenantid, noc.applicationno, pi.status as status_id
+            from eg_noc as noc
+            INNER JOIN eg_wf_processinstance_v2 pi ON pi.businessid = noc.applicationno
+            LEFT JOIN eg_wf_assignee_v2 assg ON pi.id = assg.processinstanceid
+            LEFT JOIN eg_noc_owner owner ON owner.nocid = noc.id
+            LEFT JOIN eg_noc_details nd ON nd.nocid = noc.id
+            LEFT JOIN LATERAL (
+              SELECT COALESCE(nd.additionaldetails->>'isMigrationTrue', 'false') AS ismigrationtrue
+            ) mig ON TRUE
+            $where
+            AND pi.latest = TRUE
+            GROUP BY noc.tenantid, noc.applicationno, pi.status
+            ORDER BY MAX(noc.createdtime) DESC
+            $pagination
+          ) result
+        groupBy:
+        orderBy:
+      searchParams:
+        condition: AND
+        params:
+          - name: noc.tenantid
+            isMandatory: true
+            operator: ILIKE
+            jsonPath: $.searchCriteria.tenantId
+          - name: noc.tenantid
+            isMandatory: false
+            operator: NE
+            jsonPath: $.searchCriteria.excludeTenantId
+          - name: noc.id
+            isMandatory: false
+            jsonPath: $.searchCriteria.id
+          - name: pi.status
+            isMandatory: false
+            jsonPath: $.searchCriteria.status
+            operator: IN
+          - name: noc.applicationNo
+            isMandatory: false
+            jsonPath: $.searchCriteria.applicationNo
+          - name: pi.businessservice
+            isMandatory: false
+            jsonPath: $.searchCriteria.businessservice
+          - name: assg.assignee
+            isMandatory: false
+            jsonPath: $.searchCriteria.assignee
+          - name: noc.createdby
+            isMandatory: false
+            jsonPath: $.searchCriteria.userid
+            operator: IN
+          - name: owner.uuid
+            isMandatory: false
+            jsonPath: $.searchCriteria.ownerUuid
+            operator: IN
+          - name: mig.ismigrationtrue
+            isMandatory: false
+            jsonPath: $.searchCriteria.isMigrationTrue
+        pagination:
+          noOfRecords: $.searchCriteria.noOfRecords
+          offset: $.searchCriteria.offset
+      output:
+        jsonFormat: {"ResponseInfo": {},"Noc": []}
+        outJsonPath: $.Noc
+        responseInfoPath: $.ResponseInfo
