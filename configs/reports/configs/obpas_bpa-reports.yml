@@ -322,7 +322,7 @@ ReportDefinitions:
           cash_amount, cheque_amount, card_amount, dd_amount, neft_amount, rtgs_amount, online_amount, amountpaid
       FROM unique_transactions
       WHERE 1=1
-  orderby: ORDER BY applicationno, createdtime DESC
+  orderby: ORDER BY applicationno, createdtime DESC;
 
 - reportName: SLAReportbpa
   decryptionPathId: LAYOUTREPORTS
@@ -515,7 +515,7 @@ ReportDefinitions:
       LEFT JOIN assignee_details ad ON n.applicationno = ad.businessid
       WHERE UPPER(COALESCE(ls.applicationstatus, '')) NOT IN ('CITIZEN_APPROVAL_INPROCESS','PENDING_APPL_FEE','INITIATED') and n.tenantid != 'pb.testing'
       AND (n.additionaldetails->>'isMigrationTrue' IS NULL OR n.additionaldetails->>'isMigrationTrue' != 'true')
-  orderby:  ORDER BY n.applicationno,n.createdtime DESC
+  orderby:  ORDER BY n.applicationno,n.createdtime DESC;
 
 - reportName: ReceiptRegisterbpa
   decryptionPathId: LAYOUTREPORTS
@@ -794,7 +794,7 @@ ReportDefinitions:
              'LEVEL4_VERIFICATION_PENDING','MC_VERIFICATION_PENDING','MTPHQ_APPROVAL_PENDING',
              'PENDINGINITIALVERIFICATION','PENDINGVERIFICATION','STP_VERIFICATION_PENDING','STPHQ_APPROVAL_PENDING') 
              and (bpa.additionaldetails->>'isMigrationTrue' IS NULL OR bpa.additionaldetails->>'isMigrationTrue' != 'true')
-  groupby: GROUP BY eg_bpa_buildingplan.tenantid,ulb_data.district
+  groupby: GROUP BY eg_bpa_buildingplan.tenantid,ulb_data.district;
   
 - reportName: officers_with_highest_pendency
   summary: Top 7 officers with Highest Pendency
@@ -890,7 +890,7 @@ ReportDefinitions:
          designation_code as Officer_Designation,
          pending_files 
        FROM merged where  designation_code <> 'Clerk'
-  orderby:  ORDER BY pending_files DESC limit 7
+  orderby:  ORDER BY pending_files DESC limit 7;
 
 - reportName: officers_wise_pendency
   summary: officers wise  Pendency Trend Analysis - Last 7 Days
@@ -1031,7 +1031,7 @@ ReportDefinitions:
         COALESCE(businessservice, 'UNKNOWN') AS businessservice
       FROM agg where 1=1
   groupby:  GROUP BY designation_code, businessservice
-  orderby:  ORDER BY officer_designation
+  orderby:  ORDER BY officer_designation;
 
 - reportName: BeyondTimelineSummary
   summary: Summary of district-ulb wise application which breached its SLA
@@ -1148,7 +1148,7 @@ ReportDefinitions:
       JOIN ulb_data u ON sc.tenantid = u.ulb_code
       JOIN ulb_latest_activity ula ON u.ulb_code = ula.tenantid where 1=1
   groupby: GROUP BY u.district, u.name_of_ulb , ula.current_status                
-  orderby: ORDER BY u.district, u.name_of_ulb DESC      
+  orderby: ORDER BY u.district, u.name_of_ulb DESC;
 
 - reportName: DetailedListBeyondTimelineSummary
   summary: Summary of district-ulb wise application which breached its SLA
@@ -1276,7 +1276,7 @@ ReportDefinitions:
           FROM sla_calculation sc
           JOIN ulb_data u ON sc.tenantid = u.ulb_code
           WHERE sc.sla_status = 'BREACHED'
-  orderby: ORDER BY u.district, u.name_of_ulb,sc.applicationstatus,sc.uuid DESC      
+  orderby: ORDER BY u.district, u.name_of_ulb,sc.applicationstatus,sc.uuid DESC;      
 
 - reportName: FilesNearTimelineBreachSummary
   summary: Summary list of district-ulb wise application upcoming  breached its SLA for next 7 days 
@@ -1439,7 +1439,7 @@ ReportDefinitions:
           JOIN params p ON TRUE    
              WHERE 1=1 
   groupby: GROUP BY u.district, u.name_of_ulb
-  orderby: ORDER BY u.district, u.name_of_ulb DESC   
+  orderby: ORDER BY u.district, u.name_of_ulb DESC;   
 
 - reportName: DetailedFilesNearTimelineBreach
   summary: Detailed File List of District-ULB wise Application Upcoming  Breached its SLA for next 7 days 
@@ -1620,7 +1620,7 @@ ReportDefinitions:
           FROM upcoming_breaches ub 
           JOIN ulb_data u ON ub.tenantid = u.ulb_code where 1=1
   groupby: GROUP BY u.district, u.name_of_ulb,ub.applicationstatus,ub.uuid
-  orderby: ORDER BY u.district, u.name_of_ulb ,ub.applicationstatus,ub.uuid DESC        
+  orderby: ORDER BY u.district, u.name_of_ulb ,ub.applicationstatus,ub.uuid DESC;        
 
 - reportName: UserLoginDetailReportBPA
   decryptionPathId: LAYOUTREPORTS
@@ -1840,7 +1840,7 @@ ReportDefinitions:
       )
       AND u.login_time > (now() - INTERVAL '2 days')
           
-  orderby: ORDER BY u.user_id, u.login_time DESC          
+  orderby: ORDER BY u.user_id, u.login_time DESC;          
 
 
   ReportDefinitions:
@@ -1895,7 +1895,7 @@ ReportDefinitions:
           COUNT(*)                                        AS total_count
           from edcr_cross_ulb_result
   groupby: GROUP BY ulb_schema,applicant_name,mobilenumber          
-  orderby: ORDER BY employee_name
+  orderby: ORDER BY employee_name;
 
 - reportName: Filesubmissionsummaryreport
   summary: File Submission Summary Report 
@@ -3012,6 +3012,7 @@ ReportDefinitions:
   additionalConfig:
     print:
       pdfPageSize: A4
+  # total is false everywhere: subtotal and Grand Total rows come from SQL
   sourceColumns:
     - name: district_sno
       label: "#"
@@ -3039,135 +3040,110 @@ ReportDefinitions:
       label: Building Plan - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: bpa_approved
       label: Building Plan - Approved
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: bpa_pending
       label: Building Plan - Pending
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: bpa_within_timeline
-      label: Building Plan - Within Timeline
+      label: Building Plan - Pending Details - Within Timeline
       type: number
       source: obpas_bpa
-      total: true
-    - name: bpa_beyond_timeline
-      label: Building Plan - Beyond Timeline
-      type: number
-      source: obpas_bpa
-      total: true
+      total: false
 
     # --- Module 2: NOC ---
     - name: noc_total
       label: NOC - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: noc_approved
       label: NOC - Approved
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: noc_pending
       label: NOC - Pending
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: noc_within_timeline
-      label: NOC - Within Timeline
+      label: NOC - Pending Details - Within Timeline
       type: number
       source: obpas_bpa
-      total: true
-    - name: noc_beyond_timeline
-      label: NOC - Beyond Timeline
-      type: number
-      source: obpas_bpa
-      total: true
+      total: false
 
     # --- Module 3: CLU ---
     - name: clu_total
       label: CLU - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: clu_approved
       label: CLU - Approved
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: clu_pending
       label: CLU - Pending
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: clu_within_timeline
-      label: CLU - Within Timeline
+      label: CLU - Pending Details - Within Timeline
       type: number
       source: obpas_bpa
-      total: true
-    - name: clu_beyond_timeline
-      label: CLU - Beyond Timeline
-      type: number
-      source: obpas_bpa
-      total: true
+      total: false
 
     # --- Module 4: Layout ---
     - name: layout_total
       label: Layout - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: layout_approved
       label: Layout - Approved
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: layout_pending
       label: Layout - Pending
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: layout_within_timeline
-      label: Layout - Within Timeline
+      label: Layout - Pending Details - Within Timeline
       type: number
       source: obpas_bpa
-      total: true
-    - name: layout_beyond_timeline
-      label: Layout - Beyond Timeline
-      type: number
-      source: obpas_bpa
-      total: true
+      total: false
 
     # --- Total Across All Modules ---
     - name: total_submitted
       label: Total - Files Submitted
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: total_approved
       label: Total - Approved
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: total_pending
       label: Total - Pending
       type: number
       source: obpas_bpa
-      total: true
+      total: false
     - name: total_within_timeline
-      label: Total - Within Timeline
+      label: Total - Pending Details - Within Timeline
       type: number
       source: obpas_bpa
-      total: true
-    - name: total_beyond_timeline
-      label: Total - Beyond Timeline
-      type: number
-      source: obpas_bpa
-      total: true
+      total: false
 
   searchParams:
     - name: district
@@ -3308,12 +3284,9 @@ ReportDefinitions:
             app.module,
             app.file_category,
             CASE 
-                WHEN app.file_category = 'PENDING' THEN
-                    CASE 
-                        WHEN (EXTRACT(EPOCH FROM NOW()) * 1000 - COALESCE(ws.sla_start_time, app.app_createdtime)) > COALESCE(ws.sla_limit, 2592000000)
-                        THEN 'BEYOND_TIMELINE'
-                        ELSE 'WITHIN_TIMELINE'
-                    END
+                WHEN app.file_category = 'PENDING'
+                     AND ((EXTRACT(EPOCH FROM NOW()) * 1000 - COALESCE(ws.sla_start_time, app.app_createdtime)) > COALESCE(ws.sla_limit, 2592000000)) IS NOT TRUE
+                THEN 'WITHIN_TIMELINE'
                 ELSE NULL
             END AS timeline_status
         FROM all_applications app
@@ -3330,35 +3303,30 @@ ReportDefinitions:
             COUNT(DISTINCT CASE WHEN ca.module = 'BPA' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS bpa_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'BPA' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS bpa_pending,
             COUNT(DISTINCT CASE WHEN ca.module = 'BPA' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS bpa_within_timeline,
-            COUNT(DISTINCT CASE WHEN ca.module = 'BPA' AND ca.timeline_status = 'BEYOND_TIMELINE' THEN ca.applicationno END) AS bpa_beyond_timeline,
 
             -- NOC
             COUNT(DISTINCT CASE WHEN ca.module = 'NOC' THEN ca.applicationno END) AS noc_total,
             COUNT(DISTINCT CASE WHEN ca.module = 'NOC' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS noc_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'NOC' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS noc_pending,
             COUNT(DISTINCT CASE WHEN ca.module = 'NOC' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS noc_within_timeline,
-            COUNT(DISTINCT CASE WHEN ca.module = 'NOC' AND ca.timeline_status = 'BEYOND_TIMELINE' THEN ca.applicationno END) AS noc_beyond_timeline,
 
             -- CLU
             COUNT(DISTINCT CASE WHEN ca.module = 'CLU' THEN ca.applicationno END) AS clu_total,
             COUNT(DISTINCT CASE WHEN ca.module = 'CLU' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS clu_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'CLU' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS clu_pending,
             COUNT(DISTINCT CASE WHEN ca.module = 'CLU' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS clu_within_timeline,
-            COUNT(DISTINCT CASE WHEN ca.module = 'CLU' AND ca.timeline_status = 'BEYOND_TIMELINE' THEN ca.applicationno END) AS clu_beyond_timeline,
 
             -- Layout
             COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' THEN ca.applicationno END) AS layout_total,
             COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS layout_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS layout_pending,
             COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS layout_within_timeline,
-            COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' AND ca.timeline_status = 'BEYOND_TIMELINE' THEN ca.applicationno END) AS layout_beyond_timeline,
 
             -- Total Across All Modules
             COUNT(DISTINCT ca.applicationno) AS total_submitted,
             COUNT(DISTINCT CASE WHEN ca.file_category = 'APPROVED' THEN ca.applicationno END) AS total_approved,
             COUNT(DISTINCT CASE WHEN ca.file_category = 'PENDING' THEN ca.applicationno END) AS total_pending,
-            COUNT(DISTINCT CASE WHEN ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS total_within_timeline,
-            COUNT(DISTINCT CASE WHEN ca.timeline_status = 'BEYOND_TIMELINE' THEN ca.applicationno END) AS total_beyond_timeline
+            COUNT(DISTINCT CASE WHEN ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS total_within_timeline
 
         FROM ulb_data u
         LEFT JOIN classified_applications ca ON u.ulb_code = ca.tenantid
@@ -3370,45 +3338,50 @@ ReportDefinitions:
     )
     SELECT 
         CASE 
-            WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb) = 1 
-            THEN DENSE_RANK() OVER (ORDER BY s.district)::text 
-            ELSE '' 
+            WHEN GROUPING(s.ulb_code) = 0
+                 AND ROW_NUMBER() OVER (PARTITION BY s.district, GROUPING(s.ulb_code) ORDER BY s.name_of_ulb) = 1
+            THEN DENSE_RANK() OVER (PARTITION BY GROUPING(s.district) ORDER BY s.district)::text
+            ELSE ''
         END AS district_sno,
         CASE 
-            WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb) = 1 
-            THEN s.district 
-            ELSE '' 
+            WHEN GROUPING(s.ulb_code) = 0
+                 AND ROW_NUMBER() OVER (PARTITION BY s.district, GROUPING(s.ulb_code) ORDER BY s.name_of_ulb) = 1
+            THEN s.district
+            ELSE ''
         END AS district,
-        ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb)::int AS ulb_sno,
-        s.name_of_ulb AS name_of_ulb,
-        s.bpa_total,
-        s.bpa_approved,
-        s.bpa_pending,
-        s.bpa_within_timeline,
-        s.bpa_beyond_timeline,
-        s.noc_total,
-        s.noc_approved,
-        s.noc_pending,
-        s.noc_within_timeline,
-        s.noc_beyond_timeline,
-        s.clu_total,
-        s.clu_approved,
-        s.clu_pending,
-        s.clu_within_timeline,
-        s.clu_beyond_timeline,
-        s.layout_total,
-        s.layout_approved,
-        s.layout_pending,
-        s.layout_within_timeline,
-        s.layout_beyond_timeline,
-        s.total_submitted,
-        s.total_approved,
-        s.total_pending,
-        s.total_within_timeline,
-        s.total_beyond_timeline
+        CASE 
+            WHEN GROUPING(s.ulb_code) = 0
+            THEN ROW_NUMBER() OVER (PARTITION BY GROUPING(s.ulb_code) ORDER BY s.district, s.name_of_ulb)::int
+        END AS ulb_sno,
+        CASE 
+            WHEN GROUPING(s.district) = 1 THEN 'Grand Total'
+            WHEN GROUPING(s.ulb_code) = 1 THEN 'Total of ' || s.district
+            ELSE s.name_of_ulb
+        END AS name_of_ulb,
+        SUM(s.bpa_total)::bigint AS bpa_total,
+        SUM(s.bpa_approved)::bigint AS bpa_approved,
+        SUM(s.bpa_pending)::bigint AS bpa_pending,
+        SUM(s.bpa_within_timeline)::bigint AS bpa_within_timeline,
+        SUM(s.noc_total)::bigint AS noc_total,
+        SUM(s.noc_approved)::bigint AS noc_approved,
+        SUM(s.noc_pending)::bigint AS noc_pending,
+        SUM(s.noc_within_timeline)::bigint AS noc_within_timeline,
+        SUM(s.clu_total)::bigint AS clu_total,
+        SUM(s.clu_approved)::bigint AS clu_approved,
+        SUM(s.clu_pending)::bigint AS clu_pending,
+        SUM(s.clu_within_timeline)::bigint AS clu_within_timeline,
+        SUM(s.layout_total)::bigint AS layout_total,
+        SUM(s.layout_approved)::bigint AS layout_approved,
+        SUM(s.layout_pending)::bigint AS layout_pending,
+        SUM(s.layout_within_timeline)::bigint AS layout_within_timeline,
+        SUM(s.total_submitted)::bigint AS total_submitted,
+        SUM(s.total_approved)::bigint AS total_approved,
+        SUM(s.total_pending)::bigint AS total_pending,
+        SUM(s.total_within_timeline)::bigint AS total_within_timeline
     FROM ulb_summary s
     WHERE 1=1
-  orderby: ORDER BY s.district, s.name_of_ulb
+  # GROUP BY sits here so the District/ULB search clauses are applied before totalling
+  orderby: GROUP BY GROUPING SETS ((s.district, s.ulb_code, s.name_of_ulb), (s.district), ()) HAVING COUNT(*) > 0 ORDER BY GROUPING(s.district), s.district, GROUPING(s.ulb_code), s.name_of_ulb;
 
 - reportName: ULBWiseBPAApplicationStatusReport
   decryptionPathId: LAYOUTREPORTS
