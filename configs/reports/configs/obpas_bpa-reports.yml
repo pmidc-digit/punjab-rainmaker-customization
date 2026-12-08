@@ -3541,7 +3541,7 @@ ReportDefinitions:
   moduleName: rainmaker-obpas_bpa
   additionalConfig:
     print:
-      pdfPageSize: A2
+      pdfPageSize: A4
   sourceColumns:
     - name: district_sno
       label: "#"
@@ -3563,27 +3563,111 @@ ReportDefinitions:
       type: string
       source: obpas_bpa
       total: false
-    - name: ulb_approved_count
+
+    # --- ULB Totals per Module ---
+    - name: bpa_ulb_approved
+      label: Building Plan - Total Approved in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: bpa_ulb_pending
+      label: Building Plan - Total Pending in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: noc_ulb_approved
+      label: NOC - Total Approved in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: noc_ulb_pending
+      label: NOC - Total Pending in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: clu_ulb_approved
+      label: CLU - Total Approved in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: clu_ulb_pending
+      label: CLU - Total Pending in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: layout_ulb_approved
+      label: Layout - Total Approved in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: layout_ulb_pending
+      label: Layout - Total Pending in ULB
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: total_ulb_approved
       label: Total Approved Applications in ULB
       type: string
       source: obpas_bpa
       total: false
-    - name: ulb_pending_count
+    - name: total_ulb_pending
       label: Total Pending Applications in ULB
       type: string
       source: obpas_bpa
       total: false
+
+    # --- Designation-wise Pending per Module ---
     - name: designation_role
       label: Designation
       type: string
       source: obpas_bpa
       total: false
-    - name: role_pending_count
-      label: Designation-wise Pending Applications
+    - name: bpa_role_pending
+      label: Building Plan - Designation Pending
       type: number
       source: obpas_bpa
       total: true
+    - name: noc_role_pending
+      label: NOC - Designation Pending
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: clu_role_pending
+      label: CLU - Designation Pending
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: layout_role_pending
+      label: Layout - Designation Pending
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: total_role_pending
+      label: Total - Designation Pending
+      type: number
+      source: obpas_bpa
+      total: true
+
   searchParams:
+    - name: fromDate
+      label: From Date
+      type: epoch
+      source: obpas_bpa
+      isMandatory: true
+      searchClause: AND 1=1
+    - name: toDate
+      label: To Date
+      type: epoch
+      source: obpas_bpa
+      isMandatory: true
+      searchClause: AND 1=1
+    - name: ulbtype
+      label: ULB Type
+      type: singlevaluelist
+      pattern: 'list://Municipal Corporation:Municipal Corporation,Municipal Council:Municipal Council,Nagar Panchayat:Nagar Panchayat,Improvement Trust:Improvement Trust'
+      source: obpas_bpa
+      isMandatory: false
+      searchClause: AND j.ulb_type = $ulbtype
     - name: district
       label: District
       type: singlevaluelist
@@ -3598,6 +3682,7 @@ ReportDefinitions:
       source: obpas_bpa
       isMandatory: false
       searchClause: AND j.ulb_code = $ulb
+
   query: |
       WITH levels (designation, level_order) AS (
           VALUES
@@ -3732,6 +3817,8 @@ ReportDefinitions:
           LEFT JOIN approved_last al ON al.businessid = b.applicationno AND UPPER(TRIM(b.status)) = 'APPROVED'
           WHERE b.tenantid != 'pb.testing'
             AND b.applicationno LIKE 'PB-%'
+            AND b.createdtime >= $fromDate
+            AND b.createdtime <= $toDate
             AND (b.additionaldetails IS NULL OR b.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(b.status)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'REJECTED', 'CANCELLED')
           GROUP BY 1, 2
@@ -3751,6 +3838,8 @@ ReportDefinitions:
           WHERE n.tenantid != 'pb.testing'
             AND n.applicationno LIKE 'PB-%'
             AND n.applicationno NOT LIKE 'PB/%'
+            AND n.createdtime >= $fromDate
+            AND n.createdtime <= $toDate
             AND (nd.additionaldetails IS NULL OR nd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(n.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT', 'E-SIGNED', 'REJECTED', 'CANCELLED')
           GROUP BY 1, 2
@@ -3769,6 +3858,8 @@ ReportDefinitions:
           LEFT JOIN approved_last al ON al.businessid = c.applicationno AND UPPER(TRIM(c.applicationstatus)) = 'APPROVED'
           WHERE c.tenantid != 'pb.testing'
             AND c.applicationno LIKE 'PB-%'
+            AND c.createdtime >= $fromDate
+            AND c.createdtime <= $toDate
             AND (cd.additionaldetails IS NULL OR cd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(c.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT', 'E-SIGNED', 'REJECTED', 'CANCELLED')
           GROUP BY 1, 2
@@ -3787,6 +3878,8 @@ ReportDefinitions:
           LEFT JOIN approved_last al ON al.businessid = l.applicationno AND UPPER(TRIM(l.applicationstatus)) = 'APPROVED'
           WHERE l.tenantid != 'pb.testing'
             AND l.applicationno LIKE 'PB-%'
+            AND l.createdtime >= $fromDate
+            AND l.createdtime <= $toDate
             AND (ld.additionaldetails IS NULL OR ld.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(l.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT', 'E-SIGNED', 'REJECTED', 'CANCELLED')
           GROUP BY 1, 2
@@ -3795,8 +3888,16 @@ ReportDefinitions:
           SELECT
               ud.ulb_code AS tenantid,
               lv.designation,
-              (COALESCE(b.approved_cnt, 0) + COALESCE(n.approved_cnt, 0) + COALESCE(c.approved_cnt, 0) + COALESCE(l.approved_cnt, 0)) AS role_approved_count,
-              (COALESCE(b.pending_cnt, 0)  + COALESCE(n.pending_cnt, 0)  + COALESCE(c.pending_cnt, 0)  + COALESCE(l.pending_cnt, 0))  AS role_pending_count
+              COALESCE(b.approved_cnt, 0) AS bpa_role_approved,
+              COALESCE(b.pending_cnt, 0)  AS bpa_role_pending,
+              COALESCE(n.approved_cnt, 0) AS noc_role_approved,
+              COALESCE(n.pending_cnt, 0)  AS noc_role_pending,
+              COALESCE(c.approved_cnt, 0) AS clu_role_approved,
+              COALESCE(c.pending_cnt, 0)  AS clu_role_pending,
+              COALESCE(l.approved_cnt, 0) AS layout_role_approved,
+              COALESCE(l.pending_cnt, 0)  AS layout_role_pending,
+              (COALESCE(b.approved_cnt, 0) + COALESCE(n.approved_cnt, 0) + COALESCE(c.approved_cnt, 0) + COALESCE(l.approved_cnt, 0)) AS total_role_approved,
+              (COALESCE(b.pending_cnt, 0)  + COALESCE(n.pending_cnt, 0)  + COALESCE(c.pending_cnt, 0)  + COALESCE(l.pending_cnt, 0))  AS total_role_pending
           FROM ulb_data ud
           CROSS JOIN levels lv
           LEFT JOIN bpa_counts b    ON b.tenantid = ud.ulb_code AND b.designation = lv.designation
@@ -3810,12 +3911,30 @@ ReportDefinitions:
               ud.district,
               ud.name_of_ulb,
               ud.ulb_code,
+              CASE 
+                  WHEN UPPER(TRIM(ud.type)) IN ('NP', 'NAGAR PANCHAYAT') THEN 'Nagar Panchayat'
+                  WHEN UPPER(TRIM(ud.type)) LIKE 'MC CLASS%' OR UPPER(TRIM(ud.type)) IN ('MC', 'MUNICIPAL COUNCIL') THEN 'Municipal Council'
+                  WHEN UPPER(TRIM(ud.type)) IN ('MCORP', 'MUNICIPAL CORPORATION') THEN 'Municipal Corporation'
+                  WHEN UPPER(TRIM(ud.type)) IN ('IT', 'IMPROVEMENT TRUST') THEN 'Improvement Trust'
+                  ELSE TRIM(ud.type)
+              END AS ulb_type,
               lv.level_order,
-              (SUM(rc.role_approved_count) OVER (PARTITION BY ud.ulb_code))::int AS ulb_approved_count,
-              (SUM(rc.role_pending_count)  OVER (PARTITION BY ud.ulb_code))::int AS ulb_pending_count,
-              lv.designation           AS designation_role,
-              rc.role_approved_count,
-              rc.role_pending_count
+              (SUM(rc.bpa_role_approved)    OVER (PARTITION BY ud.ulb_code))::int AS bpa_ulb_approved,
+              (SUM(rc.bpa_role_pending)     OVER (PARTITION BY ud.ulb_code))::int AS bpa_ulb_pending,
+              (SUM(rc.noc_role_approved)    OVER (PARTITION BY ud.ulb_code))::int AS noc_ulb_approved,
+              (SUM(rc.noc_role_pending)     OVER (PARTITION BY ud.ulb_code))::int AS noc_ulb_pending,
+              (SUM(rc.clu_role_approved)    OVER (PARTITION BY ud.ulb_code))::int AS clu_ulb_approved,
+              (SUM(rc.clu_role_pending)     OVER (PARTITION BY ud.ulb_code))::int AS clu_ulb_pending,
+              (SUM(rc.layout_role_approved) OVER (PARTITION BY ud.ulb_code))::int AS layout_ulb_approved,
+              (SUM(rc.layout_role_pending)  OVER (PARTITION BY ud.ulb_code))::int AS layout_ulb_pending,
+              (SUM(rc.total_role_approved)  OVER (PARTITION BY ud.ulb_code))::int AS total_ulb_approved,
+              (SUM(rc.total_role_pending)   OVER (PARTITION BY ud.ulb_code))::int AS total_ulb_pending,
+              lv.designation AS designation_role,
+              rc.bpa_role_pending,
+              rc.noc_role_pending,
+              rc.clu_role_pending,
+              rc.layout_role_pending,
+              rc.total_role_pending
           FROM ulb_data ud
           CROSS JOIN levels lv
           JOIN role_counts rc ON rc.tenantid = ud.ulb_code AND rc.designation = lv.designation
@@ -3837,14 +3956,31 @@ ReportDefinitions:
                THEN j.name_of_ulb
                ELSE '' END AS name_of_ulb,
           CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.ulb_approved_count::text
-               ELSE '' END AS ulb_approved_count,
+               THEN j.bpa_ulb_approved::text ELSE '' END AS bpa_ulb_approved,
           CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.ulb_pending_count::text
-               ELSE '' END AS ulb_pending_count,
+               THEN j.bpa_ulb_pending::text ELSE '' END AS bpa_ulb_pending,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.noc_ulb_approved::text ELSE '' END AS noc_ulb_approved,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.noc_ulb_pending::text ELSE '' END AS noc_ulb_pending,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.clu_ulb_approved::text ELSE '' END AS clu_ulb_approved,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.clu_ulb_pending::text ELSE '' END AS clu_ulb_pending,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.layout_ulb_approved::text ELSE '' END AS layout_ulb_approved,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.layout_ulb_pending::text ELSE '' END AS layout_ulb_pending,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.total_ulb_approved::text ELSE '' END AS total_ulb_approved,
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
+               THEN j.total_ulb_pending::text ELSE '' END AS total_ulb_pending,
           j.designation_role,
-          j.role_approved_count,
-          j.role_pending_count
+          j.bpa_role_pending,
+          j.noc_role_pending,
+          j.clu_role_pending,
+          j.layout_role_pending,
+          j.total_role_pending
       FROM joined j
       WHERE 1=1
-  orderby: ORDER BY j.district, j.name_of_ulb, j.ulb_code, j.level_order
+  orderby: ORDER BY j.district, j.name_of_ulb, j.ulb_code, j.level_order;
