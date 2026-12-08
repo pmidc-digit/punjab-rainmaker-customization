@@ -3536,12 +3536,12 @@ ReportDefinitions:
 
 - reportName: ULBWiseAllModulesApplicationStatusReport
   decryptionPathId: LAYOUTREPORTS
-  summary: District and ULB wise Approved / Pending applications across all modules with designation wise breakup
+  summary: District and ULB wise Pending Applications across all modules with officer designation breakup
   version: 1.0.0
   moduleName: rainmaker-obpas_bpa
   additionalConfig:
     print:
-      pdfPageSize: A4
+      pdfPageSize: A1
   sourceColumns:
     - name: district_sno
       label: "#"
@@ -3554,7 +3554,7 @@ ReportDefinitions:
       source: obpas_bpa
       total: false
     - name: ulb_sno
-      label: "#"
+      label: "ULB #"
       type: string
       source: obpas_bpa
       total: false
@@ -3564,86 +3564,157 @@ ReportDefinitions:
       source: obpas_bpa
       total: false
 
-    # --- ULB Totals per Module ---
-    - name: bpa_ulb_approved
-      label: Building Plan - Total Approved in ULB
-      type: string
+    # --- Module 1: Building Plan ---
+    - name: bpa_je_bi
+      label: Building Plan - Pending with JE/BI
+      type: number
       source: obpas_bpa
-      total: false
-    - name: bpa_ulb_pending
-      label: Building Plan - Total Pending in ULB
-      type: string
+      total: true
+    - name: bpa_dm
+      label: Building Plan - Pending with DM
+      type: number
       source: obpas_bpa
-      total: false
-    - name: noc_ulb_approved
-      label: NOC - Total Approved in ULB
-      type: string
+      total: true
+    - name: bpa_atp
+      label: Building Plan - Pending with ATP
+      type: number
       source: obpas_bpa
-      total: false
-    - name: noc_ulb_pending
-      label: NOC - Total Pending in ULB
-      type: string
+      total: true
+    - name: bpa_mtp
+      label: Building Plan - Pending with MTP
+      type: number
       source: obpas_bpa
-      total: false
-    - name: clu_ulb_approved
-      label: CLU - Total Approved in ULB
-      type: string
+      total: true
+    - name: bpa_jc
+      label: Building Plan - Pending with JC
+      type: number
       source: obpas_bpa
-      total: false
-    - name: clu_ulb_pending
-      label: CLU - Total Pending in ULB
-      type: string
+      total: true
+    - name: bpa_eo_mc
+      label: Building Plan - Pending with EO/MC
+      type: number
       source: obpas_bpa
-      total: false
-    - name: layout_ulb_approved
-      label: Layout - Total Approved in ULB
-      type: string
+      total: true
+    - name: bpa_adc
+      label: Building Plan - Pending with ADC
+      type: number
       source: obpas_bpa
-      total: false
-    - name: layout_ulb_pending
-      label: Layout - Total Pending in ULB
-      type: string
-      source: obpas_bpa
-      total: false
-    - name: total_ulb_approved
-      label: Total Approved Applications in ULB
-      type: string
-      source: obpas_bpa
-      total: false
-    - name: total_ulb_pending
-      label: Total Pending Applications in ULB
-      type: string
-      source: obpas_bpa
-      total: false
+      total: true
 
-    # --- Designation-wise Pending per Module ---
-    - name: designation_role
-      label: Designation
-      type: string
-      source: obpas_bpa
-      total: false
-    - name: bpa_role_pending
-      label: Building Plan - Designation Pending
+    # --- Module 2: NOC ---
+    - name: noc_je_bi
+      label: NOC - Pending with JE/BI
       type: number
       source: obpas_bpa
       total: true
-    - name: noc_role_pending
-      label: NOC - Designation Pending
+    - name: noc_dm
+      label: NOC - Pending with DM
       type: number
       source: obpas_bpa
       total: true
-    - name: clu_role_pending
-      label: CLU - Designation Pending
+    - name: noc_atp
+      label: NOC - Pending with ATP
       type: number
       source: obpas_bpa
       total: true
-    - name: layout_role_pending
-      label: Layout - Designation Pending
+    - name: noc_mtp
+      label: NOC - Pending with MTP
       type: number
       source: obpas_bpa
       total: true
-    - name: total_role_pending
-      label: Total - Designation Pending
+    - name: noc_jc
+      label: NOC - Pending with JC
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: noc_eo_mc
+      label: NOC - Pending with EO/MC
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: noc_adc
+      label: NOC - Pending with ADC
+      type: number
+      source: obpas_bpa
+      total: true
+
+    # --- Module 3: CLU ---
+    - name: clu_je_bi
+      label: CLU - Pending with JE/BI
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: clu_dm
+      label: CLU - Pending with DM
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: clu_atp
+      label: CLU - Pending with ATP
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: clu_mtp
+      label: CLU - Pending with MTP
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: clu_jc
+      label: CLU - Pending with JC
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: clu_eo_mc
+      label: CLU - Pending with EO/MC
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: clu_adc
+      label: CLU - Pending with ADC
+      type: number
+      source: obpas_bpa
+      total: true
+
+    # --- Module 4: Layout ---
+    - name: layout_je_bi
+      label: Layout - Pending with JE/BI
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: layout_dm
+      label: Layout - Pending with DM
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: layout_atp
+      label: Layout - Pending with ATP
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: layout_mtp
+      label: Layout - Pending with MTP
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: layout_jc
+      label: Layout - Pending with JC
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: layout_eo_mc
+      label: Layout - Pending with EO/MC
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: layout_adc
+      label: Layout - Pending with ADC
+      type: number
+      source: obpas_bpa
+      total: true
+
+    # --- Row Total ---
+    - name: total_pending
+      label: Totals
       type: number
       source: obpas_bpa
       total: true
@@ -3684,17 +3755,7 @@ ReportDefinitions:
       searchClause: AND j.ulb_code = $ulb
 
   query: |
-      WITH levels (designation, level_order) AS (
-          VALUES
-              ('JE/BI', 1),
-              ('DM',    2),
-              ('ATP',   3),
-              ('MTP',   4),
-              ('JC',    5),
-              ('EO/MC', 6),
-              ('ADC',   7)
-      ),
-      role_map (role_code, designation) AS (
+      WITH role_map (role_code, designation) AS (
           VALUES
               -- JE / BI
               ('OBPAS_CLU_BI', 'JE/BI'), ('OBPAS_CLU_JE', 'JE/BI'),
@@ -3763,27 +3824,14 @@ ReportDefinitions:
       state_level AS (
           SELECT
               st.uuid AS state_uuid,
-              COALESCE(
-                  MIN(rm.designation),
-                  MAX(sf.designation)
-              ) AS designation
+              COALESCE(MIN(rm.designation), MAX(sf.designation)) AS designation
           FROM eg_wf_state_v2 st
           LEFT JOIN eg_wf_action_v2 act
               ON act.currentstate = st.uuid
               AND COALESCE(act.active, true)
           LEFT JOIN LATERAL unnest(string_to_array(COALESCE(act.roles, ''), ',')) AS rc(role_code) ON TRUE
-          LEFT JOIN role_map rm
-              ON rm.role_code = TRIM(rc.role_code)
-          LEFT JOIN state_fallback sf
-              ON sf.stage_code = UPPER(TRIM(st.state))
-          WHERE UPPER(TRIM(st.state)) NOT IN (
-              'APPROVED','E-SIGNED','PENDING_SANC_FEE_PAYMENT','PENDINGSANCTIONPAYMENT',
-              'SANCTION_LETTER_ESIGN_PENDING','DRAWING_ESIGN_PENDING',
-              'CITIZEN_APPROVAL_PENDING','CITIZEN_APPROVAL_INPROCESS','CITIZENACTIONREQUIRED',
-              'PENDING_APPL_FEE','PENDING_APPL_FEE_PAYMENT','PENDINGPAYMENT','PENDINGAPPLICATIONPAYMENT',
-              'PULLED_BACK','SEND_TO_CITIZEN','INPROGRESS','PROFESSIONAL_ACTION_REQUIRED',
-              'PROFESSIONALACTIONREQUIRED','BLOCKED','REJECTED','CANCELLED','INITIATED'
-          )
+          LEFT JOIN role_map rm ON rm.role_code = TRIM(rc.role_code)
+          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(st.state))
           GROUP BY st.uuid
       ),
       latest_pi AS (
@@ -3794,119 +3842,99 @@ ReportDefinitions:
           WHERE wf.businessid LIKE 'PB-%'
           ORDER BY wf.businessid, wf.lastmodifiedtime DESC, wf.createdtime DESC, wf.id DESC
       ),
-      approved_last AS (
-          SELECT DISTINCT ON (wf.businessid)
-              wf.businessid,
-              sl.designation
-          FROM eg_wf_processinstance_v2 wf
-          JOIN state_level sl ON sl.state_uuid = wf.status
-          WHERE wf.businessid LIKE 'PB-%'
-            AND sl.designation IS NOT NULL
-          ORDER BY wf.businessid, wf.createdtime DESC, wf.id DESC
-      ),
-      bpa_counts AS (
+      bpa_pivoted AS (
           SELECT
               CASE WHEN b.tenantid LIKE 'pb.it%' THEN REPLACE(b.tenantid, 'pb.it', 'pb.') ELSE b.tenantid END AS tenantid,
-              COALESCE(sl.designation, sf.designation, al.designation) AS designation,
-              COUNT(DISTINCT b.applicationno) FILTER (WHERE UPPER(TRIM(b.status)) = 'APPROVED') AS approved_cnt,
-              COUNT(DISTINCT b.applicationno) FILTER (WHERE UPPER(TRIM(b.status)) != 'APPROVED') AS pending_cnt
+              COUNT(DISTINCT b.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JE/BI') AS bpa_je_bi,
+              COUNT(DISTINCT b.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'DM')    AS bpa_dm,
+              COUNT(DISTINCT b.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ATP')   AS bpa_atp,
+              COUNT(DISTINCT b.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'MTP')   AS bpa_mtp,
+              COUNT(DISTINCT b.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JC')    AS bpa_jc,
+              COUNT(DISTINCT b.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'EO/MC') AS bpa_eo_mc,
+              COUNT(DISTINCT b.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ADC')   AS bpa_adc
           FROM eg_bpa_buildingplan b
-          LEFT JOIN latest_pi lp ON lp.businessid = b.applicationno AND UPPER(TRIM(b.status)) != 'APPROVED'
+          LEFT JOIN latest_pi lp ON lp.businessid = b.applicationno
           LEFT JOIN state_level sl ON sl.state_uuid = lp.state_uuid
-          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(b.status)) AND UPPER(TRIM(b.status)) != 'APPROVED'
-          LEFT JOIN approved_last al ON al.businessid = b.applicationno AND UPPER(TRIM(b.status)) = 'APPROVED'
+          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(b.status))
           WHERE b.tenantid != 'pb.testing'
             AND b.applicationno LIKE 'PB-%'
             AND b.createdtime >= $fromDate
             AND b.createdtime <= $toDate
             AND (b.additionaldetails IS NULL OR b.additionaldetails::text NOT LIKE '%isMigrationTrue%')
-            AND UPPER(TRIM(b.status)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'REJECTED', 'CANCELLED')
-          GROUP BY 1, 2
+            AND UPPER(TRIM(b.status)) NOT IN ('APPROVED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE')
+          GROUP BY 1
       ),
-      noc_counts AS (
+      noc_pivoted AS (
           SELECT
               CASE WHEN n.tenantid LIKE 'pb.it%' THEN REPLACE(n.tenantid, 'pb.it', 'pb.') ELSE n.tenantid END AS tenantid,
-              COALESCE(sl.designation, sf.designation, al.designation) AS designation,
-              COUNT(DISTINCT n.applicationno) FILTER (WHERE UPPER(TRIM(n.applicationstatus)) = 'APPROVED') AS approved_cnt,
-              COUNT(DISTINCT n.applicationno) FILTER (WHERE UPPER(TRIM(n.applicationstatus)) != 'APPROVED') AS pending_cnt
+              COUNT(DISTINCT n.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JE/BI') AS noc_je_bi,
+              COUNT(DISTINCT n.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'DM')    AS noc_dm,
+              COUNT(DISTINCT n.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ATP')   AS noc_atp,
+              COUNT(DISTINCT n.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'MTP')   AS noc_mtp,
+              COUNT(DISTINCT n.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JC')    AS noc_jc,
+              COUNT(DISTINCT n.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'EO/MC') AS noc_eo_mc,
+              COUNT(DISTINCT n.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ADC')   AS noc_adc
           FROM eg_noc n
           JOIN eg_noc_details nd ON nd.nocid = n.id
-          LEFT JOIN latest_pi lp ON lp.businessid = n.applicationno AND UPPER(TRIM(n.applicationstatus)) != 'APPROVED'
+          LEFT JOIN latest_pi lp ON lp.businessid = n.applicationno
           LEFT JOIN state_level sl ON sl.state_uuid = lp.state_uuid
-          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(n.applicationstatus)) AND UPPER(TRIM(n.applicationstatus)) != 'APPROVED'
-          LEFT JOIN approved_last al ON al.businessid = n.applicationno AND UPPER(TRIM(n.applicationstatus)) = 'APPROVED'
+          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(n.applicationstatus))
           WHERE n.tenantid != 'pb.testing'
             AND n.applicationno LIKE 'PB-%'
             AND n.applicationno NOT LIKE 'PB/%'
             AND n.createdtime >= $fromDate
             AND n.createdtime <= $toDate
             AND (nd.additionaldetails IS NULL OR nd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
-            AND UPPER(TRIM(n.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT', 'E-SIGNED', 'REJECTED', 'CANCELLED')
-          GROUP BY 1, 2
+            AND UPPER(TRIM(n.applicationstatus)) NOT IN ('APPROVED', 'E-SIGNED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
+          GROUP BY 1
       ),
-      clu_counts AS (
+      clu_pivoted AS (
           SELECT
               CASE WHEN c.tenantid LIKE 'pb.it%' THEN REPLACE(c.tenantid, 'pb.it', 'pb.') ELSE c.tenantid END AS tenantid,
-              COALESCE(sl.designation, sf.designation, al.designation) AS designation,
-              COUNT(DISTINCT c.applicationno) FILTER (WHERE UPPER(TRIM(c.applicationstatus)) = 'APPROVED') AS approved_cnt,
-              COUNT(DISTINCT c.applicationno) FILTER (WHERE UPPER(TRIM(c.applicationstatus)) != 'APPROVED') AS pending_cnt
+              COUNT(DISTINCT c.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JE/BI') AS clu_je_bi,
+              COUNT(DISTINCT c.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'DM')    AS clu_dm,
+              COUNT(DISTINCT c.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ATP')   AS clu_atp,
+              COUNT(DISTINCT c.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'MTP')   AS clu_mtp,
+              COUNT(DISTINCT c.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JC')    AS clu_jc,
+              COUNT(DISTINCT c.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'EO/MC') AS clu_eo_mc,
+              COUNT(DISTINCT c.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ADC')   AS clu_adc
           FROM eg_clu c
           JOIN eg_clu_details cd ON cd.cluid = c.id
-          LEFT JOIN latest_pi lp ON lp.businessid = c.applicationno AND UPPER(TRIM(c.applicationstatus)) != 'APPROVED'
+          LEFT JOIN latest_pi lp ON lp.businessid = c.applicationno
           LEFT JOIN state_level sl ON sl.state_uuid = lp.state_uuid
-          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(c.applicationstatus)) AND UPPER(TRIM(c.applicationstatus)) != 'APPROVED'
-          LEFT JOIN approved_last al ON al.businessid = c.applicationno AND UPPER(TRIM(c.applicationstatus)) = 'APPROVED'
+          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(c.applicationstatus))
           WHERE c.tenantid != 'pb.testing'
             AND c.applicationno LIKE 'PB-%'
             AND c.createdtime >= $fromDate
             AND c.createdtime <= $toDate
             AND (cd.additionaldetails IS NULL OR cd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
-            AND UPPER(TRIM(c.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT', 'E-SIGNED', 'REJECTED', 'CANCELLED')
-          GROUP BY 1, 2
+            AND UPPER(TRIM(c.applicationstatus)) NOT IN ('APPROVED', 'E-SIGNED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
+          GROUP BY 1
       ),
-      layout_counts AS (
+      layout_pivoted AS (
           SELECT
               CASE WHEN l.tenantid LIKE 'pb.it%' THEN REPLACE(l.tenantid, 'pb.it', 'pb.') ELSE l.tenantid END AS tenantid,
-              COALESCE(sl.designation, sf.designation, al.designation) AS designation,
-              COUNT(DISTINCT l.applicationno) FILTER (WHERE UPPER(TRIM(l.applicationstatus)) = 'APPROVED') AS approved_cnt,
-              COUNT(DISTINCT l.applicationno) FILTER (WHERE UPPER(TRIM(l.applicationstatus)) != 'APPROVED') AS pending_cnt
+              COUNT(DISTINCT l.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JE/BI') AS layout_je_bi,
+              COUNT(DISTINCT l.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'DM')    AS layout_dm,
+              COUNT(DISTINCT l.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ATP')   AS layout_atp,
+              COUNT(DISTINCT l.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'MTP')   AS layout_mtp,
+              COUNT(DISTINCT l.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'JC')    AS layout_jc,
+              COUNT(DISTINCT l.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'EO/MC') AS layout_eo_mc,
+              COUNT(DISTINCT l.applicationno) FILTER (WHERE COALESCE(sl.designation, sf.designation) = 'ADC')   AS layout_adc
           FROM eg_layout l
           JOIN eg_layout_details ld ON ld.layoutid = l.id
-          LEFT JOIN latest_pi lp ON lp.businessid = l.applicationno AND UPPER(TRIM(l.applicationstatus)) != 'APPROVED'
+          LEFT JOIN latest_pi lp ON lp.businessid = l.applicationno
           LEFT JOIN state_level sl ON sl.state_uuid = lp.state_uuid
-          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(l.applicationstatus)) AND UPPER(TRIM(l.applicationstatus)) != 'APPROVED'
-          LEFT JOIN approved_last al ON al.businessid = l.applicationno AND UPPER(TRIM(l.applicationstatus)) = 'APPROVED'
+          LEFT JOIN state_fallback sf ON sf.stage_code = UPPER(TRIM(l.applicationstatus))
           WHERE l.tenantid != 'pb.testing'
             AND l.applicationno LIKE 'PB-%'
             AND l.createdtime >= $fromDate
             AND l.createdtime <= $toDate
             AND (ld.additionaldetails IS NULL OR ld.additionaldetails::text NOT LIKE '%isMigrationTrue%')
-            AND UPPER(TRIM(l.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT', 'E-SIGNED', 'REJECTED', 'CANCELLED')
-          GROUP BY 1, 2
+            AND UPPER(TRIM(l.applicationstatus)) NOT IN ('APPROVED', 'E-SIGNED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
+          GROUP BY 1
       ),
-      role_counts AS (
-          SELECT
-              ud.ulb_code AS tenantid,
-              lv.designation,
-              COALESCE(b.approved_cnt, 0) AS bpa_role_approved,
-              COALESCE(b.pending_cnt, 0)  AS bpa_role_pending,
-              COALESCE(n.approved_cnt, 0) AS noc_role_approved,
-              COALESCE(n.pending_cnt, 0)  AS noc_role_pending,
-              COALESCE(c.approved_cnt, 0) AS clu_role_approved,
-              COALESCE(c.pending_cnt, 0)  AS clu_role_pending,
-              COALESCE(l.approved_cnt, 0) AS layout_role_approved,
-              COALESCE(l.pending_cnt, 0)  AS layout_role_pending,
-              (COALESCE(b.approved_cnt, 0) + COALESCE(n.approved_cnt, 0) + COALESCE(c.approved_cnt, 0) + COALESCE(l.approved_cnt, 0)) AS total_role_approved,
-              (COALESCE(b.pending_cnt, 0)  + COALESCE(n.pending_cnt, 0)  + COALESCE(c.pending_cnt, 0)  + COALESCE(l.pending_cnt, 0))  AS total_role_pending
-          FROM ulb_data ud
-          CROSS JOIN levels lv
-          LEFT JOIN bpa_counts b    ON b.tenantid = ud.ulb_code AND b.designation = lv.designation
-          LEFT JOIN noc_counts n    ON n.tenantid = ud.ulb_code AND n.designation = lv.designation
-          LEFT JOIN clu_counts c    ON c.tenantid = ud.ulb_code AND c.designation = lv.designation
-          LEFT JOIN layout_counts l ON l.tenantid = ud.ulb_code AND l.designation = lv.designation
-          WHERE ud.ulb_code != 'pb.testing'
-      ),
-      joined AS (
+      ulb_matrix AS (
           SELECT
               ud.district,
               ud.name_of_ulb,
@@ -3918,69 +3946,66 @@ ReportDefinitions:
                   WHEN UPPER(TRIM(ud.type)) IN ('IT', 'IMPROVEMENT TRUST') THEN 'Improvement Trust'
                   ELSE TRIM(ud.type)
               END AS ulb_type,
-              lv.level_order,
-              (SUM(rc.bpa_role_approved)    OVER (PARTITION BY ud.ulb_code))::int AS bpa_ulb_approved,
-              (SUM(rc.bpa_role_pending)     OVER (PARTITION BY ud.ulb_code))::int AS bpa_ulb_pending,
-              (SUM(rc.noc_role_approved)    OVER (PARTITION BY ud.ulb_code))::int AS noc_ulb_approved,
-              (SUM(rc.noc_role_pending)     OVER (PARTITION BY ud.ulb_code))::int AS noc_ulb_pending,
-              (SUM(rc.clu_role_approved)    OVER (PARTITION BY ud.ulb_code))::int AS clu_ulb_approved,
-              (SUM(rc.clu_role_pending)     OVER (PARTITION BY ud.ulb_code))::int AS clu_ulb_pending,
-              (SUM(rc.layout_role_approved) OVER (PARTITION BY ud.ulb_code))::int AS layout_ulb_approved,
-              (SUM(rc.layout_role_pending)  OVER (PARTITION BY ud.ulb_code))::int AS layout_ulb_pending,
-              (SUM(rc.total_role_approved)  OVER (PARTITION BY ud.ulb_code))::int AS total_ulb_approved,
-              (SUM(rc.total_role_pending)   OVER (PARTITION BY ud.ulb_code))::int AS total_ulb_pending,
-              lv.designation AS designation_role,
-              rc.bpa_role_pending,
-              rc.noc_role_pending,
-              rc.clu_role_pending,
-              rc.layout_role_pending,
-              rc.total_role_pending
+
+              COALESCE(b.bpa_je_bi, 0) AS bpa_je_bi,
+              COALESCE(b.bpa_dm, 0)    AS bpa_dm,
+              COALESCE(b.bpa_atp, 0)   AS bpa_atp,
+              COALESCE(b.bpa_mtp, 0)   AS bpa_mtp,
+              COALESCE(b.bpa_jc, 0)    AS bpa_jc,
+              COALESCE(b.bpa_eo_mc, 0) AS bpa_eo_mc,
+              COALESCE(b.bpa_adc, 0)   AS bpa_adc,
+
+              COALESCE(n.noc_je_bi, 0) AS noc_je_bi,
+              COALESCE(n.noc_dm, 0)    AS noc_dm,
+              COALESCE(n.noc_atp, 0)   AS noc_atp,
+              COALESCE(n.noc_mtp, 0)   AS noc_mtp,
+              COALESCE(n.noc_jc, 0)    AS noc_jc,
+              COALESCE(n.noc_eo_mc, 0) AS noc_eo_mc,
+              COALESCE(n.noc_adc, 0)   AS noc_adc,
+
+              COALESCE(c.clu_je_bi, 0) AS clu_je_bi,
+              COALESCE(c.clu_dm, 0)    AS clu_dm,
+              COALESCE(c.clu_atp, 0)   AS clu_atp,
+              COALESCE(c.clu_mtp, 0)   AS clu_mtp,
+              COALESCE(c.clu_jc, 0)    AS clu_jc,
+              COALESCE(c.clu_eo_mc, 0) AS clu_eo_mc,
+              COALESCE(c.clu_adc, 0)   AS clu_adc,
+
+              COALESCE(l.layout_je_bi, 0) AS layout_je_bi,
+              COALESCE(l.layout_dm, 0)    AS layout_dm,
+              COALESCE(l.layout_atp, 0)   AS layout_atp,
+              COALESCE(l.layout_mtp, 0)   AS layout_mtp,
+              COALESCE(l.layout_jc, 0)    AS layout_jc,
+              COALESCE(l.layout_eo_mc, 0) AS layout_eo_mc,
+              COALESCE(l.layout_adc, 0)   AS layout_adc,
+
+              (
+                  COALESCE(b.bpa_je_bi, 0) + COALESCE(b.bpa_dm, 0) + COALESCE(b.bpa_atp, 0) + COALESCE(b.bpa_mtp, 0) + COALESCE(b.bpa_jc, 0) + COALESCE(b.bpa_eo_mc, 0) + COALESCE(b.bpa_adc, 0) +
+                  COALESCE(n.noc_je_bi, 0) + COALESCE(n.noc_dm, 0) + COALESCE(n.noc_atp, 0) + COALESCE(n.noc_mtp, 0) + COALESCE(n.noc_jc, 0) + COALESCE(n.noc_eo_mc, 0) + COALESCE(n.noc_adc, 0) +
+                  COALESCE(c.clu_je_bi, 0) + COALESCE(c.clu_dm, 0) + COALESCE(c.clu_atp, 0) + COALESCE(c.clu_mtp, 0) + COALESCE(c.clu_jc, 0) + COALESCE(c.clu_eo_mc, 0) + COALESCE(c.clu_adc, 0) +
+                  COALESCE(l.layout_je_bi, 0) + COALESCE(l.layout_dm, 0) + COALESCE(l.layout_atp, 0) + COALESCE(l.layout_mtp, 0) + COALESCE(l.layout_jc, 0) + COALESCE(l.layout_eo_mc, 0) + COALESCE(l.layout_adc, 0)
+              ) AS total_pending
           FROM ulb_data ud
-          CROSS JOIN levels lv
-          JOIN role_counts rc ON rc.tenantid = ud.ulb_code AND rc.designation = lv.designation
+          LEFT JOIN bpa_pivoted b    ON b.tenantid = ud.ulb_code
+          LEFT JOIN noc_pivoted n    ON n.tenantid = ud.ulb_code
+          LEFT JOIN clu_pivoted c    ON c.tenantid = ud.ulb_code
+          LEFT JOIN layout_pivoted l ON l.tenantid = ud.ulb_code
           WHERE ud.ulb_code != 'pb.testing'
       )
       SELECT
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district
-                      ORDER BY j.name_of_ulb, j.ulb_code, j.level_order) = 1
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code) = 1
                THEN DENSE_RANK() OVER (ORDER BY j.district)::text
                ELSE '' END AS district_sno,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district
-                      ORDER BY j.name_of_ulb, j.ulb_code, j.level_order) = 1
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code) = 1
                THEN j.district
                ELSE '' END AS district,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN DENSE_RANK() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code)::text
-               ELSE '' END AS ulb_sno,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.name_of_ulb
-               ELSE '' END AS name_of_ulb,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.bpa_ulb_approved::text ELSE '' END AS bpa_ulb_approved,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.bpa_ulb_pending::text ELSE '' END AS bpa_ulb_pending,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.noc_ulb_approved::text ELSE '' END AS noc_ulb_approved,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.noc_ulb_pending::text ELSE '' END AS noc_ulb_pending,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.clu_ulb_approved::text ELSE '' END AS clu_ulb_approved,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.clu_ulb_pending::text ELSE '' END AS clu_ulb_pending,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.layout_ulb_approved::text ELSE '' END AS layout_ulb_approved,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.layout_ulb_pending::text ELSE '' END AS layout_ulb_pending,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.total_ulb_approved::text ELSE '' END AS total_ulb_approved,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.ulb_code ORDER BY j.level_order) = 1
-               THEN j.total_ulb_pending::text ELSE '' END AS total_ulb_pending,
-          j.designation_role,
-          j.bpa_role_pending,
-          j.noc_role_pending,
-          j.clu_role_pending,
-          j.layout_role_pending,
-          j.total_role_pending
-      FROM joined j
+          ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code)::text AS ulb_sno,
+          j.name_of_ulb,
+          j.bpa_je_bi, j.bpa_dm, j.bpa_atp, j.bpa_mtp, j.bpa_jc, j.bpa_eo_mc, j.bpa_adc,
+          j.noc_je_bi, j.noc_dm, j.noc_atp, j.noc_mtp, j.noc_jc, j.noc_eo_mc, j.noc_adc,
+          j.clu_je_bi, j.clu_dm, j.clu_atp, j.clu_mtp, j.clu_jc, j.clu_eo_mc, j.clu_adc,
+          j.layout_je_bi, j.layout_dm, j.layout_atp, j.layout_mtp, j.layout_jc, j.layout_eo_mc, j.layout_adc,
+          j.total_pending
+      FROM ulb_matrix j
       WHERE 1=1
-  orderby: ORDER BY j.district, j.name_of_ulb, j.ulb_code, j.level_order;
+  orderby: ORDER BY j.district, j.name_of_ulb, j.ulb_code;
