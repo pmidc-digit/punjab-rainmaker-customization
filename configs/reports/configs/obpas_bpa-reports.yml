@@ -3051,11 +3051,6 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: false
-    - name: bpa_within_timeline
-      label: Building Plan - Pending Details - Within Timeline
-      type: number
-      source: obpas_bpa
-      total: false
 
     # --- Module 2: NOC ---
     - name: noc_total
@@ -3070,11 +3065,6 @@ ReportDefinitions:
       total: false
     - name: noc_pending
       label: NOC - Pending
-      type: number
-      source: obpas_bpa
-      total: false
-    - name: noc_within_timeline
-      label: NOC - Pending Details - Within Timeline
       type: number
       source: obpas_bpa
       total: false
@@ -3095,11 +3085,6 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: false
-    - name: clu_within_timeline
-      label: CLU - Pending Details - Within Timeline
-      type: number
-      source: obpas_bpa
-      total: false
 
     # --- Module 4: Layout ---
     - name: layout_total
@@ -3117,11 +3102,6 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: false
-    - name: layout_within_timeline
-      label: Layout - Pending Details - Within Timeline
-      type: number
-      source: obpas_bpa
-      total: false
 
     # --- Total Across All Modules ---
     - name: total_submitted
@@ -3136,11 +3116,6 @@ ReportDefinitions:
       total: false
     - name: total_pending
       label: Total - Pending
-      type: number
-      source: obpas_bpa
-      total: false
-    - name: total_within_timeline
-      label: Total - Pending Details - Within Timeline
       type: number
       source: obpas_bpa
       total: false
@@ -3171,7 +3146,6 @@ ReportDefinitions:
                 ELSE bpa.tenantid 
             END AS tenantid,
             bpa.applicationno,
-            bpa.createdtime AS app_createdtime,
             'BPA' AS module,
             CASE 
                 WHEN UPPER(TRIM(bpa.status)) = 'APPROVED' THEN 'APPROVED'
@@ -3193,7 +3167,6 @@ ReportDefinitions:
                 ELSE n.tenantid 
             END AS tenantid,
             n.applicationno,
-            n.createdtime AS app_createdtime,
             'NOC' AS module,
             CASE 
                 WHEN UPPER(TRIM(n.applicationstatus)) = 'APPROVED' THEN 'APPROVED'
@@ -3217,7 +3190,6 @@ ReportDefinitions:
                 ELSE c.tenantid 
             END AS tenantid,
             c.applicationno,
-            c.createdtime AS app_createdtime,
             'CLU' AS module,
             CASE 
                 WHEN UPPER(TRIM(c.applicationstatus)) = 'APPROVED' THEN 'APPROVED'
@@ -3240,7 +3212,6 @@ ReportDefinitions:
                 ELSE l.tenantid 
             END AS tenantid,
             l.applicationno,
-            l.createdtime AS app_createdtime,
             'LAYOUT' AS module,
             CASE 
                 WHEN UPPER(TRIM(l.applicationstatus)) = 'APPROVED' THEN 'APPROVED'
@@ -3254,44 +3225,6 @@ ReportDefinitions:
           AND UPPER(TRIM(l.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
           AND (ld.additionaldetails IS NULL OR ld.additionaldetails::text NOT LIKE '%isMigrationTrue%')
     ),
-    pending_applications AS (
-        SELECT applicationno, module
-        FROM all_applications
-        WHERE file_category = 'PENDING'
-    ),
-    wf_sla_data AS (
-        SELECT 
-            wf.businessid,
-            COALESCE(
-                MIN(CASE 
-                    WHEN wf.businessservice = 'BPA_LOW' AND st.applicationstatus = 'PENDINGINITIALVERIFICATION' THEN wf.createdtime
-                    WHEN st.applicationstatus IN ('FIELDINSPECTION_INPROGRESS', 'DOC_VERIFICATION_PENDING', 'DOCUMENTVERIFY') THEN wf.createdtime
-                    ELSE NULL 
-                END),
-                MIN(wf.createdtime)
-            ) AS sla_start_time,
-            COALESCE(MAX(bs.businessservicesla), 2592000000) AS sla_limit
-        FROM eg_wf_processinstance_v2 wf
-        JOIN eg_wf_state_v2 st ON wf.status = st.uuid
-        LEFT JOIN eg_wf_businessservice_v2 bs ON wf.businessservice = bs.businessservice
-        WHERE wf.businessid IN (SELECT applicationno FROM pending_applications)
-        GROUP BY wf.businessid
-    ),
-    classified_applications AS (
-        SELECT 
-            app.tenantid,
-            app.applicationno,
-            app.module,
-            app.file_category,
-            CASE 
-                WHEN app.file_category = 'PENDING'
-                     AND ((EXTRACT(EPOCH FROM NOW()) * 1000 - COALESCE(ws.sla_start_time, app.app_createdtime)) > COALESCE(ws.sla_limit, 2592000000)) IS NOT TRUE
-                THEN 'WITHIN_TIMELINE'
-                ELSE NULL
-            END AS timeline_status
-        FROM all_applications app
-        LEFT JOIN wf_sla_data ws ON app.applicationno = ws.businessid
-    ),
     ulb_summary AS (
         SELECT 
             u.district AS district,
@@ -3302,34 +3235,29 @@ ReportDefinitions:
             COUNT(DISTINCT CASE WHEN ca.module = 'BPA' THEN ca.applicationno END) AS bpa_total,
             COUNT(DISTINCT CASE WHEN ca.module = 'BPA' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS bpa_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'BPA' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS bpa_pending,
-            COUNT(DISTINCT CASE WHEN ca.module = 'BPA' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS bpa_within_timeline,
 
             -- NOC
             COUNT(DISTINCT CASE WHEN ca.module = 'NOC' THEN ca.applicationno END) AS noc_total,
             COUNT(DISTINCT CASE WHEN ca.module = 'NOC' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS noc_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'NOC' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS noc_pending,
-            COUNT(DISTINCT CASE WHEN ca.module = 'NOC' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS noc_within_timeline,
 
             -- CLU
             COUNT(DISTINCT CASE WHEN ca.module = 'CLU' THEN ca.applicationno END) AS clu_total,
             COUNT(DISTINCT CASE WHEN ca.module = 'CLU' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS clu_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'CLU' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS clu_pending,
-            COUNT(DISTINCT CASE WHEN ca.module = 'CLU' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS clu_within_timeline,
 
             -- Layout
             COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' THEN ca.applicationno END) AS layout_total,
             COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' AND ca.file_category = 'APPROVED' THEN ca.applicationno END) AS layout_approved,
             COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' AND ca.file_category = 'PENDING' THEN ca.applicationno END) AS layout_pending,
-            COUNT(DISTINCT CASE WHEN ca.module = 'LAYOUT' AND ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS layout_within_timeline,
 
             -- Total Across All Modules
             COUNT(DISTINCT ca.applicationno) AS total_submitted,
             COUNT(DISTINCT CASE WHEN ca.file_category = 'APPROVED' THEN ca.applicationno END) AS total_approved,
-            COUNT(DISTINCT CASE WHEN ca.file_category = 'PENDING' THEN ca.applicationno END) AS total_pending,
-            COUNT(DISTINCT CASE WHEN ca.timeline_status = 'WITHIN_TIMELINE' THEN ca.applicationno END) AS total_within_timeline
+            COUNT(DISTINCT CASE WHEN ca.file_category = 'PENDING' THEN ca.applicationno END) AS total_pending
 
         FROM ulb_data u
-        LEFT JOIN classified_applications ca ON u.ulb_code = ca.tenantid
+        LEFT JOIN all_applications ca ON u.ulb_code = ca.tenantid
         WHERE u.ulb_code != 'pb.testing'
         GROUP BY 
             u.district,
@@ -3361,23 +3289,18 @@ ReportDefinitions:
         SUM(s.bpa_total)::bigint AS bpa_total,
         SUM(s.bpa_approved)::bigint AS bpa_approved,
         SUM(s.bpa_pending)::bigint AS bpa_pending,
-        SUM(s.bpa_within_timeline)::bigint AS bpa_within_timeline,
         SUM(s.noc_total)::bigint AS noc_total,
         SUM(s.noc_approved)::bigint AS noc_approved,
         SUM(s.noc_pending)::bigint AS noc_pending,
-        SUM(s.noc_within_timeline)::bigint AS noc_within_timeline,
         SUM(s.clu_total)::bigint AS clu_total,
         SUM(s.clu_approved)::bigint AS clu_approved,
         SUM(s.clu_pending)::bigint AS clu_pending,
-        SUM(s.clu_within_timeline)::bigint AS clu_within_timeline,
         SUM(s.layout_total)::bigint AS layout_total,
         SUM(s.layout_approved)::bigint AS layout_approved,
         SUM(s.layout_pending)::bigint AS layout_pending,
-        SUM(s.layout_within_timeline)::bigint AS layout_within_timeline,
         SUM(s.total_submitted)::bigint AS total_submitted,
         SUM(s.total_approved)::bigint AS total_approved,
-        SUM(s.total_pending)::bigint AS total_pending,
-        SUM(s.total_within_timeline)::bigint AS total_within_timeline
+        SUM(s.total_pending)::bigint AS total_pending
     FROM ulb_summary s
     WHERE 1=1
   # GROUP BY sits here so the District/ULB search clauses are applied before totalling
