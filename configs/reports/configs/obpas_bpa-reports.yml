@@ -3005,151 +3005,134 @@ ReportDefinitions:
     ) useraddr ON users.id = useraddr.userid
     WHERE (bpa.additionaldetails->>'isMigrationTrue' IS NULL OR bpa.additionaldetails->>'isMigrationTrue' != 'true')
 
-
 - reportName: DistrictUlbWiseFileStatus
-  summary: District Wise and ULB Wise Status of Files
+  summary: District Wise and ULB Wise Status of the Files
   version: 1.0.0
   moduleName: rainmaker-obpas_bpa
-
   additionalConfig:
     print:
-      pdfPageSize: A2
-
+      pdfPageSize: A4
   sourceColumns:
     - name: district_sno
       label: "#"
       type: string
       source: obpas_bpa
       total: false
-
     - name: district
       label: District
       type: string
       source: obpas_bpa
       total: false
-
     - name: ulb_sno
-      label: ULB #
+      label: "ULB #"
       type: number
       source: obpas_bpa
       total: false
-
     - name: name_of_ulb
       label: Name of ULB
       type: string
       source: obpas_bpa
       total: false
 
-    # BPA
+    # --- Module 1: Building Plan (BPA) ---
     - name: bpa_total
-      label: BPA - Total Files Submitted
+      label: Building Plan - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: bpa_approved
-      label: BPA - Approved
+      label: Building Plan - Approved
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: bpa_pending
-      label: BPA - Pending
+      label: Building Plan - Pending
       type: number
       source: obpas_bpa
-      total: false
+      total: true
 
-    # NOC
+    # --- Module 2: NOC ---
     - name: noc_total
       label: NOC - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: noc_approved
       label: NOC - Approved
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: noc_pending
       label: NOC - Pending
       type: number
       source: obpas_bpa
-      total: false
+      total: true
 
-    # CLU
+    # --- Module 3: CLU ---
     - name: clu_total
       label: CLU - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: clu_approved
       label: CLU - Approved
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: clu_pending
       label: CLU - Pending
       type: number
       source: obpas_bpa
-      total: false
+      total: true
 
-    # Layout
+    # --- Module 4: Layout ---
     - name: layout_total
       label: Layout - Total Files Submitted
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: layout_approved
       label: Layout - Approved
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: layout_pending
       label: Layout - Pending
       type: number
       source: obpas_bpa
-      total: false
+      total: true
 
-    # Overall Total
+    # --- Total Across All Modules ---
     - name: total_submitted
-      label: Overall Total - Files Submitted
+      label: Total - Files Submitted
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: total_approved
-      label: Overall Total - Approved
+      label: Total - Approved
       type: number
       source: obpas_bpa
-      total: false
-
+      total: true
     - name: total_pending
-      label: Overall Total - Pending
+      label: Total - Pending
       type: number
       source: obpas_bpa
-      total: false
+      total: true
 
   searchParams:
-
     - name: fromDate
       label: From Date
       type: epoch
       source: obpas_bpa
       isMandatory: true
-      searchClause: AND app.createdtime >= $fromDate
+      searchClause: AND 1=1
 
     - name: toDate
       label: To Date
       type: epoch
       source: obpas_bpa
       isMandatory: true
-      searchClause: AND app.createdtime <= $toDate
+      searchClause: AND 1=1
 
     - name: ulbtype
       label: ULB Type
@@ -3157,7 +3140,7 @@ ReportDefinitions:
       pattern: 'list://Municipal Corporation:Municipal Corporation,Municipal Council:Municipal Council,Nagar Panchayat:Nagar Panchayat,Improvement Trust:Improvement Trust'
       source: obpas_bpa
       isMandatory: false
-      searchClause: AND u.type = $ulbtype
+      searchClause: AND s.ulb_type = $ulbtype
 
     - name: district
       label: District
@@ -3165,446 +3148,188 @@ ReportDefinitions:
       pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
       source: obpas_bpa
       isMandatory: false
-      searchClause: AND u.district = $district
+      searchClause: AND s.district = $district
 
     - name: ulb
       label: ULB Name
       type: singlevaluelist
       pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
       source: obpas_bpa
-      wrapper: true
       isMandatory: false
-      searchClause: AND u.ulb_code = $ulb
+      searchClause: AND s.ulb_code = $ulb
 
   query: |
     WITH all_applications AS (
-
-        -- 1. BPA
-        SELECT
-            CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
+        -- 1. Building Plan (BPA)
+        SELECT 
+            CASE 
+                WHEN bpa.tenantid LIKE 'pb.it%' THEN REPLACE(bpa.tenantid, 'pb.it', 'pb.')
+                ELSE bpa.tenantid 
             END AS tenantid,
-
-            app.applicationno,
-            app.createdtime,
+            bpa.applicationno,
             'BPA' AS module,
-
-            CASE
-                WHEN UPPER(TRIM(app.status)) = 'APPROVED'
-                    THEN 'APPROVED'
-                WHEN UPPER(TRIM(app.status)) IN ('REJECTED', 'CANCELLED')
-                    THEN 'TERMINAL_OTHER'
+            CASE 
+                WHEN UPPER(TRIM(bpa.status)) = 'APPROVED' THEN 'APPROVED'
+                WHEN UPPER(TRIM(bpa.status)) IN ('REJECTED', 'CANCELLED') THEN 'TERMINAL_OTHER'
                 ELSE 'PENDING'
             END AS file_category
-
-        FROM eg_bpa_buildingplan app
-
-        INNER JOIN ulb_data u
-            ON u.ulb_code = CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
-            END
-
-        WHERE app.tenantid != 'pb.testing'
-          AND app.applicationno LIKE 'PB-%'
-          AND UPPER(TRIM(app.status)) NOT IN (
-              'INITIATED',
-              'CITIZEN_APPROVAL_INPROCESS',
-              'PROFESSIONAL_ACTION_REQUIRED',
-              'PENDING_APPL_FEE'
-          )
-          AND (
-              app.additionaldetails IS NULL
-              OR app.additionaldetails::text NOT LIKE '%isMigrationTrue%'
-          )
+        FROM eg_bpa_buildingplan bpa
+        WHERE bpa.tenantid != 'pb.testing'
+          AND bpa.applicationno LIKE 'PB-%'
+          AND bpa.createdtime >= $fromDate
+          AND bpa.createdtime <= $toDate
+          AND UPPER(TRIM(bpa.status)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE')
+          AND (bpa.additionaldetails IS NULL OR bpa.additionaldetails::text NOT LIKE '%isMigrationTrue%')
 
         UNION ALL
 
         -- 2. NOC
-        SELECT
-            CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
+        SELECT 
+            CASE 
+                WHEN n.tenantid LIKE 'pb.it%' THEN REPLACE(n.tenantid, 'pb.it', 'pb.')
+                ELSE n.tenantid 
             END AS tenantid,
-
-            app.applicationno,
-            app.createdtime,
+            n.applicationno,
             'NOC' AS module,
-
-            CASE
-                WHEN UPPER(TRIM(app.applicationstatus)) = 'APPROVED'
-                    THEN 'APPROVED'
-                WHEN UPPER(TRIM(app.applicationstatus)) IN ('REJECTED', 'CANCELLED')
-                    THEN 'TERMINAL_OTHER'
+            CASE 
+                WHEN UPPER(TRIM(n.applicationstatus)) = 'APPROVED' THEN 'APPROVED'
+                WHEN UPPER(TRIM(n.applicationstatus)) IN ('REJECTED', 'CANCELLED') THEN 'TERMINAL_OTHER'
                 ELSE 'PENDING'
             END AS file_category
-
-        FROM eg_noc app
-
-        INNER JOIN eg_noc_details nd
-            ON nd.nocid = app.id
-
-        INNER JOIN ulb_data u
-            ON u.ulb_code = CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
-            END
-
-        WHERE app.tenantid != 'pb.testing'
-          AND app.applicationno LIKE 'PB-%'
-          AND app.applicationno NOT LIKE 'PB/%'
-          AND UPPER(TRIM(app.applicationstatus)) NOT IN (
-              'INITIATED',
-              'CITIZEN_APPROVAL_INPROCESS',
-              'PROFESSIONAL_ACTION_REQUIRED',
-              'PENDING_APPL_FEE',
-              'PENDINGPAYMENT',
-              'PENDINGAPPLICATIONPAYMENT'
-          )
-          AND (
-              nd.additionaldetails IS NULL
-              OR nd.additionaldetails::text NOT LIKE '%isMigrationTrue%'
-          )
+        FROM eg_noc n
+        INNER JOIN eg_noc_details nd ON nd.nocid = n.id
+        WHERE n.tenantid != 'pb.testing'
+          AND n.applicationno LIKE 'PB-%'
+          AND n.applicationno NOT LIKE 'PB/%'
+          AND n.createdtime >= $fromDate
+          AND n.createdtime <= $toDate
+          AND UPPER(TRIM(n.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
+          AND (nd.additionaldetails IS NULL OR nd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
 
         UNION ALL
 
         -- 3. CLU
-        SELECT
-            CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
+        SELECT 
+            CASE 
+                WHEN c.tenantid LIKE 'pb.it%' THEN REPLACE(c.tenantid, 'pb.it', 'pb.')
+                ELSE c.tenantid 
             END AS tenantid,
-
-            app.applicationno,
-            app.createdtime,
+            c.applicationno,
             'CLU' AS module,
-
-            CASE
-                WHEN UPPER(TRIM(app.applicationstatus)) = 'APPROVED'
-                    THEN 'APPROVED'
-                WHEN UPPER(TRIM(app.applicationstatus)) IN ('REJECTED', 'CANCELLED')
-                    THEN 'TERMINAL_OTHER'
+            CASE 
+                WHEN UPPER(TRIM(c.applicationstatus)) = 'APPROVED' THEN 'APPROVED'
+                WHEN UPPER(TRIM(c.applicationstatus)) IN ('REJECTED', 'CANCELLED') THEN 'TERMINAL_OTHER'
                 ELSE 'PENDING'
             END AS file_category
-
-        FROM eg_clu app
-
-        INNER JOIN eg_clu_details cd
-            ON cd.cluid = app.id
-
-        INNER JOIN ulb_data u
-            ON u.ulb_code = CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
-            END
-
-        WHERE app.tenantid != 'pb.testing'
-          AND app.applicationno LIKE 'PB-%'
-          AND UPPER(TRIM(app.applicationstatus)) NOT IN (
-              'INITIATED',
-              'CITIZEN_APPROVAL_INPROCESS',
-              'PROFESSIONAL_ACTION_REQUIRED',
-              'PENDING_APPL_FEE',
-              'PENDINGPAYMENT',
-              'PENDINGAPPLICATIONPAYMENT'
-          )
-          AND (
-              cd.additionaldetails IS NULL
-              OR cd.additionaldetails::text NOT LIKE '%isMigrationTrue%'
-          )
+        FROM eg_clu c
+        INNER JOIN eg_clu_details cd ON cd.cluid = c.id
+        WHERE c.tenantid != 'pb.testing'
+          AND c.applicationno LIKE 'PB-%'
+          AND c.createdtime >= $fromDate
+          AND c.createdtime <= $toDate
+          AND UPPER(TRIM(c.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
+          AND (cd.additionaldetails IS NULL OR cd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
 
         UNION ALL
 
         -- 4. Layout
-        SELECT
-            CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
+        SELECT 
+            CASE 
+                WHEN l.tenantid LIKE 'pb.it%' THEN REPLACE(l.tenantid, 'pb.it', 'pb.')
+                ELSE l.tenantid 
             END AS tenantid,
-
-            app.applicationno,
-            app.createdtime,
+            l.applicationno,
             'LAYOUT' AS module,
-
-            CASE
-                WHEN UPPER(TRIM(app.applicationstatus)) = 'APPROVED'
-                    THEN 'APPROVED'
-                WHEN UPPER(TRIM(app.applicationstatus)) IN ('REJECTED', 'CANCELLED')
-                    THEN 'TERMINAL_OTHER'
+            CASE 
+                WHEN UPPER(TRIM(l.applicationstatus)) = 'APPROVED' THEN 'APPROVED'
+                WHEN UPPER(TRIM(l.applicationstatus)) IN ('REJECTED', 'CANCELLED') THEN 'TERMINAL_OTHER'
                 ELSE 'PENDING'
             END AS file_category
-
-        FROM eg_layout app
-
-        INNER JOIN eg_layout_details ld
-            ON ld.layoutid = app.id
-
-        INNER JOIN ulb_data u
-            ON u.ulb_code = CASE
-                WHEN app.tenantid LIKE 'pb.it%'
-                THEN REPLACE(app.tenantid, 'pb.it', 'pb.')
-                ELSE app.tenantid
-            END
-
-        WHERE app.tenantid != 'pb.testing'
-          AND app.applicationno LIKE 'PB-%'
-          AND UPPER(TRIM(app.applicationstatus)) NOT IN (
-              'INITIATED',
-              'CITIZEN_APPROVAL_INPROCESS',
-              'PROFESSIONAL_ACTION_REQUIRED',
-              'PENDING_APPL_FEE',
-              'PENDINGPAYMENT',
-              'PENDINGAPPLICATIONPAYMENT'
-          )
-          AND (
-              ld.additionaldetails IS NULL
-              OR ld.additionaldetails::text NOT LIKE '%isMigrationTrue%'
-          )
+        FROM eg_layout l
+        INNER JOIN eg_layout_details ld ON ld.layoutid = l.id
+        WHERE l.tenantid != 'pb.testing'
+          AND l.applicationno LIKE 'PB-%'
+          AND l.createdtime >= $fromDate
+          AND l.createdtime <= $toDate
+          AND UPPER(TRIM(l.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
+          AND (ld.additionaldetails IS NULL OR ld.additionaldetails::text NOT LIKE '%isMigrationTrue%')
     ),
-
     ulb_summary AS (
-
-        SELECT
-            u.district,
-            u.name_of_ulb,
+        SELECT 
+            u.district AS district,
+            u.name_of_ulb AS name_of_ulb,
             u.ulb_code,
-            u.type AS ulb_type,
+            CASE 
+                WHEN UPPER(TRIM(u.type)) = 'NP' THEN 'Nagar Panchayat'
+                WHEN UPPER(TRIM(u.type)) = 'MC' THEN 'Municipal Council'
+                ELSE TRIM(u.type)
+            END AS ulb_type,
 
-            -- BPA
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'BPA'
-                THEN app.applicationno
-            END) AS bpa_total,
-
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'BPA'
-                 AND app.file_category = 'APPROVED'
-                THEN app.applicationno
-            END) AS bpa_approved,
-
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'BPA'
-                 AND app.file_category = 'PENDING'
-                THEN app.applicationno
-            END) AS bpa_pending,
+            -- Building Plan (BPA)
+            COUNT(DISTINCT CASE WHEN app.module = 'BPA' THEN app.applicationno END) AS bpa_total,
+            COUNT(DISTINCT CASE WHEN app.module = 'BPA' AND app.file_category = 'APPROVED' THEN app.applicationno END) AS bpa_approved,
+            COUNT(DISTINCT CASE WHEN app.module = 'BPA' AND app.file_category = 'PENDING' THEN app.applicationno END) AS bpa_pending,
 
             -- NOC
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'NOC'
-                THEN app.applicationno
-            END) AS noc_total,
-
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'NOC'
-                 AND app.file_category = 'APPROVED'
-                THEN app.applicationno
-            END) AS noc_approved,
-
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'NOC'
-                 AND app.file_category = 'PENDING'
-                THEN app.applicationno
-            END) AS noc_pending,
+            COUNT(DISTINCT CASE WHEN app.module = 'NOC' THEN app.applicationno END) AS noc_total,
+            COUNT(DISTINCT CASE WHEN app.module = 'NOC' AND app.file_category = 'APPROVED' THEN app.applicationno END) AS noc_approved,
+            COUNT(DISTINCT CASE WHEN app.module = 'NOC' AND app.file_category = 'PENDING' THEN app.applicationno END) AS noc_pending,
 
             -- CLU
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'CLU'
-                THEN app.applicationno
-            END) AS clu_total,
-
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'CLU'
-                 AND app.file_category = 'APPROVED'
-                THEN app.applicationno
-            END) AS clu_approved,
-
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'CLU'
-                 AND app.file_category = 'PENDING'
-                THEN app.applicationno
-            END) AS clu_pending,
+            COUNT(DISTINCT CASE WHEN app.module = 'CLU' THEN app.applicationno END) AS clu_total,
+            COUNT(DISTINCT CASE WHEN app.module = 'CLU' AND app.file_category = 'APPROVED' THEN app.applicationno END) AS clu_approved,
+            COUNT(DISTINCT CASE WHEN app.module = 'CLU' AND app.file_category = 'PENDING' THEN app.applicationno END) AS clu_pending,
 
             -- Layout
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'LAYOUT'
-                THEN app.applicationno
-            END) AS layout_total,
+            COUNT(DISTINCT CASE WHEN app.module = 'LAYOUT' THEN app.applicationno END) AS layout_total,
+            COUNT(DISTINCT CASE WHEN app.module = 'LAYOUT' AND app.file_category = 'APPROVED' THEN app.applicationno END) AS layout_approved,
+            COUNT(DISTINCT CASE WHEN app.module = 'LAYOUT' AND app.file_category = 'PENDING' THEN app.applicationno END) AS layout_pending,
 
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'LAYOUT'
-                 AND app.file_category = 'APPROVED'
-                THEN app.applicationno
-            END) AS layout_approved,
-
-            COUNT(DISTINCT CASE
-                WHEN app.module = 'LAYOUT'
-                 AND app.file_category = 'PENDING'
-                THEN app.applicationno
-            END) AS layout_pending,
-
-            -- Overall
+            -- Total Across All Modules
             COUNT(DISTINCT app.applicationno) AS total_submitted,
-
-            COUNT(DISTINCT CASE
-                WHEN app.file_category = 'APPROVED'
-                THEN app.applicationno
-            END) AS total_approved,
-
-            COUNT(DISTINCT CASE
-                WHEN app.file_category = 'PENDING'
-                THEN app.applicationno
-            END) AS total_pending
+            COUNT(DISTINCT CASE WHEN app.file_category = 'APPROVED' THEN app.applicationno END) AS total_approved,
+            COUNT(DISTINCT CASE WHEN app.file_category = 'PENDING' THEN app.applicationno END) AS total_pending
 
         FROM ulb_data u
-
-        LEFT JOIN all_applications app
-            ON app.tenantid = u.ulb_code
-
+        LEFT JOIN all_applications app ON u.ulb_code = app.tenantid
         WHERE u.ulb_code != 'pb.testing'
-
-        GROUP BY
+        GROUP BY 
             u.district,
             u.name_of_ulb,
             u.ulb_code,
             u.type
-    ),
-
-    grouped_data AS (
-
-        SELECT
-            s.district,
-            s.name_of_ulb,
-            s.ulb_code,
-
-            GROUPING(s.district) AS is_grand_total,
-            GROUPING(s.ulb_code) AS is_district_total,
-
-            SUM(s.bpa_total)::bigint AS bpa_total,
-            SUM(s.bpa_approved)::bigint AS bpa_approved,
-            SUM(s.bpa_pending)::bigint AS bpa_pending,
-
-            SUM(s.noc_total)::bigint AS noc_total,
-            SUM(s.noc_approved)::bigint AS noc_approved,
-            SUM(s.noc_pending)::bigint AS noc_pending,
-
-            SUM(s.clu_total)::bigint AS clu_total,
-            SUM(s.clu_approved)::bigint AS clu_approved,
-            SUM(s.clu_pending)::bigint AS clu_pending,
-
-            SUM(s.layout_total)::bigint AS layout_total,
-            SUM(s.layout_approved)::bigint AS layout_approved,
-            SUM(s.layout_pending)::bigint AS layout_pending,
-
-            SUM(s.total_submitted)::bigint AS total_submitted,
-            SUM(s.total_approved)::bigint AS total_approved,
-            SUM(s.total_pending)::bigint AS total_pending
-
-        FROM ulb_summary s
-
-        WHERE 1=1
-          AND s.ulb_code != 'pb.testing'
-
-        GROUP BY GROUPING SETS (
-            (s.district, s.ulb_code, s.name_of_ulb),
-            (s.district),
-            ()
-        )
-    ),
-
-    numbered_data AS (
-
-        SELECT
-            g.*,
-
-            ROW_NUMBER() OVER (
-                PARTITION BY g.district, g.is_district_total
-                ORDER BY g.name_of_ulb
-            ) AS district_row_number,
-
-            ROW_NUMBER() OVER (
-                PARTITION BY g.district
-                ORDER BY g.name_of_ulb
-            ) AS ulb_row_number,
-
-            DENSE_RANK() OVER (
-                ORDER BY g.district NULLS LAST
-            ) AS district_rank,
-
-            ROW_NUMBER() OVER (
-                PARTITION BY g.is_district_total
-                ORDER BY g.district, g.name_of_ulb
-            ) AS global_ulb_number
-
-        FROM grouped_data g
     )
-
-    SELECT
-
-        CASE
-            WHEN is_grand_total = 1 THEN ''
-            WHEN is_district_total = 1 THEN ''
-            WHEN district_row_number = 1
-                THEN district_rank::text
-            ELSE ''
+    SELECT 
+        CASE 
+            WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb) = 1 
+            THEN DENSE_RANK() OVER (ORDER BY s.district)::text 
+            ELSE '' 
         END AS district_sno,
-
-        CASE
-            WHEN is_grand_total = 1 THEN ''
-            WHEN is_district_total = 1 THEN ''
-            WHEN district_row_number = 1 THEN district
-            ELSE ''
+        CASE 
+            WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb) = 1 
+            THEN s.district 
+            ELSE '' 
         END AS district,
-
-        CASE
-            WHEN is_grand_total = 1 THEN NULL
-            WHEN is_district_total = 1 THEN NULL
-            ELSE global_ulb_number
-        END AS ulb_sno,
-
-        CASE
-            WHEN is_grand_total = 1
-                THEN 'Grand Total'
-            WHEN is_district_total = 1
-                THEN 'Total of ' || district
-            ELSE name_of_ulb
-        END AS name_of_ulb,
-
-        bpa_total,
-        bpa_approved,
-        bpa_pending,
-
-        noc_total,
-        noc_approved,
-        noc_pending,
-
-        clu_total,
-        clu_approved,
-        clu_pending,
-
-        layout_total,
-        layout_approved,
-        layout_pending,
-
-        total_submitted,
-        total_approved,
-        total_pending
-
-    FROM numbered_data
-
-  orderby: |
-    ORDER BY
-        is_grand_total,
-        district NULLS LAST,
-        is_district_total,
-        name_of_ulb;
+        ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb)::int AS ulb_sno,
+        s.name_of_ulb AS name_of_ulb,
+        s.bpa_total,
+        s.bpa_approved,
+        s.bpa_pending,
+        s.noc_total,
+        s.noc_approved,
+        s.noc_pending,
+        s.clu_total,
+        s.clu_approved,
+        s.clu_pending,
+        s.layout_total,
+        s.layout_approved,
+        s.layout_pending,
+        s.total_submitted,
+        s.total_approved,
+        s.total_pending
+    FROM ulb_summary s
+    WHERE 1=1
+  orderby: ORDER BY s.district, s.name_of_ulb;
 
 - reportName: ULBWiseBPAApplicationStatusReport
   decryptionPathId: LAYOUTREPORTS
