@@ -3984,3 +3984,228 @@ ReportDefinitions:
       FROM joined j
       WHERE 1=1
   orderby: ORDER BY j.district, j.name_of_ulb, j.ulb_code, j.level_order;
+
+- reportName: OBPAS_Successful_Payment_Report
+  decryptionPathId: LAYOUTREPORTS
+  summary: Successful Payment Transaction Details for OBPAS Modules
+  version: 1.0.0
+  moduleName: rainmaker-obpas_bpa
+  additionalConfig:
+    print:
+      pdfPageSize: A2
+  sourceColumns:
+    - name: file_no
+      label: File No.
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: utr_txn_no
+      label: UTR No. / Transection No.
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: owner_name
+      label: Owner Name
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: module_name
+      label: Module
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: ulb_name
+      label: ULB Name
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: ulb_type
+      label: ULB TYPE
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: district
+      label: District
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: date_of_payment
+      label: Date of Payment
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: amount
+      label: Amount
+      type: number
+      source: obpas_bpa
+      total: true
+    - name: service_code
+      label: Service Code
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: financial_year
+      label: Financial Year
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: financial_month_wise
+      label: Financial /Month Wise
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: building_category
+      label: Building Catagary
+      type: string
+      source: obpas_bpa
+      total: false
+
+  searchParams:
+    - name: fromDate
+      label: From Date
+      type: epoch
+      source: obpas_bpa
+      isMandatory: false
+      searchClause: AND p.payment_epoch >= $fromDate
+    - name: toDate
+      label: To Date
+      type: epoch
+      source: obpas_bpa
+      isMandatory: false
+      searchClause: AND p.payment_epoch <= $toDate
+    - name: ulb
+      label: ULB Name
+      type: singlevaluelist
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+      source: obpas_bpa
+      isMandatory: false
+      searchClause: AND p.ulb_code = $ulb
+    - name: ulbtype
+      label: ULB Type
+      type: singlevaluelist
+      pattern: 'list://Municipal Corporation:Municipal Corporation,Municipal Council:Municipal Council,Nagar Panchayat:Nagar Panchayat,Improvement Trust:Improvement Trust'
+      source: obpas_bpa
+      isMandatory: false
+      searchClause: AND p.ulb_type = $ulbtype
+    - name: district
+      label: District
+      type: singlevaluelist
+      pattern: 'list://Amritsar:Amritsar,Barnala:Barnala,Bathinda:Bathinda,Faridkot:Faridkot,Fatehgarh Sahib:Fatehgarh Sahib,Fazilka:Fazilka,Ferozepur:Ferozepur,Gurdaspur:Gurdaspur,Hoshiarpur:Hoshiarpur,Jalandhar:Jalandhar,Kapurthala:Kapurthala,Ludhiana:Ludhiana,Malerkotla:Malerkotla,Mansa:Mansa,Moga:Moga,Pathankot:Pathankot,Patiala:Patiala,Roopnagar:Roopnagar,SAS Nagar:SAS Nagar,SBS Nagar:SBS Nagar,Sangrur:Sangrur,Sri Muktsar Sahib:Sri Muktsar Sahib,Tarn Taran:Tarn Taran'
+      source: obpas_bpa
+      isMandatory: false
+      searchClause: AND p.district = $district
+    - name: module
+      label: Module Name
+      type: singlevaluelist
+      pattern: 'list://BPA.NC:Building Plan,CLU:CLU,LAYOUT:Layout,obpas_noc:NOC,BPAREG:Professional Registration'
+      source: obpas_bpa
+      isMandatory: false
+      searchClause: AND p.raw_businessservice LIKE $module || '%'
+
+  query: |
+      WITH bpa_owners AS (
+          SELECT DISTINCT ON (b.applicationno)
+              b.applicationno,
+              b.tenantid,
+              COALESCE(NULLIF(u.name, ''), NULLIF((b.additionaldetails::jsonb)->>'stakeholderName', '')) AS owner_name,
+              COALESCE(
+                  NULLIF((b.additionaldetails::jsonb)->>'usage', ''),
+                  NULLIF((b.additionaldetails::jsonb)->>'categoriesName', ''),
+                  ''
+              ) AS building_category
+          FROM eg_bpa_buildingplan b
+          LEFT JOIN LATERAL (
+              SELECT DISTINCT ON (landinfoid) landinfoid, uuid
+              FROM eg_land_ownerinfo
+              WHERE landinfoid = b.landid
+              ORDER BY landinfoid
+          ) oi ON TRUE
+          LEFT JOIN eg_user u ON u.uuid = oi.uuid
+          WHERE b.tenantid != 'pb.testing'
+          ORDER BY b.applicationno, b.createdtime DESC
+      ),
+      payment_details AS (
+          SELECT
+              pg.consumer_code AS file_no,
+              COALESCE(NULLIF(pg.gateway_txn_id, ''), pg.txn_id) AS utr_txn_no,
+              COALESCE(
+                  NULLIF(bo.owner_name, ''),
+                  NULLIF(pg.name, ''),
+                  ''
+              ) AS owner_name,
+              CASE 
+                  WHEN bd.businessservice LIKE 'BPA.NC%' THEN 'Building Plan'
+                  WHEN bd.businessservice LIKE 'CLU%' THEN 'CLU'
+                  WHEN bd.businessservice = 'obpas_noc' THEN 'NOC'
+                  WHEN bd.businessservice LIKE 'LAYOUT%' THEN 'Layout'
+                  WHEN bd.businessservice = 'BPAREG' THEN 'Professional Registration'
+                  ELSE 'OBPAS'
+              END AS module_name,
+              bd.businessservice AS raw_businessservice,
+              pg.tenant_id AS ulb_code,
+              COALESCE(ud.name_of_ulb, pg.additional_details->>'ulbName', INITCAP(SPLIT_PART(pg.tenant_id, '.', 2))) AS ulb_name,
+              CASE 
+                  WHEN UPPER(TRIM(COALESCE(ud.type, pg.additional_details->>'ulbType', ''))) IN ('NP', 'NAGAR PANCHAYAT') THEN 'Nagar Panchayat'
+                  WHEN UPPER(TRIM(COALESCE(ud.type, pg.additional_details->>'ulbType', ''))) LIKE 'MC CLASS%'
+                    OR UPPER(TRIM(COALESCE(ud.type, pg.additional_details->>'ulbType', ''))) IN ('MC', 'MUNICIPAL COUNCIL') THEN 'Municipal Council'
+                  WHEN UPPER(TRIM(COALESCE(ud.type, pg.additional_details->>'ulbType', ''))) IN ('MCORP', 'MUNICIPAL CORPORATION') THEN 'Municipal Corporation'
+                  WHEN UPPER(TRIM(COALESCE(ud.type, pg.additional_details->>'ulbType', ''))) IN ('IT', 'IMPROVEMENT TRUST') THEN 'Improvement Trust'
+                  ELSE COALESCE(TRIM(ud.type), TRIM(pg.additional_details->>'ulbType'), '')
+              END AS ulb_type,
+              COALESCE(ud.district, '') AS district,
+              pg.created_time AS payment_epoch,
+              TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY HH24:MI:SS') AS date_of_payment,
+              pg.txn_amount AS amount,
+              CASE 
+                  WHEN bd.businessservice = 'obpas_noc' THEN '102'
+                  WHEN bd.businessservice IN ('CLU.PAY1', 'CLU.PAY2') THEN '103'
+                  WHEN bd.businessservice = 'BPAREG' THEN '108'
+                  WHEN bd.businessservice LIKE '%LAYOUT%' THEN '105'
+                  WHEN bd.businessservice LIKE 'BPA.NC%' THEN '101'
+                  ELSE bd.businessservice
+              END AS service_code,
+              CASE 
+                  WHEN EXTRACT(MONTH FROM (TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata')) >= 4 
+                  THEN TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata', 'YYYY') || '-' ||
+                       TO_CHAR((TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata') + INTERVAL '1 year', 'YY')
+                  ELSE TO_CHAR((TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata') - INTERVAL '1 year', 'YYYY') || '-' ||
+                       TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata', 'YY')
+              END AS financial_year,
+              TO_CHAR((MOD(EXTRACT(MONTH FROM (TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata'))::INT - 4 + 12, 12) + 1), 'FM09')
+              || ' - ' ||
+              TO_CHAR(TO_TIMESTAMP(pg.created_time / 1000.0) AT TIME ZONE 'Asia/Kolkata', 'FMMonth') AS financial_month_wise,
+              CASE
+                  WHEN bd.businessservice LIKE 'BPA.NC%' THEN COALESCE(bo.building_category, '')
+                  ELSE ''
+              END AS building_category
+          FROM eg_pg_transactions pg
+          INNER JOIN egbs_bill_v1 bill ON bill.id = pg.bill_id
+          INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id
+          LEFT JOIN bpa_owners bo 
+              ON bo.applicationno = pg.consumer_code AND bo.tenantid = pg.tenant_id
+          LEFT JOIN ulb_data ud 
+              ON ud.ulb_code = CASE 
+                  WHEN pg.tenant_id LIKE 'pb.it%' THEN REPLACE(pg.tenant_id, 'pb.it', 'pb.')
+                  ELSE pg.tenant_id
+              END
+          WHERE UPPER(TRIM(pg.txn_status)) = 'SUCCESS'
+            AND pg.tenant_id != 'pb.testing'
+            AND bd.businessservice IN ('obpas_noc', 'BPA.NC_APP_FEE', 'BPA.NC_SAN_FEE', 'BPAREG', 'CLU.PAY1', 'CLU.PAY2', 'LAYOUT.PAY1', 'LAYOUT.PAY2')
+      )
+      SELECT
+          p.file_no,
+          p.utr_txn_no,
+          p.owner_name,
+          p.module_name,
+          p.ulb_name,
+          p.ulb_type,
+          p.district,
+          p.date_of_payment,
+          p.amount,
+          p.service_code,
+          p.financial_year,
+          p.financial_month_wise,
+          p.building_category
+      FROM payment_details p
+      WHERE 1=1
+  orderby: ORDER BY p.payment_epoch DESC, p.file_no;
