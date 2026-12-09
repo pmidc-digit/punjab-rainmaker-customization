@@ -3006,26 +3006,16 @@ ReportDefinitions:
     WHERE (bpa.additionaldetails->>'isMigrationTrue' IS NULL OR bpa.additionaldetails->>'isMigrationTrue' != 'true')
 
 - reportName: DistrictUlbWiseFileStatus
-  summary: District Wise and ULB Wise Status of the Files
+  summary: District wise and ULB wise status of the Files
   version: 1.0.0
   moduleName: rainmaker-obpas_bpa
   additionalConfig:
     print:
       pdfPageSize: A4
   sourceColumns:
-    - name: district_sno
-      label: "#"
-      type: string
-      source: obpas_bpa
-      total: false
     - name: district
       label: District
       type: string
-      source: obpas_bpa
-      total: false
-    - name: ulb_sno
-      label: "ULB #"
-      type: number
       source: obpas_bpa
       total: false
     - name: name_of_ulb
@@ -3276,11 +3266,6 @@ ReportDefinitions:
         WHERE u.ulb_code != 'pb.testing'
     )
     SELECT 
-        CASE 
-            WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb) = 1 
-            THEN DENSE_RANK() OVER (ORDER BY s.district)::text 
-            ELSE '' 
-        END AS district_sno,
         CASE 
             WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb) = 1 
             THEN s.district 
