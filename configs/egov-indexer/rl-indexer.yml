@@ -1,84 +1,254 @@
-serviceMaps:
+
+ServiceMaps:
   serviceName: rl-service
+  version: 1.0.0
   mappings:
-    # Create allotment index document
-    - version: 1.0
-      description: Index Rent and Lease allotment details on creation
-      topic: save-rl-allotment
+
+    # Save Rent and Lease allotment
+    - topic: save-rl-allotment
       configKey: INDEX
       indexes:
         - name: rlindex-v1
           type: general
           id: $.id, $.tenantId
-          isBulk: true
+          isBulk: false
           jsonPath: $.AllotmentDetails.*
           timeStampField: $.auditDetails.createdTime
-          customJsonMapping:
-            Data:
-              id: $.id
-              tenantId: $.tenantId
-              propertyId: $.propertyId
-              status: $.status
-              applicationNumber: $.applicationNumber
-              previousApplicationNumber: $.previousApplicationNumber
-              applicationType: $.applicationType
-              startDate: $.startDate
-              endDate: $.endDate
-              isGSTApplicable: $.isGSTApplicable
-              isCowCessApplicable: $.isCowCessApplicable
-              isRefundApplicableOnDiscontinuation: $.isRefundApplicableOnDiscontinuation
-              termAndCondition: $.termAndCondition
-              penaltyType: $.penaltyType
-              registrationNumber: $.registrationNumber
-              tradeLicenseNumber: $.tradeLicenseNumber
-              additionalDetails: $.additionalDetails
-              ownerInfo: $.OwnerInfo
-              documents: $.Document
-              rentRevisions: $.rentRevisions
-              auditDetails: $.auditDetails
-              createdTime: $.auditDetails.createdTime
-              lastModifiedTime: $.auditDetails.lastModifiedTime
-              "@timestamp": $.auditDetails.createdTime
 
-    # Update allotment index document
-    - version: 1.0
-      description: Update Rent and Lease allotment details in the index
-      topic: update-rl-allotment
+          customJsonMapping:
+            indexMapping:
+              Data:
+                id: id
+                tenantId: tenantId
+                propertyId: propertyId
+                status: status
+                applicationNumber: applicationNumber
+                previousApplicationNumber: previousApplicationNumber
+                applicationType: applicationType
+                startDate: startDate
+                endDate: endDate
+                isGSTApplicable: isGSTApplicable
+                isCowCessApplicable: isCowCessApplicable
+                isRefundApplicableOnDiscontinuation: isRefundApplicableOnDiscontinuation
+                termAndCondition: termAndCondition
+                penaltyType: penaltyType
+                reasonForClosure: reasonForClosure
+                amountToBeDeducted: amountToBeDeducted
+                notesComments: notesComments
+                amountToBeRefund: amountToBeRefund
+                registrationNumber: registrationNumber
+                tradeLicenseNumber: tradeLicenseNumber
+                additionalDetails: additionalDetails
+                ownerInfo: ownerInfo
+                documents: documents
+                rentRevisions: rentRevisions
+                auditDetails: auditDetails
+                createdTime: createdTime
+                lastModifiedTime: lastModifiedTime
+
+            fieldMapping:
+              - inJsonPath: $.id
+                outJsonPath: $.Data.id
+
+              - inJsonPath: $.tenantId
+                outJsonPath: $.Data.tenantId
+
+              - inJsonPath: $.propertyId
+                outJsonPath: $.Data.propertyId
+
+              - inJsonPath: $.status
+                outJsonPath: $.Data.status
+
+              - inJsonPath: $.applicationNumber
+                outJsonPath: $.Data.applicationNumber
+
+              - inJsonPath: $.previousApplicationNumber
+                outJsonPath: $.Data.previousApplicationNumber
+
+              - inJsonPath: $.applicationType
+                outJsonPath: $.Data.applicationType
+
+              - inJsonPath: $.startDate
+                outJsonPath: $.Data.startDate
+
+              - inJsonPath: $.endDate
+                outJsonPath: $.Data.endDate
+
+              - inJsonPath: $.isGSTApplicable
+                outJsonPath: $.Data.isGSTApplicable
+
+              - inJsonPath: $.isCowCessApplicable
+                outJsonPath: $.Data.isCowCessApplicable
+
+              - inJsonPath: $.isRefundApplicableOnDiscontinuation
+                outJsonPath: $.Data.isRefundApplicableOnDiscontinuation
+
+              - inJsonPath: $.termAndCondition
+                outJsonPath: $.Data.termAndCondition
+
+              - inJsonPath: $.penaltyType
+                outJsonPath: $.Data.penaltyType
+
+              - inJsonPath: $.reasonForClosure
+                outJsonPath: $.Data.reasonForClosure
+
+              - inJsonPath: $.amountToBeDeducted
+                outJsonPath: $.Data.amountToBeDeducted
+
+              - inJsonPath: $.notesComments
+                outJsonPath: $.Data.notesComments
+
+              - inJsonPath: $.amountToBeRefund
+                outJsonPath: $.Data.amountToBeRefund
+
+              - inJsonPath: $.registrationNumber
+                outJsonPath: $.Data.registrationNumber
+
+              - inJsonPath: $.tradeLicenseNumber
+                outJsonPath: $.Data.tradeLicenseNumber
+
+              - inJsonPath: $.additionalDetails
+                outJsonPath: $.Data.additionalDetails
+
+              - inJsonPath: $.OwnerInfo
+                outJsonPath: $.Data.ownerInfo
+
+              - inJsonPath: $.Document
+                outJsonPath: $.Data.documents
+
+              - inJsonPath: $.rentRevisions
+                outJsonPath: $.Data.rentRevisions
+
+              - inJsonPath: $.auditDetails
+                outJsonPath: $.Data.auditDetails
+
+              - inJsonPath: $.auditDetails.createdTime
+                outJsonPath: $.Data.createdTime
+
+              - inJsonPath: $.auditDetails.lastModifiedTime
+                outJsonPath: $.Data.lastModifiedTime
+
+
+    # Update Rent and Lease allotment
+    - topic: update-rl-allotment
       configKey: INDEX
       indexes:
         - name: rlindex-v1
           type: general
           id: $.id, $.tenantId
-          isBulk: true
+          isBulk: false
           jsonPath: $.AllotmentDetails.*
           timeStampField: $.auditDetails.lastModifiedTime
+
           customJsonMapping:
-            Data:
-              id: $.id
-              tenantId: $.tenantId
-              propertyId: $.propertyId
-              status: $.status
-              applicationNumber: $.applicationNumber
-              previousApplicationNumber: $.previousApplicationNumber
-              applicationType: $.applicationType
-              startDate: $.startDate
-              endDate: $.endDate
-              isGSTApplicable: $.isGSTApplicable
-              isCowCessApplicable: $.isCowCessApplicable
-              isRefundApplicableOnDiscontinuation: $.isRefundApplicableOnDiscontinuation
-              termAndCondition: $.termAndCondition
-              penaltyType: $.penaltyType
-              reasonForClosure: $.reasonForClosure
-              amountToBeDeducted: $.amountToBeDeducted
-              notesComments: $.notesComments
-              amountToBeRefund: $.amountToBeRefund
-              registrationNumber: $.registrationNumber
-              tradeLicenseNumber: $.tradeLicenseNumber
-              additionalDetails: $.additionalDetails
-              ownerInfo: $.OwnerInfo
-              documents: $.Document
-              rentRevisions: $.rentRevisions
-              auditDetails: $.auditDetails
-              createdTime: $.auditDetails.createdTime
-              lastModifiedTime: $.auditDetails.lastModifiedTime
-              "@timestamp": $.auditDetails.lastModifiedTime
+            indexMapping:
+              Data:
+                id: id
+                tenantId: tenantId
+                propertyId: propertyId
+                status: status
+                applicationNumber: applicationNumber
+                previousApplicationNumber: previousApplicationNumber
+                applicationType: applicationType
+                startDate: startDate
+                endDate: endDate
+                isGSTApplicable: isGSTApplicable
+                isCowCessApplicable: isCowCessApplicable
+                isRefundApplicableOnDiscontinuation: isRefundApplicableOnDiscontinuation
+                termAndCondition: termAndCondition
+                penaltyType: penaltyType
+                reasonForClosure: reasonForClosure
+                amountToBeDeducted: amountToBeDeducted
+                notesComments: notesComments
+                amountToBeRefund: amountToBeRefund
+                registrationNumber: registrationNumber
+                tradeLicenseNumber: tradeLicenseNumber
+                additionalDetails: additionalDetails
+                ownerInfo: ownerInfo
+                documents: documents
+                rentRevisions: rentRevisions
+                auditDetails: auditDetails
+                createdTime: createdTime
+                lastModifiedTime: lastModifiedTime
+
+            fieldMapping:
+              - inJsonPath: $.id
+                outJsonPath: $.Data.id
+
+              - inJsonPath: $.tenantId
+                outJsonPath: $.Data.tenantId
+
+              - inJsonPath: $.propertyId
+                outJsonPath: $.Data.propertyId
+
+              - inJsonPath: $.status
+                outJsonPath: $.Data.status
+
+              - inJsonPath: $.applicationNumber
+                outJsonPath: $.Data.applicationNumber
+
+              - inJsonPath: $.previousApplicationNumber
+                outJsonPath: $.Data.previousApplicationNumber
+
+              - inJsonPath: $.applicationType
+                outJsonPath: $.Data.applicationType
+
+              - inJsonPath: $.startDate
+                outJsonPath: $.Data.startDate
+
+              - inJsonPath: $.endDate
+                outJsonPath: $.Data.endDate
+
+              - inJsonPath: $.isGSTApplicable
+                outJsonPath: $.Data.isGSTApplicable
+
+              - inJsonPath: $.isCowCessApplicable
+                outJsonPath: $.Data.isCowCessApplicable
+
+              - inJsonPath: $.isRefundApplicableOnDiscontinuation
+                outJsonPath: $.Data.isRefundApplicableOnDiscontinuation
+
+              - inJsonPath: $.termAndCondition
+                outJsonPath: $.Data.termAndCondition
+
+              - inJsonPath: $.penaltyType
+                outJsonPath: $.Data.penaltyType
+
+              - inJsonPath: $.reasonForClosure
+                outJsonPath: $.Data.reasonForClosure
+
+              - inJsonPath: $.amountToBeDeducted
+                outJsonPath: $.Data.amountToBeDeducted
+
+              - inJsonPath: $.notesComments
+                outJsonPath: $.Data.notesComments
+
+              - inJsonPath: $.amountToBeRefund
+                outJsonPath: $.Data.amountToBeRefund
+
+              - inJsonPath: $.registrationNumber
+                outJsonPath: $.Data.registrationNumber
+
+              - inJsonPath: $.tradeLicenseNumber
+                outJsonPath: $.Data.tradeLicenseNumber
+
+              - inJsonPath: $.additionalDetails
+                outJsonPath: $.Data.additionalDetails
+
+              - inJsonPath: $.OwnerInfo
+                outJsonPath: $.Data.ownerInfo
+
+              - inJsonPath: $.Document
+                outJsonPath: $.Data.documents
+
+              - inJsonPath: $.rentRevisions
+                outJsonPath: $.Data.rentRevisions
+
+              - inJsonPath: $.auditDetails
+                outJsonPath: $.Data.auditDetails
+
+              - inJsonPath: $.auditDetails.createdTime
+                outJsonPath: $.Data.createdTime
+
+              - inJsonPath: $.auditDetails.lastModifiedTime
+                outJsonPath: $.Data.lastModifiedTime
