@@ -4116,7 +4116,7 @@ ReportDefinitions:
           SELECT DISTINCT ON (b.applicationno)
               b.applicationno,
               b.tenantid,
-              COALESCE(NULLIF(u.name, ''), NULLIF((b.additionaldetails::jsonb)->>'stakeholderName', '')) AS owner_name,
+              COALESCE(NULLIF(u.name, ''), NULLIF((b.additionaldetails::jsonb)->>'stakeholderName', '')) AS ownername1,
               COALESCE(
                   NULLIF((b.additionaldetails::jsonb)->>'usage', ''),
                   NULLIF((b.additionaldetails::jsonb)->>'categoriesName', ''),
@@ -4138,10 +4138,9 @@ ReportDefinitions:
               pg.consumer_code AS file_no,
               COALESCE(NULLIF(pg.gateway_txn_id, ''), pg.txn_id) AS utr_txn_no,
               COALESCE(
-                  NULLIF(bo.owner_name, ''),
-                  NULLIF(pg.name, ''),
-                  ''
-              ) AS owner_name,
+                  NULLIF(bo.ownername1, ''),
+                  NULLIF(pg.name, '')
+              ) AS ownername1,
               CASE 
                   WHEN bd.businessservice LIKE 'BPA.NC%' THEN 'Building Plan'
                   WHEN bd.businessservice LIKE 'CLU%' THEN 'CLU'
@@ -4204,7 +4203,7 @@ ReportDefinitions:
       SELECT
           p.file_no,
           p.utr_txn_no,
-          p.owner_name,
+          p.ownername1,
           p.module_name,
           p.ulb_name,
           p.ulb_type,
