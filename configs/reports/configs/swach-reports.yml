@@ -180,8 +180,13 @@ ReportDefinitions:
     version: 1.0.0
     moduleName: rainmaker-swach
     sourceColumns:
+    - name: District
+      label: District
+      type: string
+      source: rainmaker-swach
+      total: false
     - name: Tenantid
-      label: Tenantid
+      label: ULB
       type: string
       source: rainmaker-swach
       total: false
@@ -190,18 +195,13 @@ ReportDefinitions:
       type: string
       source: rainmaker-swach
       total: false
-    - name: Pending at LME
-      label: Pending at LME
+    - name: Source
+      label: Source
       type: string
       source: rainmaker-swach
-      total: true
-    - name: PENDING FOR ASSIGNMENT
-      label: Pending For Assignment
-      type: string
-      source: rainmaker-swach
-      total: true
-    - name: PENDINGFORREASSIGNMENT
-      label: Pending For Reassignment
+      total: false
+    - name: Total
+      label: Total
       type: string
       source: rainmaker-swach
       total: true
@@ -215,8 +215,23 @@ ReportDefinitions:
       type: string
       source: rainmaker-swach
       total: true
-    - name: Total
-      label: Total
+    - name: Total Pending
+      label: Total Pending
+      type: string
+      source: rainmaker-swach
+      total: true
+    - name: PENDING FOR ASSIGNMENT
+      label: Pending for Assignment
+      type: string
+      source: rainmaker-swach
+      total: true
+    - name: Pending at LME
+      label: Pending at LME
+      type: string
+      source: rainmaker-swach
+      total: true
+    - name: PENDINGFORREASSIGNMENT
+      label: Pending For Reassignment
       type: string
       source: rainmaker-swach
       total: true
@@ -241,19 +256,31 @@ ReportDefinitions:
       source: rainmaker-swach
       isMandatory: false
       searchClause: AND createdtime <= $toDate
+    - name: source
+      label: Source
+      type: singlevaluelist
+      source: rainmaker-swach
+      isMandatory: false
+      searchClause: AND sc.createdby $source
+      pattern: |
+        [{"code":"= 'd6b24527-a1a9-4e95-a5ee-a26c315b685f'","name":"AI"},{"code":"IS DISTINCT FROM 'd6b24527-a1a9-4e95-a5ee-a26c315b685f'","name":"Manual"}]
     query: |
       select 
-      initcap(split_part(tenantid, '.', 2)) as tenantid,
-      regexp_replace(servicecode, '([a-z])([A-Z])', '\1 \2','g') as "Complaint Type",
-      SUM(CASE WHEN applicationstatus ='PENDINGATLME' THEN 1 ELSE 0 END) as "Pending at LME",
-      SUM(CASE WHEN applicationstatus ='PENDINGFORASSIGNMENT' THEN 1 ELSE 0 END) as "PENDING FOR ASSIGNMENT",
-      SUM(CASE WHEN applicationstatus ='PENDINGFORREASSIGNMENT' THEN 1 ELSE 0 END) as "PENDINGFORREASSIGNMENT",
-      SUM(CASE WHEN applicationstatus ='REJECTED' THEN 1 ELSE 0 END) as Rejected,
-      SUM(CASE WHEN applicationstatus ='RESOLVED' THEN 1 ELSE 0 END) as Resolved,
-      count(applicationstatus) as Total
-      from eg_swach_service_v2
-      WHERE tenantid != 'pb.testing'
-    groupby: GROUP BY tenantid,servicecode
+      ulb.district as District,
+      initcap(split_part(sc.tenantid, '.', 2)) as tenantid,
+      regexp_replace(sc.servicecode, '([a-z])([A-Z])', '\1 \2','g') as "Complaint Type",
+      CASE WHEN sc.createdby = 'd6b24527-a1a9-4e95-a5ee-a26c315b685f' THEN 'AI' ELSE 'Manual' END as "Source",
+      SUM(CASE WHEN sc.applicationstatus in ('PENDINGATLME','PENDINGFORASSIGNMENT','PENDINGFORREASSIGNMENT') THEN 1 ELSE 0 END) as "Total Pending",
+      SUM(CASE WHEN sc.applicationstatus ='PENDINGATLME' THEN 1 ELSE 0 END) as "Pending at LME",
+      SUM(CASE WHEN sc.applicationstatus ='PENDINGFORASSIGNMENT' THEN 1 ELSE 0 END) as "PENDING FOR ASSIGNMENT",
+      SUM(CASE WHEN sc.applicationstatus ='PENDINGFORREASSIGNMENT' THEN 1 ELSE 0 END) as "PENDINGFORREASSIGNMENT",
+      SUM(CASE WHEN sc.applicationstatus ='REJECTED' THEN 1 ELSE 0 END) as Rejected,
+      SUM(CASE WHEN sc.applicationstatus ='RESOLVED' THEN 1 ELSE 0 END) as Resolved,
+      count(sc.applicationstatus) as Total
+      from eg_swach_service_v2 sc
+      inner join ulb_data ulb on ulb.ulb_code = sc.tenantid
+      WHERE sc.tenantid != 'pb.testing'
+    groupby: GROUP BY tenantid,servicecode,District,(CASE WHEN sc.createdby = 'd6b24527-a1a9-4e95-a5ee-a26c315b685f' THEN 'AI' ELSE 'Manual' END)
     orderby: ORDER BY tenantid,servicecode
 
   - reportName: SwachStateSourceReport_v2
