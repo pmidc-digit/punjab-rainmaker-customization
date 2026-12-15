@@ -190,7 +190,6 @@ ReportDefinitions:
       WHERE sc.tenantid != 'pb.testing'
     groupby: GROUP BY initcap(split_part(sc.tenantid, '.', 2)), ulb.district
 
-        
   - reportName: SwachComplaintTypesReport_v2
     summary: Fetches complaint stats based on complaint types for a ULB
     version: 1.0.0
@@ -200,7 +199,7 @@ ReportDefinitions:
       label: District
       type: string
       source: rainmaker-swach
-      total: false    
+      total: false
     - name: Tenantid
       label: ULB
       type: string
@@ -208,6 +207,11 @@ ReportDefinitions:
       total: false
     - name: Complaint Type
       label: Complaint Type
+      type: string
+      source: rainmaker-swach
+      total: false
+    - name: Source
+      label: Source
       type: string
       source: rainmaker-swach
       total: false
@@ -230,12 +234,12 @@ ReportDefinitions:
       label: Total Pending
       type: string
       source: rainmaker-swach
-      total: true      
+      total: true
     - name: PENDING FOR ASSIGNMENT
       label: Pending for Assignment
       type: string
       source: rainmaker-swach
-      total: true       
+      total: true
     - name: Pending at LME
       label: Pending at LME
       type: string
@@ -245,7 +249,7 @@ ReportDefinitions:
       label: Pending For Reassignment
       type: string
       source: rainmaker-swach
-      total: true           
+      total: true
     searchParams:
     - name: ulb
       label: ULB
@@ -267,11 +271,18 @@ ReportDefinitions:
       source: rainmaker-swach
       isMandatory: false
       searchClause: AND createdtime <= $toDate
+    - name: source
+      label: Source (AI / Manual)
+      type: string
+      source: rainmaker-swach
+      isMandatory: false
+      searchClause: AND ((UPPER($source) = 'AI' AND sc.createdby = 'd6b24527-a1a9-4e95-a5ee-a26c315b685f') OR (UPPER($source) = 'MANUAL' AND sc.createdby IS DISTINCT FROM 'd6b24527-a1a9-4e95-a5ee-a26c315b685f'))
     query: |
       select 
       ulb.district as District,
       initcap(split_part(sc.tenantid, '.', 2)) as tenantid,
       regexp_replace(sc.servicecode, '([a-z])([A-Z])', '\1 \2','g') as "Complaint Type",
+      CASE WHEN sc.createdby = 'd6b24527-a1a9-4e95-a5ee-a26c315b685f' THEN 'AI' ELSE 'Manual' END as "Source",
       SUM(CASE WHEN sc.applicationstatus in ('PENDINGATLME','PENDINGFORASSIGNMENT','PENDINGFORREASSIGNMENT') THEN 1 ELSE 0 END) as "Total Pending",
       SUM(CASE WHEN sc.applicationstatus ='PENDINGATLME' THEN 1 ELSE 0 END) as "Pending at LME",
       SUM(CASE WHEN sc.applicationstatus ='PENDINGFORASSIGNMENT' THEN 1 ELSE 0 END) as "PENDING FOR ASSIGNMENT",
@@ -282,7 +293,7 @@ ReportDefinitions:
       from eg_swach_service_v2 sc
       inner join ulb_data ulb on ulb.ulb_code = sc.tenantid
       WHERE sc.tenantid != 'pb.testing'
-    groupby: GROUP BY tenantid,servicecode,District
+    groupby: GROUP BY tenantid,servicecode,District,(CASE WHEN sc.createdby = 'd6b24527-a1a9-4e95-a5ee-a26c315b685f' THEN 'AI' ELSE 'Manual' END)
     orderby: ORDER BY tenantid,servicecode
 
   - reportName: SwachStateSourceReport_v2
