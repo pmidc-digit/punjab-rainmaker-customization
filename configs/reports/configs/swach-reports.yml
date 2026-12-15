@@ -261,9 +261,8 @@ ReportDefinitions:
       type: singlevaluelist
       source: rainmaker-swach
       isMandatory: false
-      searchClause: AND sc.createdby $source
-      pattern: |
-        [{"code":"= 'd6b24527-a1a9-4e95-a5ee-a26c315b685f'","name":"AI"},{"code":"IS DISTINCT FROM 'd6b24527-a1a9-4e95-a5ee-a26c315b685f'","name":"Manual"}]
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=pb&moduleName=SwachReports&masterName=ComplaintSource|$.MdmsRes.SwachReports.ComplaintSource.*.code|$.MdmsRes.SwachReports.ComplaintSource.*.name
+      searchClause: AND (($source = 'AI' AND sc.createdby = 'd6b24527-a1a9-4e95-a5ee-a26c315b685f') OR ($source = 'Manual' AND sc.createdby IS DISTINCT FROM 'd6b24527-a1a9-4e95-a5ee-a26c315b685f'))
     query: |
       select 
       ulb.district as District,
