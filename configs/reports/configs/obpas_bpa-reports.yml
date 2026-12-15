@@ -3024,7 +3024,7 @@ ReportDefinitions:
       type: string
       source: obpas_bpa
       total: false
- 
+
     # --- Module 1: Building Plan (BPA) ---
     - name: bpa_total
       label: Building Plan - Total
@@ -3041,7 +3041,7 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: true
- 
+
     # --- Module 2: NOC ---
     - name: noc_total
       label: NOC - Total
@@ -3058,7 +3058,7 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: true
- 
+
     # --- Module 3: CLU ---
     - name: clu_total
       label: CLU - Total
@@ -3075,7 +3075,7 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: true
- 
+
     # --- Module 4: Layout ---
     - name: layout_total
       label: Layout - Total
@@ -3092,7 +3092,7 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: true
- 
+
     # --- Total Across All Modules ---
     - name: total_submitted
       label: Total - Files Submitted
@@ -3109,7 +3109,7 @@ ReportDefinitions:
       type: number
       source: obpas_bpa
       total: true
- 
+
   searchParams:
     - name: fromDate
       label: From Date
@@ -3117,14 +3117,14 @@ ReportDefinitions:
       source: obpas_bpa
       isMandatory: true
       searchClause: AND 1=1
- 
+
     - name: toDate
       label: To Date
       type: epoch
       source: obpas_bpa
       isMandatory: true
       searchClause: AND 1=1
- 
+
     - name: ulbtype
       label: ULB Type
       type: singlevaluelist
@@ -3132,7 +3132,7 @@ ReportDefinitions:
       source: obpas_bpa
       isMandatory: false
       searchClause: AND s.ulb_type = $ulbtype
- 
+
     - name: district
       label: District
       type: singlevaluelist
@@ -3140,7 +3140,7 @@ ReportDefinitions:
       source: obpas_bpa
       isMandatory: false
       searchClause: AND s.district = $district
- 
+
     - name: ulb
       label: ULB Name
       type: singlevaluelist
@@ -3148,15 +3148,15 @@ ReportDefinitions:
       source: obpas_bpa
       isMandatory: false
       searchClause: AND s.ulb_code = $ulb
- 
+
     - name: module
       label: Module Name
       type: singlevaluelist
       pattern: 'list://BPA:BPA,NOC:NOC,CLU:CLU,LAYOUT:Layout'
       source: obpas_bpa
-      isMandatory: false
-      searchClause: AND CASE $module WHEN 'BPA' THEN s.bpa_total > 0 WHEN 'NOC' THEN s.noc_total > 0 WHEN 'CLU' THEN s.clu_total > 0 WHEN 'LAYOUT' THEN s.layout_total > 0 ELSE TRUE END
- 
+      isMandatory: true
+      searchClause: AND CASE UPPER($module) WHEN 'BPA' THEN s.bpa_total > 0 WHEN 'NOC' THEN s.noc_total > 0 WHEN 'CLU' THEN s.clu_total > 0 WHEN 'LAYOUT' THEN s.layout_total > 0 ELSE TRUE END
+
   query: |
     WITH bpa_agg AS (
         SELECT 
@@ -3172,6 +3172,7 @@ ReportDefinitions:
           AND bpa.applicationno LIKE 'PB-%'
           AND bpa.createdtime >= $fromDate
           AND bpa.createdtime <= $toDate
+          AND UPPER($module) IN ('ALL', 'BPA')
           AND UPPER(TRIM(bpa.status)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE')
           AND (bpa.additionaldetails IS NULL OR bpa.additionaldetails::text NOT LIKE '%isMigrationTrue%')
         GROUP BY 1
@@ -3192,6 +3193,7 @@ ReportDefinitions:
           AND n.applicationno NOT LIKE 'PB/%'
           AND n.createdtime >= $fromDate
           AND n.createdtime <= $toDate
+          AND UPPER($module) IN ('ALL', 'NOC')
           AND UPPER(TRIM(n.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
           AND (nd.additionaldetails IS NULL OR nd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
         GROUP BY 1
@@ -3211,6 +3213,7 @@ ReportDefinitions:
           AND c.applicationno LIKE 'PB-%'
           AND c.createdtime >= $fromDate
           AND c.createdtime <= $toDate
+          AND UPPER($module) IN ('ALL', 'CLU')
           AND UPPER(TRIM(c.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
           AND (cd.additionaldetails IS NULL OR cd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
         GROUP BY 1
@@ -3230,6 +3233,7 @@ ReportDefinitions:
           AND l.applicationno LIKE 'PB-%'
           AND l.createdtime >= $fromDate
           AND l.createdtime <= $toDate
+          AND UPPER($module) IN ('ALL', 'LAYOUT')
           AND UPPER(TRIM(l.applicationstatus)) NOT IN ('INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
           AND (ld.additionaldetails IS NULL OR ld.additionaldetails::text NOT LIKE '%isMigrationTrue%')
         GROUP BY 1
@@ -3246,27 +3250,27 @@ ReportDefinitions:
                 WHEN UPPER(TRIM(u.type)) IN ('IT', 'IMPROVEMENT TRUST') THEN 'Improvement Trust'
                 ELSE TRIM(u.type)
             END AS ulb_type,
- 
+
             COALESCE(b.bpa_total, 0) AS bpa_total,
             COALESCE(b.bpa_approved, 0) AS bpa_approved,
             COALESCE(b.bpa_pending, 0) AS bpa_pending,
- 
+
             COALESCE(n.noc_total, 0) AS noc_total,
             COALESCE(n.noc_approved, 0) AS noc_approved,
             COALESCE(n.noc_pending, 0) AS noc_pending,
- 
+
             COALESCE(c.clu_total, 0) AS clu_total,
             COALESCE(c.clu_approved, 0) AS clu_approved,
             COALESCE(c.clu_pending, 0) AS clu_pending,
- 
+
             COALESCE(l.layout_total, 0) AS layout_total,
             COALESCE(l.layout_approved, 0) AS layout_approved,
             COALESCE(l.layout_pending, 0) AS layout_pending,
- 
+
             (COALESCE(b.bpa_total, 0) + COALESCE(n.noc_total, 0) + COALESCE(c.clu_total, 0) + COALESCE(l.layout_total, 0)) AS total_submitted,
             (COALESCE(b.bpa_approved, 0) + COALESCE(n.noc_approved, 0) + COALESCE(c.clu_approved, 0) + COALESCE(l.layout_approved, 0)) AS total_approved,
             (COALESCE(b.bpa_pending, 0) + COALESCE(n.noc_pending, 0) + COALESCE(c.clu_pending, 0) + COALESCE(l.layout_pending, 0)) AS total_pending
- 
+
         FROM ulb_data u
         LEFT JOIN bpa_agg b ON u.ulb_code = b.tenantid
         LEFT JOIN noc_agg n ON u.ulb_code = n.tenantid
@@ -3749,10 +3753,10 @@ ReportDefinitions:
     - name: module
       label: Module Name
       type: singlevaluelist
-      pattern: 'list://BPA:BPA,NOC:NOC,CLU:CLU,LAYOUT:Layout'
+      pattern: 'list://ALL:All Modules,BPA:BPA,NOC:NOC,CLU:CLU,LAYOUT:Layout'
       source: obpas_bpa
-      isMandatory: false
-      searchClause: AND CASE $module WHEN 'BPA' THEN (j.bpa_je_bi + j.bpa_dm + j.bpa_atp + j.bpa_mtp + j.bpa_jc + j.bpa_eo_mc + j.bpa_adc) > 0 WHEN 'NOC' THEN (j.noc_je_bi + j.noc_dm + j.noc_atp + j.noc_mtp + j.noc_jc + j.noc_eo_mc + j.noc_adc) > 0 WHEN 'CLU' THEN (j.clu_je_bi + j.clu_dm + j.clu_atp + j.clu_mtp + j.clu_jc + j.clu_eo_mc + j.clu_adc) > 0 WHEN 'LAYOUT' THEN (j.layout_je_bi + j.layout_dm + j.layout_atp + j.layout_mtp + j.layout_jc + j.layout_eo_mc + j.layout_adc) > 0 ELSE TRUE END
+      isMandatory: true
+      searchClause: AND CASE UPPER($module) WHEN 'BPA' THEN (j.bpa_je_bi + j.bpa_dm + j.bpa_atp + j.bpa_mtp + j.bpa_jc + j.bpa_eo_mc + j.bpa_adc) > 0 WHEN 'NOC' THEN (j.noc_je_bi + j.noc_dm + j.noc_atp + j.noc_mtp + j.noc_jc + j.noc_eo_mc + j.noc_adc) > 0 WHEN 'CLU' THEN (j.clu_je_bi + j.clu_dm + j.clu_atp + j.clu_mtp + j.clu_jc + j.clu_eo_mc + j.clu_adc) > 0 WHEN 'LAYOUT' THEN (j.layout_je_bi + j.layout_dm + j.layout_atp + j.layout_mtp + j.layout_jc + j.layout_eo_mc + j.layout_adc) > 0 ELSE TRUE END
 
   query: |
       WITH role_map (role_code, designation) AS (
@@ -3860,6 +3864,7 @@ ReportDefinitions:
             AND b.applicationno LIKE 'PB-%'
             AND b.createdtime >= $fromDate
             AND b.createdtime <= $toDate
+            AND UPPER($module) IN ('ALL', 'BPA')
             AND (b.additionaldetails IS NULL OR b.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(b.status)) NOT IN ('APPROVED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE')
           GROUP BY 1
@@ -3884,6 +3889,7 @@ ReportDefinitions:
             AND n.applicationno NOT LIKE 'PB/%'
             AND n.createdtime >= $fromDate
             AND n.createdtime <= $toDate
+            AND UPPER($module) IN ('ALL', 'NOC')
             AND (nd.additionaldetails IS NULL OR nd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(n.applicationstatus)) NOT IN ('APPROVED', 'E-SIGNED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
           GROUP BY 1
@@ -3907,6 +3913,7 @@ ReportDefinitions:
             AND c.applicationno LIKE 'PB-%'
             AND c.createdtime >= $fromDate
             AND c.createdtime <= $toDate
+            AND UPPER($module) IN ('ALL', 'CLU')
             AND (cd.additionaldetails IS NULL OR cd.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(c.applicationstatus)) NOT IN ('APPROVED', 'E-SIGNED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
           GROUP BY 1
@@ -3930,6 +3937,7 @@ ReportDefinitions:
             AND l.applicationno LIKE 'PB-%'
             AND l.createdtime >= $fromDate
             AND l.createdtime <= $toDate
+            AND UPPER($module) IN ('ALL', 'LAYOUT')
             AND (ld.additionaldetails IS NULL OR ld.additionaldetails::text NOT LIKE '%isMigrationTrue%')
             AND UPPER(TRIM(l.applicationstatus)) NOT IN ('APPROVED', 'E-SIGNED', 'REJECTED', 'CANCELLED', 'INITIATED', 'CITIZEN_APPROVAL_INPROCESS', 'PROFESSIONAL_ACTION_REQUIRED', 'PENDING_APPL_FEE', 'PENDINGPAYMENT', 'PENDINGAPPLICATIONPAYMENT')
           GROUP BY 1
@@ -4148,16 +4156,23 @@ ReportDefinitions:
               b.applicationno,
               b.tenantid,
               COALESCE(NULLIF(u.name, ''), NULLIF((b.additionaldetails::jsonb)->>'stakeholderName', '')) AS ownername1,
-              COALESCE(
-                  NULLIF((b.additionaldetails::jsonb)->>'usage', ''),
-                  NULLIF((b.additionaldetails::jsonb)->>'categoriesName', ''),
-                  ''
-              ) AS building_category,
-              COALESCE(
-                  NULLIF((b.additionaldetails::jsonb)->>'subUsage', ''),
-                  NULLIF((b.additionaldetails::jsonb)->>'subCategoriesName', ''),
-                  ''
-              ) AS building_sub_category
+              -- usage is stored as "Category (Sub Category)": split it into two columns
+              TRIM(REGEXP_REPLACE(
+                  COALESCE(
+                      NULLIF((b.additionaldetails::jsonb)->>'usage', ''),
+                      NULLIF((b.additionaldetails::jsonb)->>'categoriesName', ''),
+                      ''
+                  ),
+                  '[[:space:]]*[(].*[)]', ''
+              )) AS building_category,
+              COALESCE(SUBSTRING(
+                  COALESCE(
+                      NULLIF((b.additionaldetails::jsonb)->>'usage', ''),
+                      NULLIF((b.additionaldetails::jsonb)->>'categoriesName', ''),
+                      ''
+                  )
+                  FROM '[(](.*)[)]'
+              ), '') AS building_sub_category
           FROM eg_bpa_buildingplan b
           LEFT JOIN LATERAL (
               SELECT DISTINCT ON (landinfoid) landinfoid, uuid
