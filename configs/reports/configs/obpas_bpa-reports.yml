@@ -3024,88 +3024,23 @@ ReportDefinitions:
       type: string
       source: obpas_bpa
       total: false
-
-    # --- Module 1: Building Plan (BPA) ---
-    - name: bpa_total
-      label: Building Plan - Total
-      type: number
+    - name: module_name
+      label: Module
+      type: string
       source: obpas_bpa
-      total: true
-    - name: bpa_approved
-      label: Building Plan - Approved
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: bpa_pending
-      label: Building Plan - Pending
-      type: number
-      source: obpas_bpa
-      total: true
-
-    # --- Module 2: NOC ---
-    - name: noc_total
-      label: NOC - Total
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_approved
-      label: NOC - Approved
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_pending
-      label: NOC - Pending
-      type: number
-      source: obpas_bpa
-      total: true
-
-    # --- Module 3: CLU ---
-    - name: clu_total
-      label: CLU - Total
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_approved
-      label: CLU - Approved
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_pending
-      label: CLU - Pending
-      type: number
-      source: obpas_bpa
-      total: true
-
-    # --- Module 4: Layout ---
-    - name: layout_total
-      label: Layout - Total
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_approved
-      label: Layout - Approved
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_pending
-      label: Layout - Pending
-      type: number
-      source: obpas_bpa
-      total: true
-
-    # --- Total Across All Modules ---
-    - name: total_submitted
+      total: false
+    - name: total_files
       label: Total - Files Submitted
       type: number
       source: obpas_bpa
       total: true
-    - name: total_approved
-      label: Total - Approved
+    - name: approved_files
+      label: Approved
       type: number
       source: obpas_bpa
       total: true
-    - name: total_pending
-      label: Total - Pending
+    - name: pending_files
+      label: Pending
       type: number
       source: obpas_bpa
       total: true
@@ -3152,10 +3087,10 @@ ReportDefinitions:
     - name: module
       label: Module Name
       type: singlevaluelist
-      pattern: 'list://BPA:BPA,NOC:NOC,CLU:CLU,LAYOUT:Layout'
+      pattern: 'list://ALL:All Modules,BPA:BPA,NOC:NOC,CLU:CLU,LAYOUT:Layout'
       source: obpas_bpa
       isMandatory: true
-      searchClause: AND CASE UPPER($module) WHEN 'BPA' THEN s.bpa_total > 0 WHEN 'NOC' THEN s.noc_total > 0 WHEN 'CLU' THEN s.clu_total > 0 WHEN 'LAYOUT' THEN s.layout_total > 0 ELSE TRUE END
+      searchClause: AND v.total_files > 0 AND (UPPER($module) = 'ALL' OR UPPER($module) = v.module_code)
 
   query: |
     WITH bpa_agg AS (
@@ -3280,29 +3215,25 @@ ReportDefinitions:
     )
     SELECT 
         CASE 
-            WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb) = 1 
+            WHEN ROW_NUMBER() OVER (PARTITION BY s.district ORDER BY s.name_of_ulb, v.sort_order) = 1 
             THEN s.district 
             ELSE '' 
         END AS district,
         s.name_of_ulb AS name_of_ulb,
-        s.bpa_total,
-        s.bpa_approved,
-        s.bpa_pending,
-        s.noc_total,
-        s.noc_approved,
-        s.noc_pending,
-        s.clu_total,
-        s.clu_approved,
-        s.clu_pending,
-        s.layout_total,
-        s.layout_approved,
-        s.layout_pending,
-        s.total_submitted,
-        s.total_approved,
-        s.total_pending
+        v.module_name,
+        v.total_files,
+        v.approved_files,
+        v.pending_files
     FROM ulb_summary s
+    CROSS JOIN LATERAL (
+        VALUES
+            (1, 'BPA',    'Building Plan', s.bpa_total,    s.bpa_approved,    s.bpa_pending),
+            (2, 'NOC',    'NOC',           s.noc_total,    s.noc_approved,    s.noc_pending),
+            (3, 'CLU',    'CLU',           s.clu_total,    s.clu_approved,    s.clu_pending),
+            (4, 'LAYOUT', 'Layout',        s.layout_total, s.layout_approved, s.layout_pending)
+    ) AS v(sort_order, module_code, module_name, total_files, approved_files, pending_files)
     WHERE 1=1
-  orderby: ORDER BY s.district, s.name_of_ulb;
+  orderby: ORDER BY s.district, s.name_of_ulb, v.sort_order;
   
 - reportName: ULBWiseBPAApplicationStatusReport
   decryptionPathId: LAYOUTREPORTS
@@ -3560,156 +3491,46 @@ ReportDefinitions:
       type: string
       source: obpas_bpa
       total: false
-
-    # --- Module 1: Building Plan ---
-    - name: bpa_je_bi
-      label: Building Plan - Pending with JE/BI
+    - name: module_name
+      label: Module
+      type: string
+      source: obpas_bpa
+      total: false
+    - name: je_bi
+      label: Pending with JE/BI
       type: number
       source: obpas_bpa
       total: true
-    - name: bpa_dm
-      label: Building Plan - Pending with DM
+    - name: dm
+      label: Pending with DM
       type: number
       source: obpas_bpa
       total: true
-    - name: bpa_atp
-      label: Building Plan - Pending with ATP
+    - name: atp
+      label: Pending with ATP
       type: number
       source: obpas_bpa
       total: true
-    - name: bpa_mtp
-      label: Building Plan - Pending with MTP
+    - name: mtp
+      label: Pending with MTP
       type: number
       source: obpas_bpa
       total: true
-    - name: bpa_jc
-      label: Building Plan - Pending with JC
+    - name: jc
+      label: Pending with JC
       type: number
       source: obpas_bpa
       total: true
-    - name: bpa_eo_mc
-      label: Building Plan - Pending with EO/MC
+    - name: eo_mc
+      label: Pending with EO/MC
       type: number
       source: obpas_bpa
       total: true
-    - name: bpa_adc
-      label: Building Plan - Pending with ADC
+    - name: adc
+      label: Pending with ADC
       type: number
       source: obpas_bpa
       total: true
-
-    # --- Module 2: NOC ---
-    - name: noc_je_bi
-      label: NOC - Pending with JE/BI
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_dm
-      label: NOC - Pending with DM
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_atp
-      label: NOC - Pending with ATP
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_mtp
-      label: NOC - Pending with MTP
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_jc
-      label: NOC - Pending with JC
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_eo_mc
-      label: NOC - Pending with EO/MC
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: noc_adc
-      label: NOC - Pending with ADC
-      type: number
-      source: obpas_bpa
-      total: true
-
-    # --- Module 3: CLU ---
-    - name: clu_je_bi
-      label: CLU - Pending with JE/BI
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_dm
-      label: CLU - Pending with DM
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_atp
-      label: CLU - Pending with ATP
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_mtp
-      label: CLU - Pending with MTP
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_jc
-      label: CLU - Pending with JC
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_eo_mc
-      label: CLU - Pending with EO/MC
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: clu_adc
-      label: CLU - Pending with ADC
-      type: number
-      source: obpas_bpa
-      total: true
-
-    # --- Module 4: Layout ---
-    - name: layout_je_bi
-      label: Layout - Pending with JE/BI
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_dm
-      label: Layout - Pending with DM
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_atp
-      label: Layout - Pending with ATP
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_mtp
-      label: Layout - Pending with MTP
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_jc
-      label: Layout - Pending with JC
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_eo_mc
-      label: Layout - Pending with EO/MC
-      type: number
-      source: obpas_bpa
-      total: true
-    - name: layout_adc
-      label: Layout - Pending with ADC
-      type: number
-      source: obpas_bpa
-      total: true
-
-    # --- Row Total ---
     - name: total_pending
       label: Totals
       type: number
@@ -3756,7 +3577,7 @@ ReportDefinitions:
       pattern: 'list://ALL:All Modules,BPA:BPA,NOC:NOC,CLU:CLU,LAYOUT:Layout'
       source: obpas_bpa
       isMandatory: true
-      searchClause: AND CASE UPPER($module) WHEN 'BPA' THEN (j.bpa_je_bi + j.bpa_dm + j.bpa_atp + j.bpa_mtp + j.bpa_jc + j.bpa_eo_mc + j.bpa_adc) > 0 WHEN 'NOC' THEN (j.noc_je_bi + j.noc_dm + j.noc_atp + j.noc_mtp + j.noc_jc + j.noc_eo_mc + j.noc_adc) > 0 WHEN 'CLU' THEN (j.clu_je_bi + j.clu_dm + j.clu_atp + j.clu_mtp + j.clu_jc + j.clu_eo_mc + j.clu_adc) > 0 WHEN 'LAYOUT' THEN (j.layout_je_bi + j.layout_dm + j.layout_atp + j.layout_mtp + j.layout_jc + j.layout_eo_mc + j.layout_adc) > 0 ELSE TRUE END
+      searchClause: AND v.total_pending > 0 AND (UPPER($module) = 'ALL' OR UPPER($module) = v.module_code)
 
   query: |
       WITH role_map (role_code, designation) AS (
@@ -4001,22 +3822,31 @@ ReportDefinitions:
           WHERE ud.ulb_code != 'pb.testing'
       )
       SELECT
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code) = 1
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code, v.sort_order) = 1
                THEN DENSE_RANK() OVER (ORDER BY j.district)::text
                ELSE '' END AS district_sno,
-          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code) = 1
+          CASE WHEN ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code, v.sort_order) = 1
                THEN j.district
                ELSE '' END AS district,
-          ROW_NUMBER() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code)::text AS ulb_sno,
+          DENSE_RANK() OVER (PARTITION BY j.district ORDER BY j.name_of_ulb, j.ulb_code)::text AS ulb_sno,
           j.name_of_ulb,
-          j.bpa_je_bi, j.bpa_dm, j.bpa_atp, j.bpa_mtp, j.bpa_jc, j.bpa_eo_mc, j.bpa_adc,
-          j.noc_je_bi, j.noc_dm, j.noc_atp, j.noc_mtp, j.noc_jc, j.noc_eo_mc, j.noc_adc,
-          j.clu_je_bi, j.clu_dm, j.clu_atp, j.clu_mtp, j.clu_jc, j.clu_eo_mc, j.clu_adc,
-          j.layout_je_bi, j.layout_dm, j.layout_atp, j.layout_mtp, j.layout_jc, j.layout_eo_mc, j.layout_adc,
-          j.total_pending
+          v.module_name,
+          v.je_bi, v.dm, v.atp, v.mtp, v.jc, v.eo_mc, v.adc,
+          v.total_pending
       FROM ulb_matrix j
+      CROSS JOIN LATERAL (
+          VALUES
+            (1, 'BPA', 'Building Plan', j.bpa_je_bi, j.bpa_dm, j.bpa_atp, j.bpa_mtp, j.bpa_jc, j.bpa_eo_mc, j.bpa_adc,
+             j.bpa_je_bi + j.bpa_dm + j.bpa_atp + j.bpa_mtp + j.bpa_jc + j.bpa_eo_mc + j.bpa_adc),
+            (2, 'NOC', 'NOC', j.noc_je_bi, j.noc_dm, j.noc_atp, j.noc_mtp, j.noc_jc, j.noc_eo_mc, j.noc_adc,
+             j.noc_je_bi + j.noc_dm + j.noc_atp + j.noc_mtp + j.noc_jc + j.noc_eo_mc + j.noc_adc),
+            (3, 'CLU', 'CLU', j.clu_je_bi, j.clu_dm, j.clu_atp, j.clu_mtp, j.clu_jc, j.clu_eo_mc, j.clu_adc,
+             j.clu_je_bi + j.clu_dm + j.clu_atp + j.clu_mtp + j.clu_jc + j.clu_eo_mc + j.clu_adc),
+            (4, 'LAYOUT', 'Layout', j.layout_je_bi, j.layout_dm, j.layout_atp, j.layout_mtp, j.layout_jc, j.layout_eo_mc, j.layout_adc,
+             j.layout_je_bi + j.layout_dm + j.layout_atp + j.layout_mtp + j.layout_jc + j.layout_eo_mc + j.layout_adc)
+      ) AS v(sort_order, module_code, module_name, je_bi, dm, atp, mtp, jc, eo_mc, adc, total_pending)
       WHERE 1=1
-  orderby: ORDER BY j.district, j.name_of_ulb, j.ulb_code;
+  orderby: ORDER BY j.district, j.name_of_ulb, j.ulb_code, v.sort_order;
 
 - reportName: OBPAS_Successful_Payment_Report
   decryptionPathId: LAYOUTREPORTS
