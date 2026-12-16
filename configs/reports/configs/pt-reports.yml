@@ -6649,6 +6649,112 @@ ReportDefinitions:
       WHERE b.property_id IS NULL
     orderby: ORDER BY d.property_id DESC;
     
+  - reportName: DEFAULTER_REPORT_WITH_LOCALITY_UNPAID_DEMAND_NEW
+    decryptionPathId: ULBPTDataDumpReport_V2
+    summary: Defaulters With Pending Dues - ULB level report
+    version: 1.0.0
+    moduleName: rainmaker-pt
+    sourceColumns:
+      - name: propertyid
+        label: propertyid
+        type: string
+        source: pt
+        total: false
+      - name: oldpropertyid
+        label: oldpropertyid
+        type: string
+        source: pt
+        total: false
+      - name: tenantid
+        label: tenantid
+        type: string
+        source: pt
+        total: false
+      - name: surveyid
+        label: surveyid
+        type: string
+        source: pt
+        total: false
+      - name: tentativedemand
+        label: tentativedemand
+        type: string
+        source: pt
+        total: true
+      - name: assessmentyear
+        label: assessmentyear
+        type: string
+        source: pt
+        total: false
+      - name: propertytype
+        label: propertytype
+        type: string
+        source: pt
+        total: false
+      - name: ownership
+        label: ownership
+        type: string
+        source: pt
+        total: false
+      - name: propertycategory
+        label: propertycategory
+        type: string
+        source: pt
+        total: false
+      - name: businessname
+        label: businessname
+        type: string
+        source: pt
+        total: false
+      - name: address
+        label: address
+        type: string
+        source: pt
+        total: false
+      - name: plotsize
+        label: plotsize
+        type: string
+        source: pt
+        total: false
+      - name: localityname
+        label: locality
+        type: string
+        source: pt
+        total: false
+      - name: blockname
+        label: blockname
+        type: string
+        source: pt
+        total: false
+      - name: ownername
+        label: ownername
+        type: string
+        source: pt
+        total: false
+      - name: mobileno
+        label: mobileno
+        type: string
+        source: pt
+        total: false
+    searchParams:
+      - name: fy
+        label: Financial Year
+        type: singlevaluelist
+        pattern: "list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26,2026-27:2026-27"
+        source: pt
+        isMandatory: false
+        searchClause: and assessmentyear like concat('%',$fy,'%')
+      - name: usageCat
+        label: Usage Category
+        type: singlevaluelist
+        pattern: "list://NONRESIDENTIAL:NONRESIDENTIAL,MIXED:MIXED,RESIDENTIAL:RESIDENTIAL"
+        source: pt
+        isMandatory: false
+        searchClause: and propertycategory like concat($usageCat,'%')
+    query: |
+      select propertyid, oldpropertyid, tenantid, surveyid, tentativedemand, assessmentyear, propertytype, ownership, propertycategory, businessname, address, plotsize, localityname, blockname, ownername, mobileno
+      from public.defaulter_mv
+      where tenantid = $tenantid
+
   - reportName: STATEDEFAULTER_REPORT_WITH_LOCALITY_UNPAID_DEMAND_NEW
     decryptionPathId: ULBDEFAULTERPTREPORT_V2
     summary: ULB_PT_DEFAULTER
@@ -6754,30 +6860,6 @@ ReportDefinitions:
         isMandatory: false
         searchClause: AND props.localitycode IN ($localityArray)
     query: |
-      with assessments as
-      (
-          select
-              tenantid,
-              propertyid,
-              string_agg(concat(assessmentyears,' (Rs.',totalamount,')'), ', ' order by assessmentyears) as fy,
-              max(assessmentyears) as latest_fy,
-              max(totalamount) as maxtotal,
-              max(propertytax) as max_pt_tax
-          from report_assessments
-          group by tenantid, propertyid
-          having count(*) filter (where assessmentyears = $finYear) = 0
-      ),
-      owners as
-      (
-          select
-              tenantid,
-              propertyid,
-              split_part(string_agg(ownername,','),',',1) as ownername,
-              split_part(string_agg(mobileNumber,','),',',1) as mobileNumber
-          from report_owners
-          where status='ACTIVE'
-          group by tenantid, propertyid
-      )
       select
           props.tenantid as ulb,
           assessments.propertyid as propertyid,
@@ -6794,10 +6876,26 @@ ReportDefinitions:
           owners.ownername as ownername,
           owners.mobileNumber as mobileno
       from report_properties props
-      inner join assessments on assessments.propertyid=props.propertyid
-          and assessments.tenantid=props.tenantid
-      inner join owners on owners.propertyid=props.propertyid
-          and owners.tenantid=props.tenantid
+      inner join (
+          select tenantid, propertyid,
+              string_agg(concat(assessmentyears,' (Rs.',totalamount,')'), ', ' order by assessmentyears) as fy,
+              max(assessmentyears) as latest_fy,
+              max(totalamount) as maxtotal,
+              max(propertytax) as max_pt_tax
+          from report_assessments
+          group by tenantid, propertyid
+          having count(*) filter (where assessmentyears = $finYear) = 0
+      ) assessments on assessments.tenantid=props.tenantid
+          and assessments.propertyid=props.propertyid
+      inner join (
+          select tenantid, propertyid,
+              split_part(string_agg(ownername,','),',',1) as ownername,
+              split_part(string_agg(mobileNumber,','),',',1) as mobileNumber
+          from report_owners
+          where status='ACTIVE'
+          group by tenantid, propertyid
+      ) owners on owners.tenantid=props.tenantid
+          and owners.propertyid=props.propertyid
       where 1=1
 
   - reportName: Defaulter_report_with_taxdue
