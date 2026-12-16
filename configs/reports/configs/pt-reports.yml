@@ -6648,6 +6648,7 @@ ReportDefinitions:
       LEFT JOIN ulb_mapped u ON TRIM(LOWER(d.tenantid)) = TRIM(LOWER(u.ulb_code))
       WHERE b.property_id IS NULL
     orderby: ORDER BY d.property_id DESC;
+    
   - reportName: STATEDEFAULTER_REPORT_WITH_LOCALITY_UNPAID_DEMAND_NEW
     decryptionPathId: ULBDEFAULTERPTREPORT_V2
     summary: ULB_PT_DEFAULTER
@@ -6720,12 +6721,19 @@ ReportDefinitions:
         source: pt
         total: false
     searchParams:
+      - name: ulb
+        label: ULB
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: pt
+        isMandatory: true
+        searchClause: AND 1=1
       - name: finYear
         label: Financial Year
         type: singlevaluelist
-        pattern: "list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:    2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26"
+        pattern: "list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26"
         source: pt
-        isMandatory: false
+        isMandatory: true
         searchClause: AND 1=1
       - name: usageType
         label: Usage Type
@@ -6740,37 +6748,31 @@ ReportDefinitions:
         source: pt
         isMandatory: false
         searchClause: AND props.localitycode IN ($localityArray)
-      - name: ulb
-        label: ULB
-        type: singlevaluelist
-        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
-        source: pt
-        wrapper: true
-        isMandatory: false
-        searchClause: AND tenantid = $ulb
     query: |
       with assessments as
       (
-          select 
+          select
               propertyid,
-              string_agg(concat(assessmentyears,' (Rs.',totalamount,')'),', ') as fy,
+              string_agg(concat(assessmentyears,' (Rs.',totalamount,')'), ', ' order by assessmentyears) as fy,
               max(assessmentyears) as latest_fy,
               max(totalamount) as maxtotal,
               max(propertytax) as max_pt_tax
-          from report_assessments 
-          where tenantid=$tenantid and propertyid not in (select propertyid from report_assessments where tenantid=$tenantid and assessmentyears =$finYear)
-              group by propertyid
+          from report_assessments
+          where tenantid=$ulb
+          group by propertyid
+          having count(*) filter (where assessmentyears = $finYear) = 0
       ),
-      owners as 
+      owners as
       (
-          select 
-          split_part(string_agg(ownername,','),',',1) as ownername,
-          split_part(string_agg(mobileNumber,','),',',1) as mobileNumber,
-          propertyid
-          from report_owners where tenantid=$tenantid and status='ACTIVE'
+          select
+              split_part(string_agg(ownername,','),',',1) as ownername,
+              split_part(string_agg(mobileNumber,','),',',1) as mobileNumber,
+              propertyid
+          from report_owners
+          where tenantid=$ulb and status='ACTIVE'
           group by propertyid
       )
-      select 
+      select
           assessments.propertyid as propertyid,
           props.oldpropertyid as oldpropertyid,
           props.firmbusinessname as businessname,
@@ -6786,8 +6788,9 @@ ReportDefinitions:
           owners.mobileNumber as mobileno
       from report_properties props
       inner join assessments on assessments.propertyid=props.propertyid
-      inner join owners on owners.propertyid=props.propertyid 
-      where tenantid=$tenantid
+      inner join owners on owners.propertyid=props.propertyid
+      where tenantid=$ulb
+
   - reportName: Defaulter_report_with_taxdue
     decryptionPathId: ULBDEFAULTERPTREPORT_V2
     summary: Defaulter report with tax due
