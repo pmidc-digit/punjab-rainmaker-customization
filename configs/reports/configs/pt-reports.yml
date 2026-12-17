@@ -9493,8 +9493,8 @@ ReportDefinitions:
     from public.defaulter_mv where 1=1 
     
 - reportName: STATEDEFAULTER_REPORT_WITH_LOCALITY_UNPAID_DEMAND_NEW
-  decryptionPathId: ULBDEFAULTERPTREPORT_V2
-  summary: ULB_PT_DEFAULTER
+  decryptionPathId: ULBPTDataDumpReport_V2
+  summary: Defaulters With Pending Dues - State level report
   version: 1.0.0
   moduleName: rainmaker-pt
   sourceColumns:
@@ -9504,42 +9504,47 @@ ReportDefinitions:
     source: pt
     total: false
   - name: oldpropertyid
-    label: oldpropertyId
+    label: oldpropertyid
     type: string
     source: pt
     total: false
-  - name: businessname
-    label: busnessname
+  - name: tenantid
+    label: tenantid
     type: string
     source: pt
     total: false
-  - name: financialyear
-    label: financialyear
+  - name: surveyid
+    label: surveyid
     type: string
     source: pt
     total: false
-  - name: latestfy
-    label: latestfy
-    type: string
-    source: pt
-    total: false
-  - name: max_pt_tax
-    label: max_pt_tax
+  - name: tentativedemand
+    label: tentativedemand
     type: string
     source: pt
     total: true
-  - name: max_paid
-    label: max_paid
+  - name: assessmentyear
+    label: assessmentyear
     type: string
     source: pt
-    total: true
+    total: false
   - name: propertytype
     label: propertytype
     type: string
     source: pt
     total: false
-  - name: propertyusagetype
-    label: propertyusagetype
+  - name: ownership
+    label: ownership
+    type: string
+    source: pt
+    total: false
+  - name: propertycategory
+    label: propertycategory
+    type: string
+    source: pt
+    total: false
+  - name: businessname
+    label: businessname
     type: string
     source: pt
     total: false
@@ -9548,8 +9553,18 @@ ReportDefinitions:
     type: string
     source: pt
     total: false
-  - name: block
-    label: block
+  - name: plotsize
+    label: plotsize
+    type: string
+    source: pt
+    total: false
+  - name: localityname
+    label: locality
+    type: string
+    source: pt
+    total: false
+  - name: blockname
+    label: blockname
     type: string
     source: pt
     total: false
@@ -9563,75 +9578,32 @@ ReportDefinitions:
     type: string
     source: pt
     total: false
-  searchParams:  
-  - name: finYear
-    label: Financial Year
-    type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26,2026-27:2026-27'
-    source: pt
-    isMandatory: false
-    searchClause: AND 1=1
-  - name: usageType
-    label: Usage Type
-    type: singlevaluelist
-    pattern: 'list://RESIDENTIAL:Residential,NONRESIDENTIAL:NonResidential,MIXED:Mixed'
-    source: pt
-    isMandatory: false
-    searchClause: AND split_part(props.propertyusagetype,'.',1) = $usageType
-  - name: localityArray
-    label: zoneList
-    type: boundarylist
-    source: pt
-    isMandatory: false
-    searchClause: AND props.localitycode IN ($localityArray)
+  searchParams:
   - name: ulb
     label: ULB
     type: singlevaluelist
     pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
     source: pt
-    wrapper: true
-    isMandatory: true
-    searchClause: AND props.tenantid = $ulb
+    isMandatory: false
+    searchClause: AND tenantid = $ulb
+  - name: fy
+    label: Financial Year
+    type: singlevaluelist
+    pattern: "list://2015:2015-16,2016:2016-17,2017:2017-18,2018:2018-19,2019:2019-20,2020:2020-21,2021:2021-22,2022:2022-23,2023:2023-24,2024:2024-25,2025:2025-26,2026:2026-27"
+    source: pt
+    isMandatory: false
+    searchClause: and assessmentyear like concat('%',$fy,'%')
+  - name: usageCat
+    label: Usage Category
+    type: singlevaluelist
+    pattern: "list://NONRESIDENTIAL:NONRESIDENTIAL,MIXED:MIXED,RESIDENTIAL:RESIDENTIAL"
+    source: pt
+    isMandatory: false
+    searchClause: and propertycategory like concat($usageCat,'%')
   query: |
-    with assessments as
-    (
-        select 
-            propertyid,
-            string_agg(concat(assessmentyears,' (Rs.',totalamount,')'),', ') as fy,
-            max(assessmentyears) as latest_fy,
-            max(totalamount) as maxtotal,
-            max(propertytax) as max_pt_tax
-        from report_assessments 
-        where tenantid=$ulb and propertyid not in (select propertyid from report_assessments where tenantid=$ulb and assessmentyears =$finYear)
-            group by propertyid
-    ),
-    owners as 
-    (
-        select 
-        split_part(string_agg(ownername,','),',',1) as ownername,
-        split_part(string_agg(mobileNumber,','),',',1) as mobileNumber,
-        propertyid
-        from report_owners where tenantid=$ulb and status='ACTIVE'
-        group by propertyid
-    )
-    select 
-        assessments.propertyid as propertyid,
-        props.oldpropertyid as oldpropertyid,
-        props.firmbusinessname as businessname,
-        assessments.fy as financialyear,
-        assessments.latest_fy as latestfy,
-        assessments.max_pt_tax as max_pt_tax,
-        assessments.maxtotal as max_paid,
-        props.propertytype as propertytype,
-        propertyusagetype as propertyusagetype,
-        concat(address,' ',localityname) as address,
-        blockcode as block,
-        owners.ownername as ownername,
-        owners.mobileNumber as mobileno
-    from report_properties props
-    inner join assessments on assessments.propertyid=props.propertyid
-    inner join owners on owners.propertyid=props.propertyid 
-    where tenantid=$ulb     
+    select propertyid, oldpropertyid, tenantid, surveyid, tentativedemand, assessmentyear, propertytype, ownership, propertycategory, businessname, address, plotsize, localityname, blockname, ownername, mobileno
+    from public.defaulter_mv
+    where 1=1     
  
 - reportName: USERNAME_PT
   decryptionPathId: ULBPTDataDumpReport_V2
