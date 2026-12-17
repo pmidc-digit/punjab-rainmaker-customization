@@ -93,4 +93,80 @@ serviceMaps:
             - jsonPath: $.meterReadings.auditDetails.lastModifiedTime
             - jsonPath: $.meterReadings.id
 
+    - version: 1.0
+      name: DeleteUnpaidLatestMeterReading
+      description: Cancel unpaid demand and expire bills before deleting the latest meter reading
+      fromTopic: delete-ws-meter
+      isTransaction: true
+      queryMaps:
+        - query: >
+            UPDATE egbs_demand_v1 
+            SET status = 'CANCELLED' 
+            WHERE id = ? AND status='ACTIVE' AND tenantId=? AND businessservice=?;
+          basePath: $.demands.*
+          jsonMaps:
+            - jsonPath: $.demands.*.id
+            - jsonPath: $.demands.*.tenantId
+            - jsonPath: $.demands.*.businessService
 
+        - query: >
+            UPDATE egbs_bill_v1
+            SET status = 'EXPIRED'
+            FROM egbs_billdetail_v1
+            WHERE egbs_bill_v1.id = egbs_billdetail_v1.billid
+            AND egbs_bill_v1.status = 'ACTIVE' 
+            AND egbs_billdetail_v1.demandid = ?
+            AND egbs_bill_v1.tenantid = ?
+            AND egbs_billdetail_v1.consumerCode = ?
+            AND egbs_billdetail_v1.businessservice = ?;
+          basePath: $.demands.*
+          jsonMaps:
+            - jsonPath: $.demands.*.id
+            - jsonPath: $.demands.*.tenantId
+            - jsonPath: $.demands.*.consumerCode
+            - jsonPath: $.demands.*.businessService
+
+        - query: >
+            INSERT INTO eg_ws_meterreading_audit
+            (
+                id, connectionno, billingperiod, meterstatus,lastreading, lastreadingdate, currentreading,currentreadingdate, consumption, createdby,lastmodifiedby, createdtime, lastmodifiedtime, tenantid
+            )
+            SELECT mr.id, mr.connectionno, mr.billingperiod, mr.meterstatus, mr.lastreading, mr.lastreadingdate, mr.currentreading, mr.currentreadingdate, mr.consumption, ?, ?, ?, ?, mr.tenantid
+            FROM eg_ws_meterreading mr
+            WHERE mr.id = ? AND mr.tenantid = ? AND mr.connectionno = ?
+              AND mr.id = (
+                  SELECT id
+                  FROM eg_ws_meterreading
+                  WHERE tenantid = ? AND connectionno = ?
+                  ORDER BY currentreadingdate DESC, createdtime DESC, id DESC
+                  LIMIT 1
+              )
+            ON CONFLICT (id) DO NOTHING;
+          basePath: $
+          jsonMaps:
+            - jsonPath: $.createdBy
+            - jsonPath: $.lastModifiedBy
+            - jsonPath: $.createdTime
+            - jsonPath: $.lastModifiedTime
+            - jsonPath: $.meterReadingId
+            - jsonPath: $.tenantId
+            - jsonPath: $.connectionNo
+            - jsonPath: $.tenantId
+            - jsonPath: $.connectionNo
+
+        - query: >
+            DELETE FROM eg_ws_meterreading
+            WHERE id = ? AND tenantid = ? AND connectionno = ?
+            AND id = (
+              SELECT id FROM eg_ws_meterreading
+              WHERE tenantid = ? AND connectionno = ?
+              ORDER BY currentreadingdate DESC, createdtime DESC, id DESC
+              LIMIT 1
+            );
+          basePath: $
+          jsonMaps:
+            - jsonPath: $.meterReadingId
+            - jsonPath: $.tenantId
+            - jsonPath: $.connectionNo
+            - jsonPath: $.tenantId
+            - jsonPath: $.connectionNo
