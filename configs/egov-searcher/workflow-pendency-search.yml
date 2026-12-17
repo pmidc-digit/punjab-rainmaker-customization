@@ -1,0 +1,347 @@
+SearchDefinitions:
+  moduleName: workflow-pendency
+  summary: Workflow Pendency Report Searcher with HRMS Code and User Details
+  version: 1.0.0
+  definitions:
+  - name: pendencySearch
+    query:
+      baseQuery: |
+        SELECT row_to_json(result) FROM (
+          SELECT DISTINCT
+            pi.tenantid AS tenant_id,
+            pi.businessid AS application_no,
+            pi.modulename AS module_name,
+            pi.businessservice AS business_service_code,
+            st.state AS workflow_state,
+            st.applicationstatus AS application_status,
+            pi.action AS last_action,
+            pi.lastmodifiedtime AS last_modified_time,
+            to_char(to_timestamp(pi.lastmodifiedtime / 1000.0) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS') AS assigned_at_ist,
+            CASE
+              WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) < 0 THEN 'OVER_SLA'
+              WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) <= 172800000 THEN 'COMPLETING_SLA'
+              ELSE 'UNDER_SLA'
+            END AS sla_status,
+            emp.code AS hrms_code,
+            emp.active AS is_active_hrms,
+            u.uuid AS assignee_uuid,
+            u.username AS username,
+            u.name AS assignee_name,
+            u.type AS user_type,
+            u.active AS is_active_user
+          FROM eg_wf_processinstance_v2 pi
+          INNER JOIN eg_wf_state_v2 st
+            ON st.uuid = pi.status
+          LEFT OUTER JOIN eg_wf_assignee_v2 asg
+            ON asg.processinstanceid = pi.id
+          LEFT OUTER JOIN eg_user u
+            ON u.uuid = COALESCE(NULLIF(asg.assignee, ''), NULLIF(pi.assignee, ''))
+          LEFT OUTER JOIN eg_hrms_employee emp
+            ON emp.uuid = u.uuid
+          $where
+            AND pi.latest = true
+            AND (st.isstartstate IS NULL OR st.isstartstate = false)
+            AND (st.isterminatestate IS NULL OR st.isterminatestate = false)
+            AND (
+              (asg.assignee IS NOT NULL AND asg.assignee != '')
+              OR (pi.assignee IS NOT NULL AND pi.assignee != '')
+            )
+            AND u.active = true
+          ORDER BY pi.lastmodifiedtime ASC, pi.businessid ASC
+          $pagination
+        ) result
+      groupBy:
+      orderBy:
+    searchParams:
+      condition: AND
+      params:
+      - name: pi.tenantid
+        isMandatory: false
+        jsonPath: $.searchCriteria.tenantId
+      - name: emp.code
+        isMandatory: false
+        jsonPath: $.searchCriteria.hrmsCode
+      - name: pi.businessservice
+        isMandatory: false
+        jsonPath: $.searchCriteria.businessService
+      - name: pi.modulename
+        isMandatory: false
+        jsonPath: $.searchCriteria.moduleName
+      - name: pi.businessid
+        isMandatory: false
+        jsonPath: $.searchCriteria.applicationNo
+      - name: st.state
+        isMandatory: false
+        jsonPath: $.searchCriteria.workflowState
+      - name: st.applicationstatus
+        isMandatory: false
+        jsonPath: $.searchCriteria.applicationStatus
+      - name: pi.action
+        isMandatory: false
+        jsonPath: $.searchCriteria.action
+      - name: u.username
+        isMandatory: false
+        jsonPath: $.searchCriteria.username
+      - name: u.uuid
+        isMandatory: false
+        jsonPath: $.searchCriteria.assigneeUuid
+      - name: u.name
+        isMandatory: false
+        operator: ILIKE
+        jsonPath: $.searchCriteria.assigneeName
+      - name: u.type
+        isMandatory: false
+        jsonPath: $.searchCriteria.userType
+      - name: emp.active
+        isMandatory: false
+        jsonPath: $.searchCriteria.isActiveHrms
+      - name: pi.lastmodifiedtime
+        isMandatory: false
+        operator: GE
+        jsonPath: $.searchCriteria.fromDate
+      - name: pi.lastmodifiedtime
+        isMandatory: false
+        operator: LE
+        jsonPath: $.searchCriteria.toDate
+      - name: CASE WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) < 0 THEN 'OVER_SLA' WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) <= 172800000 THEN 'COMPLETING_SLA' ELSE 'UNDER_SLA' END
+        isMandatory: false
+        jsonPath: $.searchCriteria.slaStatus
+      pagination:
+        noOfRecords: $.searchCriteria.noOfRecords
+        offset: $.searchCriteria.offset
+    output:
+      jsonFormat: {"ResponseInfo": {},"PendencyReport": []}
+      outJsonPath: $.PendencyReport
+      responseInfoPath: $.ResponseInfo
+
+  - name: pendencySummary
+    query:
+      baseQuery: |
+        SELECT row_to_json(result) FROM (
+          SELECT
+            p.tenant_id,
+            p.hrms_code,
+            p.is_active_hrms,
+            p.assignee_uuid,
+            p.username,
+            p.assignee_name,
+            p.user_type,
+            p.is_active_user,
+            COUNT(*) AS total_pending,
+            COUNT(DISTINCT p.business_service_code) AS service_count,
+            COUNT(*) FILTER (WHERE p.sla_status = 'UNDER_SLA') AS under_sla_count,
+            COUNT(*) FILTER (WHERE p.sla_status = 'COMPLETING_SLA') AS completing_sla_count,
+            COUNT(*) FILTER (WHERE p.sla_status = 'OVER_SLA') AS over_sla_count
+          FROM (
+            SELECT DISTINCT
+              pi.tenantid AS tenant_id,
+              pi.businessid AS application_no,
+              pi.businessservice AS business_service_code,
+              CASE
+                WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) < 0 THEN 'OVER_SLA'
+                WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) <= 172800000 THEN 'COMPLETING_SLA'
+                ELSE 'UNDER_SLA'
+              END AS sla_status,
+              emp.code AS hrms_code,
+              emp.active AS is_active_hrms,
+              u.uuid AS assignee_uuid,
+              u.username AS username,
+              u.name AS assignee_name,
+              u.type AS user_type,
+              u.active AS is_active_user
+            FROM eg_wf_processinstance_v2 pi
+            INNER JOIN eg_wf_state_v2 st
+              ON st.uuid = pi.status
+            LEFT OUTER JOIN eg_wf_assignee_v2 asg
+              ON asg.processinstanceid = pi.id
+            LEFT OUTER JOIN eg_user u
+              ON u.uuid = COALESCE(NULLIF(asg.assignee, ''), NULLIF(pi.assignee, ''))
+            LEFT OUTER JOIN eg_hrms_employee emp
+              ON emp.uuid = u.uuid
+            $where
+              AND pi.latest = true
+              AND (st.isstartstate IS NULL OR st.isstartstate = false)
+              AND (st.isterminatestate IS NULL OR st.isterminatestate = false)
+              AND (
+                (asg.assignee IS NOT NULL AND asg.assignee != '')
+                OR (pi.assignee IS NOT NULL AND pi.assignee != '')
+              )
+              AND u.active = true
+          ) p
+          GROUP BY
+            p.tenant_id,
+            p.hrms_code,
+            p.is_active_hrms,
+            p.assignee_uuid,
+            p.username,
+            p.assignee_name,
+            p.user_type,
+            p.is_active_user
+          ORDER BY total_pending DESC, p.tenant_id ASC, p.hrms_code ASC NULLS LAST
+          $pagination
+        ) result
+      groupBy:
+      orderBy:
+    searchParams:
+      condition: AND
+      params:
+      - name: pi.tenantid
+        isMandatory: false
+        jsonPath: $.searchCriteria.tenantId
+      - name: emp.code
+        isMandatory: false
+        jsonPath: $.searchCriteria.hrmsCode
+      - name: pi.businessservice
+        isMandatory: false
+        jsonPath: $.searchCriteria.businessService
+      - name: pi.modulename
+        isMandatory: false
+        jsonPath: $.searchCriteria.moduleName
+      - name: pi.businessid
+        isMandatory: false
+        jsonPath: $.searchCriteria.applicationNo
+      - name: st.state
+        isMandatory: false
+        jsonPath: $.searchCriteria.workflowState
+      - name: st.applicationstatus
+        isMandatory: false
+        jsonPath: $.searchCriteria.applicationStatus
+      - name: pi.action
+        isMandatory: false
+        jsonPath: $.searchCriteria.action
+      - name: u.username
+        isMandatory: false
+        jsonPath: $.searchCriteria.username
+      - name: u.uuid
+        isMandatory: false
+        jsonPath: $.searchCriteria.assigneeUuid
+      - name: u.name
+        isMandatory: false
+        operator: ILIKE
+        jsonPath: $.searchCriteria.assigneeName
+      - name: u.type
+        isMandatory: false
+        jsonPath: $.searchCriteria.userType
+      - name: emp.active
+        isMandatory: false
+        jsonPath: $.searchCriteria.isActiveHrms
+      - name: pi.lastmodifiedtime
+        isMandatory: false
+        operator: GE
+        jsonPath: $.searchCriteria.fromDate
+      - name: pi.lastmodifiedtime
+        isMandatory: false
+        operator: LE
+        jsonPath: $.searchCriteria.toDate
+      - name: CASE WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) < 0 THEN 'OVER_SLA' WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) <= 172800000 THEN 'COMPLETING_SLA' ELSE 'UNDER_SLA' END
+        isMandatory: false
+        jsonPath: $.searchCriteria.slaStatus
+      pagination:
+        noOfRecords: $.searchCriteria.noOfRecords
+        offset: $.searchCriteria.offset
+    output:
+      jsonFormat: {"ResponseInfo": {},"PendencySummary": []}
+      outJsonPath: $.PendencySummary
+      responseInfoPath: $.ResponseInfo
+
+  - name: pendencyCount
+    query:
+      baseQuery: |
+        SELECT row_to_json(TotalCount) FROM (
+          SELECT COUNT(*) AS "TotalCount" FROM (
+            SELECT DISTINCT
+              pi.tenantid,
+              pi.businessid,
+              pi.modulename,
+              pi.businessservice,
+              st.state,
+              st.applicationstatus,
+              pi.action,
+              pi.lastmodifiedtime,
+              emp.code,
+              emp.active,
+              u.uuid,
+              u.username,
+              u.name,
+              u.type,
+              u.active
+            FROM eg_wf_processinstance_v2 pi
+            INNER JOIN eg_wf_state_v2 st
+              ON st.uuid = pi.status
+            LEFT OUTER JOIN eg_wf_assignee_v2 asg
+              ON asg.processinstanceid = pi.id
+            LEFT OUTER JOIN eg_user u
+              ON u.uuid = COALESCE(NULLIF(asg.assignee, ''), NULLIF(pi.assignee, ''))
+            LEFT OUTER JOIN eg_hrms_employee emp
+              ON emp.uuid = u.uuid
+            $where
+              AND pi.latest = true
+              AND (st.isstartstate IS NULL OR st.isstartstate = false)
+              AND (st.isterminatestate IS NULL OR st.isterminatestate = false)
+              AND (
+                (asg.assignee IS NOT NULL AND asg.assignee != '')
+                OR (pi.assignee IS NOT NULL AND pi.assignee != '')
+              )
+              AND u.active = true
+          ) t
+        ) TotalCount
+      groupBy:
+      orderBy:
+    searchParams:
+      condition: AND
+      params:
+      - name: pi.tenantid
+        isMandatory: false
+        jsonPath: $.searchCriteria.tenantId
+      - name: emp.code
+        isMandatory: false
+        jsonPath: $.searchCriteria.hrmsCode
+      - name: pi.businessservice
+        isMandatory: false
+        jsonPath: $.searchCriteria.businessService
+      - name: pi.modulename
+        isMandatory: false
+        jsonPath: $.searchCriteria.moduleName
+      - name: pi.businessid
+        isMandatory: false
+        jsonPath: $.searchCriteria.applicationNo
+      - name: st.state
+        isMandatory: false
+        jsonPath: $.searchCriteria.workflowState
+      - name: st.applicationstatus
+        isMandatory: false
+        jsonPath: $.searchCriteria.applicationStatus
+      - name: pi.action
+        isMandatory: false
+        jsonPath: $.searchCriteria.action
+      - name: u.username
+        isMandatory: false
+        jsonPath: $.searchCriteria.username
+      - name: u.uuid
+        isMandatory: false
+        jsonPath: $.searchCriteria.assigneeUuid
+      - name: u.name
+        isMandatory: false
+        operator: ILIKE
+        jsonPath: $.searchCriteria.assigneeName
+      - name: u.type
+        isMandatory: false
+        jsonPath: $.searchCriteria.userType
+      - name: emp.active
+        isMandatory: false
+        jsonPath: $.searchCriteria.isActiveHrms
+      - name: pi.lastmodifiedtime
+        isMandatory: false
+        operator: GE
+        jsonPath: $.searchCriteria.fromDate
+      - name: pi.lastmodifiedtime
+        isMandatory: false
+        operator: LE
+        jsonPath: $.searchCriteria.toDate
+      - name: CASE WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) < 0 THEN 'OVER_SLA' WHEN (COALESCE(pi.businessservicesla, st.sla, 0) - ((EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000) - pi.lastmodifiedtime)) <= 172800000 THEN 'COMPLETING_SLA' ELSE 'UNDER_SLA' END
+        isMandatory: false
+        jsonPath: $.searchCriteria.slaStatus
+    output:
+      jsonFormat: {"ResponseInfo": {},"TotalCount": {}}
+      outJsonPath: $.TotalCount
+      responseInfoPath: $.ResponseInfo
