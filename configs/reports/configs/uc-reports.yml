@@ -1665,7 +1665,7 @@ ReportDefinitions:
         JOIN egcl_paymentdetail as paydetail on paydetail.paymentid=payment.id
         JOIN receipt_breakup ON paydetail.billid = receipt_breakup.bill_id
         JOIN eg_user ON payment.createdby::INTEGER=eg_user.id
-        WHERE  payment.tenantid=$tenantid AND businessservice not in ('PT','TL','FIRENOC')  and payment.paymentstatus = 'CANCELLED'
+        WHERE  payment.tenantid=$tenantid and bill.tenantid=$tenantid and  egcl_billaccountdetail.tenantid=$tenantid businessservice not in ('PT','TL','FIRENOC')  and payment.paymentstatus = 'CANCELLED'
     orderby: ORDER BY paydetail.receiptdate DESC
 
   - reportName: MiscReceiptULBShort_v2
