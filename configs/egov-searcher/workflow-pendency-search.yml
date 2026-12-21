@@ -47,6 +47,14 @@ SearchDefinitions:
               (asg.assignee IS NOT NULL AND asg.assignee != '')
               OR (pi.assignee IS NOT NULL AND pi.assignee != '')
             )
+            AND (
+              NULLIF(TRIM(CAST(:hrmsCode AS text)), '') IS NULL
+              OR emp.code = ANY(string_to_array(regexp_replace(TRIM(CAST(:hrmsCode AS text)), '\s*,\s*', ',', 'g'), ','))
+            )
+            AND (
+              NULLIF(TRIM(CAST(:username AS text)), '') IS NULL
+              OR u.username = ANY(string_to_array(regexp_replace(TRIM(CAST(:username AS text)), '\s*,\s*', ',', 'g'), ','))
+            )
             AND u.active = true
           ORDER BY pi.lastmodifiedtime ASC, pi.businessid ASC
           $pagination
@@ -59,7 +67,7 @@ SearchDefinitions:
       - name: pi.tenantid
         isMandatory: false
         jsonPath: $.searchCriteria.tenantId
-      - name: emp.code
+      - name: hrmsCode
         isMandatory: false
         jsonPath: $.searchCriteria.hrmsCode
       - name: pi.businessservice
@@ -80,7 +88,7 @@ SearchDefinitions:
       - name: pi.action
         isMandatory: false
         jsonPath: $.searchCriteria.action
-      - name: u.username
+      - name: username
         isMandatory: false
         jsonPath: $.searchCriteria.username
       - name: u.uuid
@@ -168,6 +176,14 @@ SearchDefinitions:
                 (asg.assignee IS NOT NULL AND asg.assignee != '')
                 OR (pi.assignee IS NOT NULL AND pi.assignee != '')
               )
+              AND (
+                NULLIF(TRIM(CAST(:hrmsCode AS text)), '') IS NULL
+                OR emp.code = ANY(string_to_array(regexp_replace(TRIM(CAST(:hrmsCode AS text)), '\s*,\s*', ',', 'g'), ','))
+              )
+              AND (
+                NULLIF(TRIM(CAST(:username AS text)), '') IS NULL
+                OR u.username = ANY(string_to_array(regexp_replace(TRIM(CAST(:username AS text)), '\s*,\s*', ',', 'g'), ','))
+              )
               AND u.active = true
           ) p
           GROUP BY
@@ -190,7 +206,7 @@ SearchDefinitions:
       - name: pi.tenantid
         isMandatory: false
         jsonPath: $.searchCriteria.tenantId
-      - name: emp.code
+      - name: hrmsCode
         isMandatory: false
         jsonPath: $.searchCriteria.hrmsCode
       - name: pi.businessservice
@@ -211,7 +227,7 @@ SearchDefinitions:
       - name: pi.action
         isMandatory: false
         jsonPath: $.searchCriteria.action
-      - name: u.username
+      - name: username
         isMandatory: false
         jsonPath: $.searchCriteria.username
       - name: u.uuid
@@ -284,6 +300,14 @@ SearchDefinitions:
                 (asg.assignee IS NOT NULL AND asg.assignee != '')
                 OR (pi.assignee IS NOT NULL AND pi.assignee != '')
               )
+              AND (
+                NULLIF(TRIM(CAST(:hrmsCode AS text)), '') IS NULL
+                OR emp.code = ANY(string_to_array(regexp_replace(TRIM(CAST(:hrmsCode AS text)), '\s*,\s*', ',', 'g'), ','))
+              )
+              AND (
+                NULLIF(TRIM(CAST(:username AS text)), '') IS NULL
+                OR u.username = ANY(string_to_array(regexp_replace(TRIM(CAST(:username AS text)), '\s*,\s*', ',', 'g'), ','))
+              )
               AND u.active = true
           ) t
         ) TotalCount
@@ -295,7 +319,7 @@ SearchDefinitions:
       - name: pi.tenantid
         isMandatory: false
         jsonPath: $.searchCriteria.tenantId
-      - name: emp.code
+      - name: hrmsCode
         isMandatory: false
         jsonPath: $.searchCriteria.hrmsCode
       - name: pi.businessservice
@@ -316,7 +340,7 @@ SearchDefinitions:
       - name: pi.action
         isMandatory: false
         jsonPath: $.searchCriteria.action
-      - name: u.username
+      - name: username
         isMandatory: false
         jsonPath: $.searchCriteria.username
       - name: u.uuid
