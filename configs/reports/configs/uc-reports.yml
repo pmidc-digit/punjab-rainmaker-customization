@@ -1587,7 +1587,7 @@ ReportDefinitions:
                     FROM egcl_billaccountdetail 
                     INNER JOIN egcl_billdetial as billd on billd.id = egcl_billaccountdetail.billdetailid
                     INNER JOIN egcl_bill as bill on bill.id=billd.billid
-                    WHERE  billd.tenantid=$tenantid AND businessservice not in ('PT','TL','FIRENOC') 
+                    WHERE  billd.tenantid=$tenantid and bill.tenantid=$tenantid and  egcl_billaccountdetail.tenantid=$tenantid AND businessservice not in ('PT','TL','FIRENOC') 
                     GROUP BY billdetailid,bill.id
         )
         SELECT 
