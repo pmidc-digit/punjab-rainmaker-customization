@@ -6762,67 +6762,67 @@ ReportDefinitions:
     moduleName: rainmaker-pt
     sourceColumns:
       - name: propertyid
-        label: reports.pt.propertyId
+        label: Property Id
         type: string
         source: pt
         total: false
       - name: oldpropertyid
-        label: reports.pt.oldpropertyId
+        label: Old Property Id
         type: string
         source: pt
         total: false
       - name: businessname
-        label: reports.pt.busnessname
+        label: Business Name
         type: string
         source: pt
         total: false
       - name: financialyear
-        label: reports.pt.financialyear
+        label: Financial Year
         type: string
         source: pt
         total: false
       - name: latestfy
-        label: reports.pt.latestfy
+        label: Latest FY
         type: string
         source: pt
         total: false
       - name: max_pt_tax
-        label: reports.pt.max_pt_tax
+        label: Max PT tax
         type: string
         source: pt
         total: true
       - name: max_paid
-        label: reports.pt.max_paid
+        label: Max paid
         type: string
         source: pt
         total: true
       - name: propertytype
-        label: reports.pt.propertytype
+        label: Property type
         type: string
         source: pt
         total: false
       - name: propertyusagetype
-        label: reports.pt.propertyusagetype
+        label: Property Usage type
         type: string
         source: pt
         total: false
       - name: address
-        label: reports.pt.address
+        label: Address
         type: string
         source: pt
         total: false
       - name: block
-        label: reports.pt.block
+        label: Block
         type: string
         source: pt
         total: false
       - name: ownername
-        label: reports.pt.ownername
+        label: Owner Name
         type: string
         source: pt
         total: false
       - name: mobileno
-        label: reports.pt.mobileno
+        label: Mobile No.
         type: string
         source: pt
         total: false
@@ -6837,10 +6837,10 @@ ReportDefinitions:
       - name: finYear
         label: Financial Year
         type: singlevaluelist
-        pattern: "list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26"
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=egf-master&masterName=FinancialYear|$.MdmsRes.egf-master.FinancialYear.[?(@.module=='PT')].code|$.MdmsRes.egf-master.FinancialYear.[?(@.module=='PT')].name
         source: pt
-        isMandatory: true
-        searchClause: AND NOT EXISTS (select 1 from report_assessments x where x.tenantid = props.tenantid and x.propertyid = props.propertyid and x.assessmentyears = $finYear)
+        isMandatory: false
+        searchClause: AND financialyear = $financialyear
       - name: usageType
         label: Usage Type
         type: singlevaluelist
