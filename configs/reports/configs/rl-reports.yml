@@ -627,7 +627,7 @@ ReportDefinitions:
         source: rl
         total: true
       - name: amount_paid
-        label: Amount Paid
+        label: Total Amount
         type: string
         source: rl
         total: true
@@ -669,7 +669,7 @@ ReportDefinitions:
         searchClause: AND payment.paymentmode like $paymentMode
     query: |
       SELECT
-          pd.tenantid AS tenantid,
+          pd.tenantid AS tenant_id,
           pd.receiptnumber AS receiptno,
           bill.consumercode AS connectionno,
           TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate,
@@ -683,26 +683,24 @@ ReportDefinitions:
           u_owner.name AS ownername1,
           pd.manualreceiptnumber AS manualreceiptnumber,
           pd.manualreceiptdate AS manualreceiptdate,
-          SUM(CASE WHEN dd.taxheadcode = 'RL_ARREAR_FEE' THEN dd.taxamount ELSE 0 END) AS arrear_charge,
-          SUM(CASE WHEN dd.taxheadcode = 'RL_CGST_FEE' THEN dd.taxamount ELSE 0 END) AS cgst_charge,
-          SUM(CASE WHEN dd.taxheadcode = 'RL_SGST_FEE' THEN dd.taxamount ELSE 0 END) AS sgst_charge,
-          SUM(CASE WHEN dd.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN dd.taxamount ELSE 0 END) AS other_charges,
-          SUM(CASE WHEN dd.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END) AS amount_paid,
-          ABS(SUM(CASE WHEN dd.taxheadcode = 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END)) AS advance_paid,
+          SUM(CASE WHEN bad.taxheadcode = 'RL_ARREAR_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS arrear_charge,
+          SUM(CASE WHEN bad.taxheadcode = 'RL_CGST_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS cgst_charge,
+          SUM(CASE WHEN bad.taxheadcode = 'RL_SGST_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS sgst_charge,
+          SUM(CASE WHEN bad.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS other_charges,
+          SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS amount_paid,
+          (pd.amountpaid - SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END)) AS advance_paid,          
           pd.amountpaid AS amountcollected
       FROM egcl_paymentdetail pd
       INNER JOIN egcl_bill bill ON bill.id = pd.billid AND pd.tenantid = bill.tenantid
-      INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id
-      INNER JOIN egbs_demanddetail_v1 dd ON dd.demandid = bd.demandid
-      INNER JOIN egbs_demand_v1 d ON d.id = dd.demandid
-      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid
-      JOIN eg_rl_allotment r ON r.application_number = bill.consumercode
+      INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id AND bd.tenantid = pd.tenantid
+      INNER JOIN egcl_billaccountdetail bad ON bad.billdetailid = bd.id AND bad.tenantid = pd.tenantid
+      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid AND payment.tenantid = pd.tenantid
+      JOIN eg_rl_allotment r ON r.application_number = bill.consumercode AND r.tenant_id = pd.tenantid
       INNER JOIN public.eg_rl_owner_info o ON o.allotment_id = r.id
       LEFT JOIN eg_user u_owner ON u_owner.uuid = o.user_uuid
       LEFT JOIN eg_user usr ON usr.id = payment.createdby::integer
-      WHERE pd.businessservice = 'rl-services' 
-        AND d.status <> 'CANCELLED'
-        AND pd.tenantid != 'pb.testing' 
+      WHERE pd.businessservice = 'rl-services'
+        AND pd.tenantid != 'pb.testing'
         AND pd.tenantid = $tenantid
     groupby: GROUP BY pd.tenantid, pd.receiptnumber, bill.consumercode, pd.receiptdate, usr.name, payment.instrumentdate, payment.instrumentnumber, u_owner.name, pd.amountpaid, payment.paymentmode, payment.paymentstatus, pd.manualreceiptnumber, pd.manualreceiptdate
     orderby: ORDER BY pd.receiptdate DESC
@@ -793,7 +791,7 @@ ReportDefinitions:
         source: rl
         total: true
       - name: amount_paid
-        label: Amount Paid
+        label: Total Amount
         type: string
         source: rl
         total: true
@@ -840,7 +838,6 @@ ReportDefinitions:
         source: rl
         isMandatory: false
         searchClause: AND pd.tenantid = $ulb
-
     query: |
       SELECT
           pd.tenantid AS tenantid,
@@ -857,25 +854,23 @@ ReportDefinitions:
           u_owner.name AS ownername1,
           pd.manualreceiptnumber AS manualreceiptnumber,
           pd.manualreceiptdate AS manualreceiptdate,
-          SUM(CASE WHEN dd.taxheadcode = 'RL_ARREAR_FEE' THEN dd.taxamount ELSE 0 END) AS arrear_charge,
-          SUM(CASE WHEN dd.taxheadcode = 'RL_CGST_FEE' THEN dd.taxamount ELSE 0 END) AS cgst_charge,
-          SUM(CASE WHEN dd.taxheadcode = 'RL_SGST_FEE' THEN dd.taxamount ELSE 0 END) AS sgst_charge,
-          SUM(CASE WHEN dd.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN dd.taxamount ELSE 0 END) AS other_charges,
-          SUM(CASE WHEN dd.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END) AS amount_paid,
-          ABS(SUM(CASE WHEN dd.taxheadcode = 'RL_ADVANCE_CARRYFORWARD' THEN dd.taxamount ELSE 0 END)) AS advance_paid,
+          SUM(CASE WHEN bad.taxheadcode = 'RL_ARREAR_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS arrear_charge,
+          SUM(CASE WHEN bad.taxheadcode = 'RL_CGST_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS cgst_charge,
+          SUM(CASE WHEN bad.taxheadcode = 'RL_SGST_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS sgst_charge,
+          SUM(CASE WHEN bad.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS other_charges,
+          SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS amount_paid,
+          (pd.amountpaid - SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END)) AS advance_paid,    
           pd.amountpaid AS amountcollected
       FROM egcl_paymentdetail pd
       INNER JOIN egcl_bill bill ON bill.id = pd.billid AND pd.tenantid = bill.tenantid
-      INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id
-      INNER JOIN egbs_demanddetail_v1 dd ON dd.demandid = bd.demandid
-      INNER JOIN egbs_demand_v1 d ON d.id = dd.demandid
-      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid
-      JOIN eg_rl_allotment r ON r.application_number = bill.consumercode
+      INNER JOIN egbs_billdetail_v1 bd ON bd.billid = bill.id AND bd.tenantid = pd.tenantid
+      INNER JOIN egcl_billaccountdetail bad ON bad.billdetailid = bd.id AND bad.tenantid = pd.tenantid
+      INNER JOIN egcl_payment payment ON payment.id = pd.paymentid AND payment.tenantid = pd.tenantid
+      JOIN eg_rl_allotment r ON r.application_number = bill.consumercode AND r.tenant_id = pd.tenantid
       INNER JOIN public.eg_rl_owner_info o ON o.allotment_id = r.id
       LEFT JOIN eg_user u_owner ON u_owner.uuid = o.user_uuid
       LEFT JOIN eg_user usr ON usr.id = payment.createdby::integer
-      WHERE pd.businessservice = 'rl-services' 
-        AND d.status <> 'CANCELLED'
+      WHERE pd.businessservice = 'rl-services'
         AND pd.tenantid != 'pb.testing'
     groupby: GROUP BY pd.tenantid, pd.receiptnumber, bill.consumercode, pd.receiptdate, usr.name, payment.instrumentdate, payment.instrumentnumber, u_owner.name, pd.amountpaid, payment.paymentmode, payment.paymentstatus, pd.manualreceiptnumber, pd.manualreceiptdate
     orderby: ORDER BY pd.receiptdate DESC
