@@ -1,0 +1,111 @@
+ReportDefinitions:
+  - reportName: PendencyReport
+    decryptionPathId: PendencyReport
+    summary: Application Pendency Report
+    version: 1.0.0
+    moduleName: rainmaker-pendency
+    sourceColumns:
+      - name: username
+        label: reports.pendency.username
+        type: string
+        source: wf
+        total: false
+      - name: ulb
+        label: reports.pendency.ulb
+        type: string
+        source: wf
+        total: false
+      - name: module
+        label: reports.pendency.module
+        type: string
+        source: wf
+        total: false
+      - name: application_no
+        label: reports.pendency.applicationno
+        type: string
+        source: wf
+        total: false
+      - name: pending_date
+        label: reports.pendency.pendingdate
+        type: string
+        source: wf
+        total: false
+    searchParams:
+      - name: ulb
+        label: ULB
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: pt
+        wrapper: true
+        isMandatory: false
+        searchClause: AND tenantid = $ulb
+      - name: username
+        label: reports.pendency.username
+        type: string
+        source: wf
+        isMandatory: false
+        searchClause: AND username = $username
+    query: |
+      WITH tenant_map (tenantid, ulb) AS (
+          VALUES (NULL::text, NULL::text)
+      ),
+      current_instance AS (
+          SELECT DISTINCT ON (p.tenantid, p.businessservice, p.businessid)
+                 p.id, p.tenantid, p.businessservice, p.businessid,
+                 p.status, p.createdtime
+          FROM eg_wf_processinstance_v2 p
+          WHERE p.latest IS TRUE
+            AND p.tenantid <> 'pb.testing'
+          ORDER BY p.tenantid, p.businessservice, p.businessid,
+                   p.createdtime DESC, p.lastmodifiedtime DESC, p.id DESC
+      ),
+      pending AS (
+          SELECT c.*, s.state, s.applicationstatus
+          FROM current_instance c
+          JOIN eg_wf_state_v2 s
+            ON s.uuid = c.status
+          WHERE s.isterminatestate IS FALSE
+            AND UPPER(COALESCE(s.applicationstatus, '')) NOT IN
+                ('APPROVED', 'REJECTED', 'CANCELLED', 'CANCELED', 'CLOSED',
+                 'CLOSEDAFTERREJECTION', 'CLOSEDAFTERRESOLUTION',
+                 'RESOLVED', 'COMPLETED', 'WITHDRAWN')
+            AND UPPER(COALESCE(s.state, '')) NOT IN
+                ('APPROVED', 'REJECTED', 'CANCELLED', 'CANCELED', 'CLOSED',
+                 'CLOSEDAFTERREJECTION', 'CLOSEDAFTERRESOLUTION',
+                 'RESOLVED', 'COMPLETED', 'WITHDRAWN')
+      ),
+      assigned AS (
+          SELECT DISTINCT ON (c.tenantid, c.businessservice, c.businessid, a.assignee)
+                 c.tenantid,
+                 c.tenantid                               AS name_of_ulb,
+                 u.type                                   AS user_type,
+                 u.username,
+                 u.name                                   AS user_name,
+                 COALESCE(m.ulb,
+                          INITCAP(NULLIF(SPLIT_PART(c.tenantid, '.', 2), '')),
+                          c.tenantid)                     AS ulb,
+                 c.businessservice                        AS module,
+                 c.businessid                             AS application_no,
+                 c.state,
+                 c.applicationstatus,
+                 to_timestamp(c.createdtime / 1000.0)
+                     AT TIME ZONE 'Asia/Kolkata'          AS pending_date
+          FROM pending c
+          JOIN eg_wf_assignee_v2 a
+            ON a.processinstanceid = c.id
+           AND a.tenantid = c.tenantid
+          JOIN eg_user u
+            ON u.uuid = a.assignee
+          LEFT JOIN tenant_map m
+            ON m.tenantid = c.tenantid
+          ORDER BY c.tenantid, c.businessservice, c.businessid, a.assignee
+      )
+      SELECT username,
+             ulb,
+             module,
+             application_no,
+             TO_CHAR(pending_date, 'DD-MM-YYYY') AS pending_date
+      FROM assigned u
+      WHERE 1=1
+        AND u.user_type = 'EMPLOYEE'
+    orderby: ORDER BY username, pending_date
