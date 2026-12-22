@@ -627,7 +627,7 @@ ReportDefinitions:
         source: rl
         total: true
       - name: amount_paid
-        label: Amount Paid
+        label: Total Amount
         type: string
         source: rl
         total: true
@@ -688,7 +688,7 @@ ReportDefinitions:
           SUM(CASE WHEN bad.taxheadcode = 'RL_SGST_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS sgst_charge,
           SUM(CASE WHEN bad.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS other_charges,
           SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS amount_paid,
-          ABS(SUM(CASE WHEN bad.taxheadcode = 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END)) AS advance_paid,
+          (SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) - pd.amountpaid) AS advance_paid,
           pd.amountpaid AS amountcollected
       FROM egcl_paymentdetail pd
       INNER JOIN egcl_bill bill ON bill.id = pd.billid AND pd.tenantid = bill.tenantid
@@ -791,7 +791,7 @@ ReportDefinitions:
         source: rl
         total: true
       - name: amount_paid
-        label: Amount Paid
+        label: Total Amount
         type: string
         source: rl
         total: true
@@ -859,7 +859,7 @@ ReportDefinitions:
           SUM(CASE WHEN bad.taxheadcode = 'RL_SGST_FEE' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS sgst_charge,
           SUM(CASE WHEN bad.taxheadcode NOT IN ('RL_ADVANCE_CARRYFORWARD', 'RL_ARREAR_FEE', 'RL_CGST_FEE', 'RL_SGST_FEE') THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS other_charges,
           SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) AS amount_paid,
-          ABS(SUM(CASE WHEN bad.taxheadcode = 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END)) AS advance_paid,
+          (SUM(CASE WHEN bad.taxheadcode <> 'RL_ADVANCE_CARRYFORWARD' THEN COALESCE(bad.adjustedamount, 0) ELSE 0 END) - pd.amountpaid) AS advance_paid,
           pd.amountpaid AS amountcollected
       FROM egcl_paymentdetail pd
       INNER JOIN egcl_bill bill ON bill.id = pd.billid AND pd.tenantid = bill.tenantid
