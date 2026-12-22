@@ -1,0 +1,107 @@
+serviceMaps:
+  serviceName: egov-workflow-v2
+  mappings:
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # CREATE: Inserts new records into eg_obpas_auto_jump_config
+  # Kafka topic: save-obpas-auto-jump-config
+  # ─────────────────────────────────────────────────────────────────────────────
+  - version: 1.0
+    description: Persists AutoJumpConfig records into eg_obpas_auto_jump_config table
+    fromTopic: save-obpas-auto-jump-config
+    isTransaction: true
+    queryMaps:
+
+      - query: >
+          INSERT INTO eg_obpas_auto_jump_config
+            (id, role_code, tenantid, category, subcategory, module, isactive,
+             created_by, created_date, last_modified_by, last_modified_date)
+          VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        basePath: AutoJumpConfigs.*
+        jsonMaps:
+          - jsonPath: $.AutoJumpConfigs.*.id
+          - jsonPath: $.AutoJumpConfigs.*.roleCode
+          - jsonPath: $.AutoJumpConfigs.*.tenantId
+          - jsonPath: $.AutoJumpConfigs.*.category
+          - jsonPath: $.AutoJumpConfigs.*.subcategory
+          - jsonPath: $.AutoJumpConfigs.*.module
+          - jsonPath: $.AutoJumpConfigs.*.isActive
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.createdBy
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.createdTime
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedBy
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedTime
+
+      - query: >
+          INSERT INTO eg_obpas_auto_jump_config_audit
+            (id, role_code, tenantid, category, subcategory, module, isactive,
+             created_by, created_date, last_modified_by, last_modified_date)
+          VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        basePath: AutoJumpConfigs.*
+        jsonMaps:
+          - jsonPath: $.AutoJumpConfigs.*.id
+          - jsonPath: $.AutoJumpConfigs.*.roleCode
+          - jsonPath: $.AutoJumpConfigs.*.tenantId
+          - jsonPath: $.AutoJumpConfigs.*.category
+          - jsonPath: $.AutoJumpConfigs.*.subcategory
+          - jsonPath: $.AutoJumpConfigs.*.module
+          - jsonPath: $.AutoJumpConfigs.*.isActive
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.createdBy
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.createdTime
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedBy
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedTime
+
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # UPDATE: Updates existing records in eg_obpas_auto_jump_config
+  # Kafka topic: update-obpas-auto-jump-config
+  # Identified by: id + tenantid
+  # ─────────────────────────────────────────────────────────────────────────────
+  - version: 1.0
+    description: Updates AutoJumpConfig records in eg_obpas_auto_jump_config table
+    fromTopic: update-obpas-auto-jump-config
+    isTransaction: true
+    queryMaps:
+
+      - query: >
+          UPDATE eg_obpas_auto_jump_config SET
+            role_code           = ?,
+            category            = ?,
+            subcategory         = ?,
+            module              = ?,
+            isactive            = ?,
+            last_modified_by    = ?,
+            last_modified_date  = ?
+          WHERE id = ? AND tenantid = ?;
+        basePath: AutoJumpConfigs.*
+        jsonMaps:
+          - jsonPath: $.AutoJumpConfigs.*.roleCode
+          - jsonPath: $.AutoJumpConfigs.*.category
+          - jsonPath: $.AutoJumpConfigs.*.subcategory
+          - jsonPath: $.AutoJumpConfigs.*.module
+          - jsonPath: $.AutoJumpConfigs.*.isActive
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedBy
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedTime
+          - jsonPath: $.AutoJumpConfigs.*.id
+          - jsonPath: $.AutoJumpConfigs.*.tenantId
+
+      - query: >
+          INSERT INTO eg_obpas_auto_jump_config_audit
+            (id, role_code, tenantid, category, subcategory, module, isactive,
+             created_by, created_date, last_modified_by, last_modified_date)
+          VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        basePath: AutoJumpConfigs.*
+        jsonMaps:
+          - jsonPath: $.AutoJumpConfigs.*.id
+          - jsonPath: $.AutoJumpConfigs.*.roleCode
+          - jsonPath: $.AutoJumpConfigs.*.tenantId
+          - jsonPath: $.AutoJumpConfigs.*.category
+          - jsonPath: $.AutoJumpConfigs.*.subcategory
+          - jsonPath: $.AutoJumpConfigs.*.module
+          - jsonPath: $.AutoJumpConfigs.*.isActive
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.createdBy
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.createdTime
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedBy
+          - jsonPath: $.AutoJumpConfigs.*.auditDetails.lastModifiedTime

@@ -1,0 +1,149 @@
+serviceMaps:
+  serviceName: egov-workflow-v2
+  mappings:
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # CREATE: Inserts new records into eg_wf_auto_skip_state
+  # Kafka topic: save-wf-auto-skip-state
+  # ─────────────────────────────────────────────────────────────────────────────
+  - version: 1.0
+    description: Persists AutoSkipState records into eg_wf_auto_skip_state table
+    fromTopic: save-wf-auto-skip-state
+    isTransaction: true
+    queryMaps:
+
+      - query: >
+          INSERT INTO eg_wf_auto_skip_state
+            (id, tenantid, business_service, module, state, isactive,
+             created_by, created_date, last_modified_by, last_modified_date, comment)
+          VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        basePath: AutoSkipStates.*
+        jsonMaps:
+
+          - jsonPath: $.AutoSkipStates.*.id
+
+          - jsonPath: $.AutoSkipStates.*.tenantId
+
+          - jsonPath: $.AutoSkipStates.*.businessService
+
+          - jsonPath: $.AutoSkipStates.*.module
+
+          - jsonPath: $.AutoSkipStates.*.state
+
+          - jsonPath: $.AutoSkipStates.*.isActive
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.createdBy
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.createdTime
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedBy
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedTime
+
+          - jsonPath: $.AutoSkipStates.*.comment
+
+      - query: >
+          INSERT INTO eg_wf_auto_skip_state_audit
+            (id, tenantid, business_service, module, state, isactive,
+             created_by, created_date, last_modified_by, last_modified_date, comment)
+          VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        basePath: AutoSkipStates.*
+        jsonMaps:
+
+          - jsonPath: $.AutoSkipStates.*.id
+
+          - jsonPath: $.AutoSkipStates.*.tenantId
+
+          - jsonPath: $.AutoSkipStates.*.businessService
+
+          - jsonPath: $.AutoSkipStates.*.module
+
+          - jsonPath: $.AutoSkipStates.*.state
+
+          - jsonPath: $.AutoSkipStates.*.isActive
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.createdBy
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.createdTime
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedBy
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedTime
+
+          - jsonPath: $.AutoSkipStates.*.comment
+
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # UPDATE: Updates existing records in eg_wf_auto_skip_state
+  # Kafka topic: update-wf-auto-skip-state
+  # Identified by: id + tenantid
+  # ─────────────────────────────────────────────────────────────────────────────
+  - version: 1.0
+    description: Updates AutoSkipState records in eg_wf_auto_skip_state table
+    fromTopic: update-wf-auto-skip-state
+    isTransaction: true
+    queryMaps:
+
+      - query: >
+          UPDATE eg_wf_auto_skip_state SET
+            business_service    = ?,
+            module              = ?,
+            state               = ?,
+            isactive            = ?,
+            last_modified_by    = ?,
+            last_modified_date  = ?,
+            comment             = ?
+          WHERE id = ? AND tenantid = ?;
+        basePath: AutoSkipStates.*
+        jsonMaps:
+
+          - jsonPath: $.AutoSkipStates.*.businessService
+
+          - jsonPath: $.AutoSkipStates.*.module
+
+          - jsonPath: $.AutoSkipStates.*.state
+
+          - jsonPath: $.AutoSkipStates.*.isActive
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedBy
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedTime
+
+          - jsonPath: $.AutoSkipStates.*.comment
+
+          - jsonPath: $.AutoSkipStates.*.id
+
+          - jsonPath: $.AutoSkipStates.*.tenantId
+
+      - query: >
+          INSERT INTO eg_wf_auto_skip_state_audit
+            (id, tenantid, business_service, module, state, isactive,
+             created_by, created_date, last_modified_by, last_modified_date, comment)
+          VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        basePath: AutoSkipStates.*
+        jsonMaps:
+
+          - jsonPath: $.AutoSkipStates.*.id
+
+          - jsonPath: $.AutoSkipStates.*.tenantId
+
+          - jsonPath: $.AutoSkipStates.*.businessService
+
+          - jsonPath: $.AutoSkipStates.*.module
+
+          - jsonPath: $.AutoSkipStates.*.state
+
+          - jsonPath: $.AutoSkipStates.*.isActive
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.createdBy
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.createdTime
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedBy
+
+          - jsonPath: $.AutoSkipStates.*.auditDetails.lastModifiedTime
+
+          - jsonPath: $.AutoSkipStates.*.comment

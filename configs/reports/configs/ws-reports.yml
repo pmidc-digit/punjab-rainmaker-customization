@@ -6444,7 +6444,7 @@ ReportDefinitions:
       wss.connectionexecutiondate,
         ws.property_id,
         u.name as ownername,
-        u.guardian as guardianname,
+        COALESCE(u.guardian, '30048|21Fj+c3k2ldB0X3AzIh7atXB') AS guardianname,
         u.mobilenumber as mobileno,
         p.oldpropertyid,
         p.status AS property_status,
@@ -6460,14 +6460,14 @@ ReportDefinitions:
         ) AS address
     FROM eg_sw_connection ws
     JOIN eg_pt_property p
-        ON ws.property_id = p.propertyid
+        ON ws.property_id = p.propertyid and p.tenantid = $ulb
     JOIN eg_sw_service wss ON ws.id = wss.connection_id
     INNER JOIN eg_pt_owner po
         ON p.id = po.propertyid
     INNER JOIN eg_user u
         ON po.userid = u.uuid
     INNER JOIN  eg_pt_address pta on (pta.propertyid=p.id)
-      WHERE ws.tenantid = $ulb
+      WHERE ws.tenantid = $ulb 
       and ws.status != 'Inactive' 
       and p.status != 'INACTIVE'
       and ws.connectionno IS NOT NULL

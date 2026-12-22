@@ -9498,123 +9498,95 @@ ReportDefinitions:
   version: 1.0.0
   moduleName: rainmaker-pt
   sourceColumns:
-  - name: propertyid
-    label: propertyId
-    type: string
-    source: pt
-    total: false
-  - name: oldpropertyid
-    label: oldpropertyId
-    type: string
-    source: pt
-    total: false
-  - name: businessname
-    label: busnessname
-    type: string
-    source: pt
-    total: false
-  - name: financialyear
-    label: financialyear
-    type: string
-    source: pt
-    total: false
-  - name: latestfy
-    label: latestfy
-    type: string
-    source: pt
-    total: false
-  - name: max_pt_tax
-    label: max_pt_tax
-    type: string
-    source: pt
-    total: true
-  - name: max_paid
-    label: max_paid
-    type: string
-    source: pt
-    total: true
-  - name: propertytype
-    label: propertytype
-    type: string
-    source: pt
-    total: false
-  - name: propertyusagetype
-    label: propertyusagetype
-    type: string
-    source: pt
-    total: false
-  - name: address
-    label: address
-    type: string
-    source: pt
-    total: false
-  - name: block
-    label: block
-    type: string
-    source: pt
-    total: false
-  - name: ownername
-    label: ownername
-    type: string
-    source: pt
-    total: false
-  - name: mobileno
-    label: mobileno
-    type: string
-    source: pt
-    total: false
-  searchParams:  
-  - name: finYear
-    label: Financial Year
-    type: singlevaluelist
-    pattern: 'list://2015-16:2015-16,2016-17:2016-17,2017-18:2017-18,2017-18:2017-18,2018-19:2018-19,2019-20:2019-20,2020-21:2020-21,2021-22:2021-22,2022-23:2022-23,2023-24:2023-24,2024-25:2024-25,2025-26:2025-26,2026-27:2026-27'
-    source: pt
-    isMandatory: false
-    searchClause: AND 1=1
-  - name: usageType
-    label: Usage Type
-    type: singlevaluelist
-    pattern: 'list://RESIDENTIAL:Residential,NONRESIDENTIAL:NonResidential,MIXED:Mixed'
-    source: pt
-    isMandatory: false
-    searchClause: AND split_part(props.propertyusagetype,'.',1) = $usageType
-  - name: localityArray
-    label: zoneList
-    type: boundarylist
-    source: pt
-    isMandatory: false
-    searchClause: AND props.localitycode IN ($localityArray)
-  - name: ulb
-    label: ULB
-    type: singlevaluelist
-    pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
-    source: pt
-    wrapper: true
-    isMandatory: true
-    searchClause: AND props.tenantid = $ulb
+    - name: propertyid
+      label: Property Id
+      type: string
+      source: pt
+      total: false
+    - name: oldpropertyid
+      label: Old Property Id
+      type: string
+      source: pt
+      total: false
+    - name: businessname
+      label: Business Name
+      type: string
+      source: pt
+      total: false
+    - name: financialyear
+      label: Financial Year
+      type: string
+      source: pt
+      total: false
+    - name: latestfy
+      label: Latest FY
+      type: string
+      source: pt
+      total: false
+    - name: max_pt_tax
+      label: Max PT tax
+      type: string
+      source: pt
+      total: true
+    - name: max_paid
+      label: Max paid
+      type: string
+      source: pt
+      total: true
+    - name: propertytype
+      label: Property type
+      type: string
+      source: pt
+      total: false
+    - name: propertyusagetype
+      label: Property Usage type
+      type: string
+      source: pt
+      total: false
+    - name: address
+      label: Address
+      type: string
+      source: pt
+      total: false
+    - name: block
+      label: Block
+      type: string
+      source: pt
+      total: false
+    - name: ownername
+      label: Owner Name
+      type: string
+      source: pt
+      total: false
+    - name: mobileno
+      label: Mobile No.
+      type: string
+      source: pt
+      total: false
+  searchParams:
+    - name: ulb
+      label: ULB
+      type: singlevaluelist
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+      source: pt
+      isMandatory: false
+      searchClause: AND props.tenantid = $ulb
+    - name: finYear
+      label: Financial Year
+      type: singlevaluelist
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=egf-master&masterName=FinancialYear|$.MdmsRes.egf-master.FinancialYear.[?(@.module=='PT')].code|$.MdmsRes.egf-master.FinancialYear.[?(@.module=='PT')].name
+      source: pt
+      isMandatory: false
+      searchClause: AND NOT EXISTS (select 1 from report_assessments x where x.tenantid = props.tenantid and x.propertyid = props.propertyid and x.assessmentyears = $finYear)
+    - name: usageType
+      label: Usage Type
+      type: singlevaluelist
+      pattern: "list://RESIDENTIAL:Residential,NONRESIDENTIAL:NonResidential,MIXED:Mixed"
+      source: pt
+      isMandatory: false
+      searchClause: AND split_part(props.propertyusagetype,'.',1) = $usageType
   query: |
-    with assessments as
-    (
-        select 
-            propertyid,
-            string_agg(concat(assessmentyears,' (Rs.',totalamount,')'),', ') as fy,
-            max(assessmentyears) as latest_fy,
-            max(totalamount) as maxtotal,
-            max(propertytax) as max_pt_tax
-        from report_assessments 
-        where tenantid=$ulb and propertyid not in (select propertyid from report_assessments where tenantid=$ulb and assessmentyears =$finYear)
-            group by propertyid
-    ),
-    owners as 
-    (
-        select 
-        split_part(string_agg(ownername,','),',',1) as ownername,
-        split_part(string_agg(mobileNumber,','),',',1) as mobileNumber,
-        propertyid
-        from report_owners where tenantid=$ulb and status='ACTIVE'
-        group by propertyid
-    )
-    select 
+    select
         assessments.propertyid as propertyid,
         props.oldpropertyid as oldpropertyid,
         props.firmbusinessname as businessname,
@@ -9629,9 +9601,26 @@ ReportDefinitions:
         owners.ownername as ownername,
         owners.mobileNumber as mobileno
     from report_properties props
-    inner join assessments on assessments.propertyid=props.propertyid
-    inner join owners on owners.propertyid=props.propertyid 
-    where tenantid=$ulb     
+    inner join (
+        select tenantid, propertyid,
+            string_agg(concat(assessmentyears,'(Rs.',totalamount,')'),',') as fy,
+            max(assessmentyears) as latest_fy,
+            max(totalamount) as maxtotal,
+            max(propertytax) as max_pt_tax
+        from report_assessments
+        group by tenantid, propertyid
+    ) assessments on assessments.tenantid = props.tenantid
+        and assessments.propertyid = props.propertyid
+    inner join (
+        select tenantid, propertyid,
+            split_part(string_agg(ownername,','),',',1) as ownername,
+            split_part(string_agg(mobileNumber,','),',',1) as mobileNumber
+        from report_owners
+        where status = 'ACTIVE'
+        group by tenantid, propertyid
+    ) owners on owners.tenantid = props.tenantid
+        and owners.propertyid = props.propertyid
+    where 1=1    
  
 - reportName: USERNAME_PT
   decryptionPathId: ULBPTDataDumpReport_V2
