@@ -1643,7 +1643,7 @@ ReportDefinitions:
                     FROM egcl_billaccountdetail 
                     INNER JOIN egcl_billdetial as billd on billd.id = egcl_billaccountdetail.billdetailid
                     INNER JOIN egcl_bill as bill on bill.id=billd.billid
-                    WHERE  billd.tenantid=$tenantid AND businessservice not in ('PT','TL','FIRENOC') 
+                    WHERE  billd.tenantid=$tenantid and bill.tenantid=$tenantid and  egcl_billaccountdetail.tenantid=$tenantid AND businessservice not in ('PT','TL','FIRENOC') 
                     GROUP BY billdetailid,bill.id
         )
         SELECT 
@@ -1665,7 +1665,7 @@ ReportDefinitions:
         JOIN egcl_paymentdetail as paydetail on paydetail.paymentid=payment.id
         JOIN receipt_breakup ON paydetail.billid = receipt_breakup.bill_id
         JOIN eg_user ON payment.createdby::INTEGER=eg_user.id
-        WHERE  payment.tenantid=$tenantid and bill.tenantid=$tenantid and  egcl_billaccountdetail.tenantid=$tenantid businessservice not in ('PT','TL','FIRENOC')  and payment.paymentstatus = 'CANCELLED'
+        WHERE  payment.tenantid=$tenantid and businessservice not in ('PT','TL','FIRENOC')  and payment.paymentstatus = 'CANCELLED'
     orderby: ORDER BY paydetail.receiptdate DESC
 
   - reportName: MiscReceiptULBShort_v2
