@@ -51,15 +51,23 @@
                             { "variable": "total_payment", "value": { "path": "PDF_STATIC_LABEL_CONSOLIDATED_BILL_TOTAL_PAYMENT" }, "type": "label", "localisation": { "required": true, "prefix": null, "module": "rainmaker-common" } },
                             { "variable": "receivers_signature", "value": { "path": "PDF_STATIC_LABEL_CONSOLIDATED_BILL_RECEIVERS_SIGNATURE" }, "type": "label", "localisation": { "required": true, "prefix": null, "module": "rainmaker-common" } },
 
+                            
+
                             { "variable": "latePaymentc", "value": { "path": "$.latePaymentc" } },
                             { "variable": "totalwater", "value": { "path": "$.bills.waterBill.totalAmount" } },
                             { "variable": "totalsewerage", "value": { "path": "$.bills.sewerageBill.totalAmount" } },
 
                             { "variable": "wspayerName", "value": { "path": "$.bills.waterBill.payerName" } },
-                            { "variable": "wsoldconsumerCode", "value": { "path": "$.connection.waterDetails[0].oldconsumerCode" } },
+                            { "variable": "wsoldconsumerCode", "value": { "path": "$.bills.waterBill.connection.oldConnectionNo" } },
                             { "variable": "wsbillNumber", "value": { "path": "$.bills.waterBill.billNumber" } },
                             { "variable": "wsbillDate", "value": { "path": "$.bills.waterBill.billDate" }, "type": "date" },
                             { "variable": "wsconsumerCode", "value": { "path": "$.bills.waterBill.consumerCode" } },
+                            { "variable": "ledgerno", "value": { "path": "$.bills.waterBill.connection.additionalDetails.value.ledgerId" } },
+                            { "variable": "wsDoorNo", "value": { "path": "$.bills.waterBill.address.doorNo" } },
+                            { "variable": "wsBuildingName", "value": { "path": "$.bills.waterBill.address.buildingname" } },
+                            { "variable": "wsRegion", "value": { "path": "$.bills.waterBill.address.region" } },
+                            { "variable": "wsCity", "value": { "path": "$.bills.waterBill.address.city" } },
+                            { "variable": "wsPincode", "value": { "path": "$.bills.waterBill.address.pincode" } },
                             { "variable": "wsfromPeriod", "value": { "path": "$.bills.waterBill.billDetails[1].fromPeriod" }, "type": "date" },
                             { "variable": "wstoPeriod", "value": { "path": "$.bills.waterBill.billDetails[0].toPeriod" }, "type": "date" },
                             { "variable": "wscharge", "value": { "path": "$.bills.waterBill.billDetails[0].billAccountDetails[?(@.taxHeadCode == 'WS_CHARGE')].amount" } },
@@ -76,7 +84,7 @@
                             { "variable": "wschargestotalAmount", "value": { "path": "$.bills.waterBill.totalAmount" } },
 
                             { "variable": "swpayerName", "value": { "path": "$.bills.sewerageBill.payerName" } },
-                            { "variable": "swoldconsumerCode", "value": { "path": "$.connection.sewerageDetails[0].oldconsumerCode" } },
+                            { "variable": "swoldconsumerCode", "value": { "path": "$.bills.sewerageBill.connection.oldConnectionNo" } },
                             { "variable": "swbillNumber", "value": { "path": "$.bills.sewerageBill.billNumber" } },
                             { "variable": "swbillDate", "value": { "path": "$.bills.sewerageBill.billDate" }, "type": "date" },
                             { "variable": "swconsumerCode", "value": { "path": "$.bills.sewerageBill.consumerCode" } },
