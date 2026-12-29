@@ -814,6 +814,7 @@ ReportDefinitions:
          LEFT JOIN eg_challanaddress ca on ca.challanid = c.id
          LEFT JOIN eg_user u on u.uuid = c.accountid
          WHERE 1=1 and tenantid != 'pb.testing'
+
   - reportName: ChallanDefaulterReport
     decryptionPathId: CHALLANREPORTS
     summary: Details of user who doesn't pay his challan within 10 days till now.
@@ -1096,6 +1097,7 @@ ReportDefinitions:
     orderby: ORDER BY pending_days DESC
 
   - reportName: ChallanSummaryReport
+    decryptionPathId: CHALLANREPORTS
     summary: Summary of challan application with status and total collection per category per tenant.
     version: 1.0.0
     moduleName: rainmaker-ch
@@ -1110,6 +1112,16 @@ ReportDefinitions:
         total: false
       - name: offence_category_name
         label: Offence Category Name
+        type: string
+        source: ch
+        total: false
+      - name: name
+        label: Employee Name
+        type: string
+        source: ch
+        total: false
+      - name: designation
+        label: Designation
         type: string
         source: ch
         total: false
@@ -1144,7 +1156,7 @@ ReportDefinitions:
         type: epoch
         source: ch
         isMandatory: false
-        searchClause: AND c.createdtime>= $fromDate
+        searchClause: AND c.createdtime >= $fromDate
       - name: toDate
         label: To Date
         type: epoch
@@ -1152,36 +1164,59 @@ ReportDefinitions:
         isMandatory: false
         searchClause: AND c.createdtime <= $toDate
     query: >
-     WITH challan_data AS (
-     SELECT
-        c.challanno,c.offence_category_name, c.applicationstatus, c.tenantid,
-        c.createdtime,c.challanstatus
+      WITH emp_designation AS (
+        SELECT DISTINCT ON (emp.uuid)
+          emp.uuid,
+          asgn.designation
+        FROM eg_hrms_employee emp
+        LEFT JOIN eg_hrms_assignment asgn ON asgn.employeeid = emp.uuid
+        WHERE emp.tenantid = $tenantid
+        ORDER BY emp.uuid, asgn.iscurrentassignment DESC NULLS LAST, asgn.lastmodifieddate DESC NULLS LAST
+      ),
+      challan_data AS (
+        SELECT
+          c.challanno,
+          c.offence_category_name,
+          c.applicationstatus,
+          c.tenantid,
+          c.createdtime,
+          c.challanstatus,
+          u.name AS name,
+          ed.designation
         FROM eg_challan c
-        WHERE c.tenantid=$tenantid
-        ),
-     payment_data AS (
-       SELECT
-        bill.consumercode AS challanno, pd.amountpaid
+        LEFT JOIN eg_user u ON u.uuid = c.createdby
+        LEFT JOIN emp_designation ed ON ed.uuid = c.createdby
+        WHERE c.tenantid = $tenantid
+      ),
+      payment_data AS (
+        SELECT
+          bill.consumercode AS challanno,
+          pd.amountpaid
         FROM egcl_paymentdetail pd
         JOIN egcl_payment p ON p.id = pd.paymentid
         JOIN egcl_bill bill ON bill.id = pd.billid
         WHERE pd.businessservice = 'Challan_Generation'
-        AND p.paymentstatus != 'CANCELLED'
-        )
-     SELECT
-       split_part(c.tenantid,'.',2) AS ulb, c.offence_category_name,
-       COUNT(c.challanno) AS total_applications,
-       COUNT( CASE WHEN c.challanstatus = 'CHALLAN_GENERATED' THEN 1 END) AS challan_generated,
-       COUNT( CASE WHEN c.challanstatus = 'PENDING_FOR_SETTLEMENT' THEN 1 END ) AS pending_for_settlement,
-       COUNT( CASE WHEN c.challanstatus = 'CLOSURE' THEN 1 END) AS closure,
-       COALESCE(SUM(p.amountpaid),0) AS total_collection
-       FROM challan_data c
-       LEFT JOIN payment_data p ON p.challanno = c.challanno
-       WHERE 1=1 and tenantid != 'pb.testing'
-    groupby: GROUP BY split_part(c.tenantid,'.',2),c.offence_category_name
-    orderby: ORDER BY  ulb,  offence_category_name;
+          AND p.paymentstatus != 'CANCELLED'
+      )
+      SELECT
+        split_part(c.tenantid, '.', 2) AS ulb,
+        c.offence_category_name,
+        c.name,
+        c.designation,
+        COUNT(c.challanno) AS total_applications,
+        COUNT(CASE WHEN c.challanstatus = 'CHALLAN_GENERATED' THEN 1 END) AS challan_generated,
+        COUNT(CASE WHEN c.challanstatus = 'PENDING_FOR_SETTLEMENT' THEN 1 END) AS pending_for_settlement,
+        COUNT(CASE WHEN c.challanstatus = 'CLOSURE' THEN 1 END) AS closure,
+        COALESCE(SUM(p.amountpaid), 0) AS total_collection
+      FROM challan_data c
+      LEFT JOIN payment_data p ON p.challanno = c.challanno
+      WHERE 1=1
+        AND c.tenantid != 'pb.testing'
+    groupby: GROUP BY split_part(c.tenantid, '.', 2), c.offence_category_name, c.name, c.designation
+    orderby: ORDER BY ulb, offence_category_name, name
 
   - reportName: StateChallanSummaryReport
+    decryptionPathId: STATECHALLANREPORTS
     summary: Summary of challan application with status and total collection per category per tenant.
     version: 1.0.0
     moduleName: rainmaker-ch
@@ -1199,6 +1234,16 @@ ReportDefinitions:
         type: string
         source: ch
         total: false
+      - name: name
+        label: Employee Name
+        type: string
+        source: ch
+        total: false
+      - name: designation
+        label: Designation
+        type: string
+        source: ch
+        total: false
       - name: total_applications
         label: Total Applications
         type: string
@@ -1230,7 +1275,7 @@ ReportDefinitions:
         type: epoch
         source: ch
         isMandatory: false
-        searchClause: AND c.createdtime>= $fromDate
+        searchClause: AND c.createdtime >= $fromDate
       - name: toDate
         label: To Date
         type: epoch
@@ -1245,30 +1290,51 @@ ReportDefinitions:
         isMandatory: false
         searchClause: AND c.tenantid = $ulb
     query: >
-     WITH challan_data AS (
-     SELECT
-        c.challanno,c.offence_category_name, c.applicationstatus, c.tenantid,
-        c.createdtime,c.challanstatus
+      WITH emp_designation AS (
+        SELECT DISTINCT ON (emp.uuid)
+          emp.uuid,
+          asgn.designation
+        FROM eg_hrms_employee emp
+        LEFT JOIN eg_hrms_assignment asgn ON asgn.employeeid = emp.uuid
+        ORDER BY emp.uuid, asgn.iscurrentassignment DESC NULLS LAST, asgn.lastmodifieddate DESC NULLS LAST
+      ),
+      challan_data AS (
+        SELECT
+          c.challanno,
+          c.offence_category_name,
+          c.applicationstatus,
+          c.tenantid,
+          c.createdtime,
+          c.challanstatus,
+          u.name AS name,
+          ed.designation
         FROM eg_challan c
-        ),
-     payment_data AS (
-       SELECT
-        bill.consumercode AS challanno, pd.amountpaid
+        LEFT JOIN eg_user u ON u.uuid = c.createdby
+        LEFT JOIN emp_designation ed ON ed.uuid = c.createdby
+      ),
+      payment_data AS (
+        SELECT
+          bill.consumercode AS challanno,
+          pd.amountpaid
         FROM egcl_paymentdetail pd
         JOIN egcl_payment p ON p.id = pd.paymentid
         JOIN egcl_bill bill ON bill.id = pd.billid
         WHERE pd.businessservice = 'Challan_Generation'
-        AND p.paymentstatus != 'CANCELLED'
-        )
-     SELECT
-       split_part(c.tenantid,'.',2) AS ulb, c.offence_category_name,
-       COUNT(c.challanno) AS total_applications,
-       COUNT( CASE WHEN c.challanstatus = 'CHALLAN_GENERATED' THEN 1 END) AS challan_generated,
-       COUNT( CASE WHEN c.challanstatus = 'PENDING_FOR_SETTLEMENT' THEN 1 END ) AS pending_for_settlement,
-       COUNT( CASE WHEN c.challanstatus = 'CLOSURE' THEN 1 END) AS closure,
-       COALESCE(SUM(p.amountpaid),0) AS total_collection
-       FROM challan_data c
-       LEFT JOIN payment_data p ON p.challanno = c.challanno
-       WHERE 1=1 and tenantid != 'pb.testing'
-    groupby: GROUP BY split_part(c.tenantid,'.',2),c.offence_category_name
-    orderby: ORDER BY  ulb,  offence_category_name;
+          AND p.paymentstatus != 'CANCELLED'
+      )
+      SELECT
+        split_part(c.tenantid, '.', 2) AS ulb,
+        c.offence_category_name,
+        c.name,
+        c.designation,
+        COUNT(c.challanno) AS total_applications,
+        COUNT(CASE WHEN c.challanstatus = 'CHALLAN_GENERATED' THEN 1 END) AS challan_generated,
+        COUNT(CASE WHEN c.challanstatus = 'PENDING_FOR_SETTLEMENT' THEN 1 END) AS pending_for_settlement,
+        COUNT(CASE WHEN c.challanstatus = 'CLOSURE' THEN 1 END) AS closure,
+        COALESCE(SUM(p.amountpaid), 0) AS total_collection
+      FROM challan_data c
+      LEFT JOIN payment_data p ON p.challanno = c.challanno
+      WHERE 1=1
+        AND c.tenantid != 'pb.testing'
+    groupby: GROUP BY split_part(c.tenantid, '.', 2), c.offence_category_name, c.name, c.designation
+    orderby: ORDER BY ulb, offence_category_name, name
