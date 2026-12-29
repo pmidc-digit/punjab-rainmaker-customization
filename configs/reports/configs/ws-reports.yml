@@ -7602,3 +7602,316 @@ ReportDefinitions:
           FROM mv_sw_bill_history_zone          
         WHERE taxperiodfrom::text = $taxPeriodfrom 
               AND taxperiodto::text   = $taxPeriodto 
+
+- reportName: StateSwDefaulterReport
+  summary: State Sw Defaulter Report
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+    - name: tenantid
+      label: ULB Name
+      type: string
+      source: ws
+      total: false
+    - name: consumercode
+      label: consumercode
+      type: string
+      source: ws
+      total: false
+    - name: name
+      label: name
+      type: string
+      source: ws
+      total: false
+    - name: address
+      label: address
+      type: string
+      source: ws
+      total: false
+    - name: locality
+      label: locality
+      type: string
+      source: ws
+      total: false
+    - name: localityname
+      label: localityname
+      type: string
+      source: ws
+      total: false
+    - name: wardno
+      label: wardno
+      type: string
+      source: ws
+      total: false
+    - name: zonename
+      label: zonename
+      type: string
+      source: ws
+      total: false
+    - name: zonecode
+      label: zonecode
+      type: string
+      source: ws
+      total: false
+    - name: mobilenumber
+      label: mobilenumber
+      type: string
+      source: ws
+      total: false
+    - name: amtarrear
+      label: amtarrear
+      type: string
+      source: ws
+      total: false
+    - name: usagecategory
+      label: usagecategory
+      type: string
+      source: ws
+      total: false
+    - name: bill_status
+      label: bill_status
+      type: string
+      source: ws
+      total: false
+    - name: connectiontype
+      label: connectiontype
+      type: string
+      source: ws
+      total: false
+    - name: finyear
+      label: finyear
+      type: string
+      source: ws
+      total: false
+    - name: landarea
+      label: landarea
+      type: string
+      source: ws
+      total: false
+  searchParams:
+    - name: ulb
+      label: ULB Name
+      type: singlevaluelist
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+      source: ws
+      isMandatory: false
+      searchClause: AND tenantid = $ulb
+    - name: toDate
+      label: to Date
+      type: epoch
+      source: pt
+      isMandatory: false
+      searchClause: AND toperiod <= $toDate
+    - name: connectiontype
+      label: connectiontype
+      type: singlevaluelist
+      pattern: 'list://Non Metered:Non Metered,Metered:Metered'
+      source: ws
+      isMandatory: false
+      searchClause: AND connectiontype = $connectiontype
+    - name: minAmtarrear
+      label: From Amount
+      type: string
+      source: ws
+      isMandatory: false
+      searchClause: AND amtarrear::numeric >= $minAmtarrear::numeric
+    - name: maxAmtarrear
+      label: To Amount
+      type: string
+      source: ws
+      isMandatory: false
+      searchClause: AND amtarrear::numeric <= $maxAmtarrear::numeric
+    - name: usagecategory
+      label: usagecategory
+      type: singlevaluelist
+      pattern: 'list://RESIDENTIAL:RESIDENTIAL,NONRESIDENTIAL.COMMERCIAL:NONRESIDENTIAL.COMMERCIAL,NONRESIDENTIAL.INSTITUTIONAL:NONRESIDENTIAL.INSTITUTIONAL,NONRESIDENTIAL:NONRESIDENTIAL,NONRESIDENTIAL.OTHERS:NONRESIDENTIAL.OTHERS,MIXED:MIXED'
+      source: ws
+      isMandatory: false
+      searchClause: AND usagecategory = $usagecategory
+    - name: localityArray
+      label: zoneList
+      type: boundarylist
+      source: pt
+      wrapper: true
+      isMandatory: false
+      searchClause: AND locality IN ($localityArray)
+  query: |
+    SELECT
+      tenantid AS tenantid,
+      consumercode AS consumercode,
+      usagecategory AS usagecategory,
+      amtarrear AS amtarrear,
+      bill_status AS bill_status,
+      connectiontype AS connectiontype,
+      finyear AS finyear,
+      name AS name,
+      wardno AS wardno,
+      zonename AS zonename,
+      zonecode AS zonecode,
+      mobilenumber AS mobilenumber,
+      address AS address,
+      landarea AS landarea,
+      locality AS locality,
+      localityname AS localityname
+    FROM public.mv_sw_defaulters
+    WHERE tenantid != 'pb.testing'
+
+- reportName: StateWsDefaulterReport
+  summary: State Ws Defaulter Report
+  decryptionPathId: MiscReceiptULB_v2
+  version: 1.0.0
+  moduleName: rainmaker-ws
+  additionalConfig:
+    print:
+      pdfPageSize: A1
+  sourceColumns:
+    - name: tenantid
+      label: ULB Name
+      type: string
+      source: ws
+      total: false
+    - name: consumercode
+      label: consumercode
+      type: string
+      source: ws
+      total: false
+    - name: name
+      label: name
+      type: string
+      source: ws
+      total: false
+    - name: address
+      label: address
+      type: string
+      source: ws
+      total: false
+    - name: locality
+      label: locality
+      type: string
+      source: ws
+      total: false
+    - name: localityname
+      label: localityname
+      type: string
+      source: ws
+      total: false
+    - name: wardno
+      label: wardno
+      type: string
+      source: ws
+      total: false
+    - name: zonename
+      label: zonename
+      type: string
+      source: ws
+      total: false
+    - name: zonecode
+      label: zonecode
+      type: string
+      source: ws
+      total: false
+    - name: mobilenumber
+      label: mobilenumber
+      type: string
+      source: ws
+      total: false
+    - name: amtarrear
+      label: Enter Amount
+      type: string
+      source: ws
+      total: false
+    - name: usagecategory
+      label: usagecategory
+      type: string
+      source: ws
+      total: false
+    - name: bill_status
+      label: bill_status
+      type: string
+      source: ws
+      total: false
+    - name: connectiontype
+      label: connectiontype
+      type: string
+      source: ws
+      total: false
+    - name: finyear
+      label: finyear
+      type: string
+      source: ws
+      total: false
+    - name: landarea
+      label: landarea
+      type: string
+      source: ws
+      total: false
+  searchParams:
+    - name: ulb
+      label: ULB Name
+      type: singlevaluelist
+      pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+      source: ws
+      isMandatory: false
+      searchClause: AND tenantid = $ulb
+    - name: toDate
+      label: to Date
+      type: epoch
+      source: pt
+      isMandatory: false
+      searchClause: AND toperiod <= $toDate
+    - name: connectiontype
+      label: connectiontype
+      type: singlevaluelist
+      pattern: 'list://Non Metered:Non Metered,Metered:Metered'
+      source: ws
+      isMandatory: false
+      searchClause: AND connectiontype = $connectiontype
+    - name: minAmtarrear
+      label: From Amount
+      type: string
+      source: ws
+      isMandatory: false
+      searchClause: AND amtarrear::numeric >= $minAmtarrear::numeric
+    - name: maxAmtarrear
+      label: To Amount
+      type: string
+      source: ws
+      isMandatory: false
+      searchClause: AND amtarrear::numeric <= $maxAmtarrear::numeric
+    - name: usagecategory
+      label: usagecategory
+      type: singlevaluelist
+      pattern: 'list://RESIDENTIAL:RESIDENTIAL,NONRESIDENTIAL.COMMERCIAL:NONRESIDENTIAL.COMMERCIAL,NONRESIDENTIAL.INSTITUTIONAL:NONRESIDENTIAL.INSTITUTIONAL,NONRESIDENTIAL:NONRESIDENTIAL,NONRESIDENTIAL.OTHERS:NONRESIDENTIAL.OTHERS,MIXED:MIXED'
+      source: ws
+      isMandatory: false
+      searchClause: AND usagecategory = $usagecategory
+    - name: localityArray
+      label: zoneList
+      type: boundarylist
+      source: pt
+      wrapper: true
+      isMandatory: false
+      searchClause: AND locality IN ($localityArray)
+  query: |
+    SELECT
+      tenantid AS tenantid,
+      consumercode AS consumercode,
+      usagecategory AS usagecategory,
+      amtarrear AS amtarrear,
+      bill_status AS bill_status,
+      connectiontype AS connectiontype,
+      finyear AS finyear,
+      name AS name,
+      wardno AS wardno,
+      zonename AS zonename,
+      zonecode AS zonecode,
+      mobilenumber AS mobilenumber,
+      address AS address,
+      landarea AS landarea,
+      locality AS locality,
+      localityname AS localityname
+    FROM public.mv_ws_defaulters
+    WHERE tenantid != 'pb.testing'
