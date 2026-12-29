@@ -6960,132 +6960,6 @@ ReportDefinitions:
         AND p.status != 'INACTIVE'
         AND ws.connectionno IS NOT NULL
 
-  - reportName: StateWsDefaulterReport
-    summary: State Ws Defaulter Report
-    version: 1.0.0
-    moduleName: rainmaker-ws
-    additionalConfig:
-      print:
-        pdfPageSize: A1
-    sourceColumns:
-      - name: tenantid
-        label: ULB Name
-        type: string
-        source: ws
-        total: false
-      - name: consumercode
-        label: reports.ws.consumercode
-        type: string
-        source: ws
-        total: false
-      - name: usagecategory
-        label: reports.ws.usagecategory
-        type: string
-        source: ws
-        total: false
-      - name: amtpaid
-        label: reports.ws.amtpaid
-        type: string
-        source: ws
-        total: false
-      - name: bill_status
-        label: reports.ws.bill_status
-        type: string
-        source: ws
-        total: false
-      - name: locality
-        label: reports.ws.locality
-        type: string
-        source: ws
-        total: false
-      - name: payeraddress
-        label: reports.ws.payeraddress
-        type: string
-        source: ws
-        total: false
-      - name: mobilenumber
-        label: reports.ws.mobilenumber
-        type: string
-        source: ws
-        total: false
-      - name: payername
-        label: reports.ws.payername
-        type: string
-        source: ws
-        total: false
-      - name: finyear
-        label: reports.ws.finyear
-        type: string
-        source: ws
-        total: false
-    searchParams:
-      - name: ulb
-        label: ULB Name
-        type: singlevaluelist
-        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
-        source: ws
-        isMandatory: false
-        searchClause: AND cte.tenantid = $ulb
-      - name: financialYear
-        label: Financial Year
-        type: string
-        source: ws
-        isMandatory: true
-      - name: minamount
-        label: minimum amount
-        type: string
-        source: ws
-        isMandatory: true
-    query: |
-      WITH params AS (
-        SELECT 
-          $financialYear::TEXT AS finyear,
-          to_timestamp((split_part($financialYear, '-', 1) || '-04-01'), 'YYYY-MM-DD') AT TIME ZONE 'Asia/Kolkata' AS start_date,
-          to_timestamp(((CAST(split_part($financialYear, '-', 2) AS INTEGER) + 2000)::TEXT || '-03-31 23:59:59'), 'YYYY-MM-DD HH24:MI:SS') AT TIME ZONE 'Asia/Kolkata' AS end_date
-      ), cte AS (
-        SELECT
-          pt.usagecategory, wc.connectionno, wc.property_id, wc.locality,
-          bill.billid, bill.totalamount, wc.tenantid AS tenantid, bill.consumercode,
-          wc.status AS wc_status, pt.landarea, b.payername AS payername, b.status AS bill_status,
-          b.payeraddress, b.mobilenumber
-        FROM eg_ws_connection wc
-        JOIN eg_pt_property pt 
-          ON wc.property_id = pt.propertyid
-          AND wc.tenantid = pt.tenantid
-          AND wc.status = 'Active'
-          AND pt.status IN ('ACTIVE', 'PENDINGWS')
-        INNER JOIN egbs_billdetail_v1 bill 
-          ON bill.consumercode = wc.connectionno
-          AND bill.tenantid = wc.tenantid
-          AND bill.businessservice = 'WS'
-        JOIN egbs_bill_v1 b 
-          ON bill.billid = b.id
-          AND b.tenantid = wc.tenantid
-        JOIN params p ON TRUE
-        WHERE wc.connectionno IS NOT NULL
-          AND wc.tenantid != 'pb.testing'
-          AND pt.usagecategory IN ('RESIDENTIAL', 'NONRESIDENTIAL.COMMERCIAL', 'MIXED')
-          AND to_timestamp(bill.fromperiod / 1000) AT TIME ZONE 'Asia/Kolkata' BETWEEN p.start_date AND p.end_date
-      )
-      SELECT 
-        cte.tenantid,
-        cte.consumercode,
-        params.finyear,
-        cte.usagecategory,
-        SUM(cte.totalamount) AS amtpaid,
-        cte.bill_status,
-        cte.locality,
-        cte.payeraddress,
-        cte.mobilenumber,
-        cte.payername
-      FROM cte
-      JOIN params ON TRUE
-      WHERE cte.bill_status NOT IN ('PAID', 'CANCELLED', 'EXPIRED')
-    groupby: |
-      GROUP BY cte.tenantid, cte.consumercode, params.finyear, cte.bill_status, cte.payername,
-      cte.usagecategory, cte.locality, cte.mobilenumber, cte.payeraddress
-      HAVING SUM(cte.totalamount) > $minamount
-
   - reportName: StateSwDefaulterReport
     summary: State Sw Defaulter Report
     version: 1.0.0
@@ -7240,4 +7114,161 @@ ReportDefinitions:
         locality AS locality,
         localityname AS localityname
       FROM public.mv_sw_defaulters
+      WHERE tenantid != 'pb.testing'
+
+  - reportName: StateWsDefaulterReport
+    summary: State Ws Defaulter Report
+    decryptionPathId: MiscReceiptULB_v2
+    version: 1.0.0
+    moduleName: rainmaker-ws
+    additionalConfig:
+      print:
+        pdfPageSize: A1
+    sourceColumns:
+      - name: tenantid
+        label: ULB Name
+        type: string
+        source: ws
+        total: false
+      - name: consumercode
+        label: consumercode
+        type: string
+        source: ws
+        total: false
+      - name: name
+        label: name
+        type: string
+        source: ws
+        total: false
+      - name: address
+        label: address
+        type: string
+        source: ws
+        total: false
+      - name: locality
+        label: locality
+        type: string
+        source: ws
+        total: false
+      - name: localityname
+        label: localityname
+        type: string
+        source: ws
+        total: false
+      - name: wardno
+        label: wardno
+        type: string
+        source: ws
+        total: false
+      - name: zonename
+        label: zonename
+        type: string
+        source: ws
+        total: false
+      - name: zonecode
+        label: zonecode
+        type: string
+        source: ws
+        total: false
+      - name: mobilenumber
+        label: mobilenumber
+        type: string
+        source: ws
+        total: false
+      - name: amtarrear
+        label: Enter Amount
+        type: string
+        source: ws
+        total: false
+      - name: usagecategory
+        label: usagecategory
+        type: string
+        source: ws
+        total: false
+      - name: bill_status
+        label: bill_status
+        type: string
+        source: ws
+        total: false
+      - name: connectiontype
+        label: connectiontype
+        type: string
+        source: ws
+        total: false
+      - name: finyear
+        label: finyear
+        type: string
+        source: ws
+        total: false
+      - name: landarea
+        label: landarea
+        type: string
+        source: ws
+        total: false
+    searchParams:
+      - name: ulb
+        label: ULB Name
+        type: singlevaluelist
+        pattern: http://egov-mdms-service:8080/egov-mdms-service/v1/_get?tenantId=$tenantid&moduleName=tenant&masterName=tenants|$.MdmsRes.tenant.tenants.*.code|$.MdmsRes.tenant.tenants.*.name
+        source: ws
+        isMandatory: false
+        searchClause: AND tenantid = $ulb
+      - name: toDate
+        label: to Date
+        type: epoch
+        source: pt
+        isMandatory: false
+        searchClause: AND toperiod <= $toDate
+      - name: connectiontype
+        label: connectiontype
+        type: singlevaluelist
+        pattern: 'list://Non Metered:Non Metered,Metered:Metered'
+        source: ws
+        isMandatory: false
+        searchClause: AND connectiontype = $connectiontype
+      - name: minAmtarrear
+        label: From Amount
+        type: string
+        source: ws
+        isMandatory: false
+        searchClause: AND amtarrear::numeric >= $minAmtarrear::numeric
+      - name: maxAmtarrear
+        label: To Amount
+        type: string
+        source: ws
+        isMandatory: false
+        searchClause: AND amtarrear::numeric <= $maxAmtarrear::numeric
+      - name: usagecategory
+        label: usagecategory
+        type: singlevaluelist
+        pattern: 'list://RESIDENTIAL:RESIDENTIAL,NONRESIDENTIAL.COMMERCIAL:NONRESIDENTIAL.COMMERCIAL,NONRESIDENTIAL.INSTITUTIONAL:NONRESIDENTIAL.INSTITUTIONAL,NONRESIDENTIAL:NONRESIDENTIAL,NONRESIDENTIAL.OTHERS:NONRESIDENTIAL.OTHERS,MIXED:MIXED'
+        source: ws
+        isMandatory: false
+        searchClause: AND usagecategory = $usagecategory
+      - name: localityArray
+        label: zoneList
+        type: boundarylist
+        source: pt
+        wrapper: true
+        isMandatory: false
+        searchClause: AND locality IN ($localityArray)
+    query: |
+      SELECT
+        tenantid AS tenantid,
+        consumercode AS consumercode,
+        usagecategory AS usagecategory,
+        amtarrear AS amtarrear,
+        bill_status AS bill_status,
+        connectiontype AS connectiontype,
+        finyear AS finyear,
+        name AS name,
+        wardno AS wardno,
+        zonename AS zonename,
+        zonecode AS zonecode,
+        mobilenumber AS mobilenumber,
+        address AS address,
+        landarea AS landarea,
+        locality AS locality,
+        localityname AS localityname
+      FROM public.mv_ws_defaulters
       WHERE tenantid != 'pb.testing'
