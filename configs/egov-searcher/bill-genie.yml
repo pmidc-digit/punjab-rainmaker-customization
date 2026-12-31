@@ -2392,7 +2392,11 @@ SearchDefinitions:
               AND bd.id = ad.billdetail
               AND bd.tenantid = ad.tenantid
              INNER JOIN ws_conn wc
-               ON bd.consumercode IN (wc.ws_connectionno, wc.sw_connectionno)
+               ON (
+                 (bd.businessservice = 'WS' AND bd.consumercode = wc.ws_connectionno)
+                 OR
+                 (bd.businessservice = 'SW' AND bd.consumercode = wc.sw_connectionno)
+               )
              INNER JOIN eg_pt_property pt
                ON wc.propertyId = pt.propertyid
               AND pt.status <> 'INACTIVE'
