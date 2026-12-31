@@ -596,6 +596,11 @@ ReportDefinitions:
         type: string
         source: ch
         total: false
+      - name: challan_date
+        label: Challan Date
+        type: string
+        source: ch
+        total: false
       - name: name
         label: Name
         type: string
@@ -638,6 +643,16 @@ ReportDefinitions:
         total: false
       - name: offence_subcategory_name
         label: Offence Subcategory Name
+        type: string
+        source: ch
+        total: false
+      - name: collectorname
+        label: Employee Name
+        type: string
+        source: ch
+        total: false
+      - name: designation
+        label: Designation
         type: string
         source: ch
         total: false
@@ -657,7 +672,7 @@ ReportDefinitions:
         type: epoch
         source: ch
         isMandatory: false
-        searchClause: AND c.createdtime>= $fromDate
+        searchClause: AND c.createdtime >= $fromDate
       - name: toDate
         label: To Date
         type: epoch
@@ -674,8 +689,7 @@ ReportDefinitions:
       - name: offence_subcategory_name
         label: Offence Subcategory Name
         type: singlevaluelist
-        pattern: list://Littering of Waste:Littering of Waste,Open Defecation:Open
-          Defecation,Plastic:Plastic,Burning of Waste:Burning of Waste
+        pattern: list://Littering of Waste:Littering of Waste,Open Defecation:Open Defecation,Plastic:Plastic,Burning of Waste:Burning of Waste
         source: ch
         isMandatory: false
         searchClause: AND c.offence_subcategory_name = $offence_subcategory_name
@@ -687,13 +701,41 @@ ReportDefinitions:
         isMandatory: false
         searchClause: AND c.challanstatus = $challanstatus
     query: >
-      SELECT c.challanno , c.businessservice , c.applicationstatus , c.receiptnumber ,
-         c.challanstatus , c.offence_type_name , c.offence_category_name , c.offence_subcategory_name , 
-         c.challan_amount , c.tenantid , ca.addressline1 , u.name , u.mobilenumber 
-         from eg_challan c
-         LEFT JOIN eg_challanaddress ca on ca.challanid = c.id
-         LEFT JOIN eg_user u on u.uuid = c.accountid
-         WHERE 1=1 and tenantid != 'pb.testing'
+      WITH emp_designation AS (
+        SELECT DISTINCT ON (emp.uuid)
+          emp.uuid,
+          asgn.designation
+        FROM eg_hrms_employee emp
+        LEFT JOIN eg_hrms_assignment asgn ON asgn.employeeid = emp.uuid
+        WHERE emp.tenantid = $tenantid
+        ORDER BY emp.uuid, asgn.iscurrentassignment DESC NULLS LAST, asgn.lastmodifieddate DESC NULLS LAST
+      )
+      SELECT
+        c.challanno,
+        TO_CHAR(TO_TIMESTAMP(c.createdtime / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS challan_date,
+        c.businessservice,
+        c.applicationstatus,
+        c.receiptnumber,
+        c.challanstatus,
+        c.offence_type_name,
+        c.offence_category_name,
+        c.offence_subcategory_name,
+        u_emp.name AS collectorname,
+        ed.designation,
+        c.challan_amount,
+        c.tenantid,
+        ca.addressline1,
+        u.name,
+        u.mobilenumber
+      FROM eg_challan c
+      LEFT JOIN eg_challanaddress ca ON ca.challanid = c.id
+      LEFT JOIN eg_user u ON u.uuid = c.accountid
+      LEFT JOIN eg_user u_emp ON u_emp.uuid = c.createdby
+      LEFT JOIN emp_designation ed ON ed.uuid = c.createdby
+      WHERE 1=1
+        AND c.tenantid = $tenantid
+        AND c.tenantid != 'pb.testing'
+    orderby: ORDER BY c.createdtime DESC
   - reportName: StateCategoryWiseChallanDetailReport
     decryptionPathId: CHALLANREPORTS
     summary: Challan wise detail report per tenant
@@ -710,6 +752,11 @@ ReportDefinitions:
         total: false
       - name: challanno
         label: Challan Number
+        type: string
+        source: ch
+        total: false
+      - name: challan_date
+        label: Challan Date
         type: string
         source: ch
         total: false
@@ -758,6 +805,16 @@ ReportDefinitions:
         type: string
         source: ch
         total: false
+      - name: collectorname
+        label: Employee Name
+        type: string
+        source: ch
+        total: false
+      - name: designation
+        label: Designation
+        type: string
+        source: ch
+        total: false
       - name: challan_amount
         label: Challan Amount
         type: string
@@ -769,7 +826,7 @@ ReportDefinitions:
         type: epoch
         source: ch
         isMandatory: false
-        searchClause: AND c.createdtime>= $fromDate
+        searchClause: AND c.createdtime >= $fromDate
       - name: toDate
         label: To Date
         type: epoch
@@ -786,8 +843,7 @@ ReportDefinitions:
       - name: offence_subcategory_name
         label: Offence Subcategory Name
         type: singlevaluelist
-        pattern: list://Littering of Waste:Littering of Waste,Open Defecation:Open
-          Defecation,Plastic:Plastic,Burning of Waste:Burning of Waste
+        pattern: list://Littering of Waste:Littering of Waste,Open Defecation:Open Defecation,Plastic:Plastic,Burning of Waste:Burning of Waste
         source: ch
         isMandatory: false
         searchClause: AND c.offence_subcategory_name = $offence_subcategory_name
@@ -806,14 +862,39 @@ ReportDefinitions:
         isMandatory: false
         searchClause: AND c.challanstatus = $challanstatus
     query: >
-      SELECT c.challanno , c.businessservice , c.applicationstatus ,
-         c.receiptnumber ,
-         c.challanstatus , c.offence_type_name , c.offence_category_name , c.offence_subcategory_name , 
-         c.challan_amount , c.tenantid , ca.addressline1 , u.name , u.mobilenumber ,split_part(c.tenantid, '.', 2) AS tenantid
-         from eg_challan c
-         LEFT JOIN eg_challanaddress ca on ca.challanid = c.id
-         LEFT JOIN eg_user u on u.uuid = c.accountid
-         WHERE 1=1 and tenantid != 'pb.testing'
+      WITH emp_designation AS (
+        SELECT DISTINCT ON (emp.uuid)
+          emp.uuid,
+          asgn.designation
+        FROM eg_hrms_employee emp
+        LEFT JOIN eg_hrms_assignment asgn ON asgn.employeeid = emp.uuid
+        ORDER BY emp.uuid, asgn.iscurrentassignment DESC NULLS LAST, asgn.lastmodifieddate DESC NULLS LAST
+      )
+      SELECT
+        c.challanno,
+        TO_CHAR(TO_TIMESTAMP(c.createdtime / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS challan_date,
+        c.businessservice,
+        c.applicationstatus,
+        c.receiptnumber,
+        c.challanstatus,
+        c.offence_type_name,
+        c.offence_category_name,
+        c.offence_subcategory_name,
+        u_emp.name AS collectorname,
+        ed.designation,
+        c.challan_amount,
+        ca.addressline1,
+        u.name,
+        u.mobilenumber,
+        split_part(c.tenantid, '.', 2) AS tenantid
+      FROM eg_challan c
+      LEFT JOIN eg_challanaddress ca ON ca.challanid = c.id
+      LEFT JOIN eg_user u ON u.uuid = c.accountid
+      LEFT JOIN eg_user u_emp ON u_emp.uuid = c.createdby
+      LEFT JOIN emp_designation ed ON ed.uuid = c.createdby
+      WHERE 1=1
+        AND c.tenantid != 'pb.testing'
+    orderby: ORDER BY c.createdtime DESC
 
   - reportName: ChallanDefaulterReport
     decryptionPathId: CHALLANREPORTS
