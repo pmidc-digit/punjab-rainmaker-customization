@@ -29,6 +29,11 @@ ReportDefinitions:
     type: string
     source: ws
     total: false
+  - name: connectiontype
+    label: Connection Type
+    type: string
+    source: ws
+    total: false
   - name: collectorname
     label: collectorname
     type: string
@@ -127,9 +132,10 @@ ReportDefinitions:
   query: |
     select pd.manualreceiptnumber,pd.manualreceiptdate,
     pd.receiptnumber AS receiptno,
-    bill.consumercode AS connectionno,     
-    TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate1,
-    bill.businessservice AS service,   
+    bill.consumercode AS connectionno,
+    TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate1,     
+    bill.businessservice AS service,
+    COALESCE(wss.connectiontype, sws.connectiontype) AS connectiontype,
     payment.paidby AS payername,
     pd.amountpaid,
     payment.paymentmode,
@@ -140,10 +146,24 @@ ReportDefinitions:
     payername as ownername1,
     usr.id as user
     from egcl_paymentdetail pd
-    inner join egcl_bill as bill on bill.id=pd.billid and pd.tenantid = $tenantid  
-    inner join egcl_payment as payment on payment.id=pd.paymentid    
-    left join eg_user as usr on usr.id=payment.createdby::integer 
-    where bill.tenantid = $tenantid and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE') 
+    inner join egcl_bill as bill on bill.id = pd.billid and pd.tenantid = $tenantid
+    inner join egcl_payment as payment on payment.id = pd.paymentid
+    left join eg_user as usr on usr.id = payment.createdby::integer
+    left join eg_ws_connection as wsc
+        on wsc.tenantid = bill.tenantid
+      and (
+            (pd.businessservice = 'WS' and wsc.connectionno = bill.consumercode)
+        or (pd.businessservice = 'WS.ONE_TIME_FEE' and wsc.applicationno = bill.consumercode)
+      )
+    left join eg_ws_service as wss on wss.connection_id = wsc.id
+    left join eg_sw_connection as swc
+        on swc.tenantid = bill.tenantid
+      and (
+            (pd.businessservice = 'SW' and swc.connectionno = bill.consumercode)
+        or (pd.businessservice = 'SW.ONE_TIME_FEE' and swc.applicationno = bill.consumercode)
+      )
+    left join eg_sw_service as sws on sws.connection_id = swc.id
+    where bill.tenantid = $tenantid and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE')
     --and bill.status='ACTIVE'
     and payment.paymentstatus != 'CANCELLED'
   orderby: order by pd.receiptdate desc
