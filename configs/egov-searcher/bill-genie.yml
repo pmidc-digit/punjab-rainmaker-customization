@@ -2561,7 +2561,7 @@ SearchDefinitions:
                ON lm.connectionno = wc.ws_connectionno
              $where AND b.status = 'ACTIVE'
            )
-           SELECT
+           /*SELECT
              bill_data.*,
              max.maxcreateddate
            FROM bill_data
@@ -2578,7 +2578,28 @@ SearchDefinitions:
             AND max.business = bill_data.bd_businessservice
            ORDER BY
              bill_data.propertyId,
-             CASE bill_data.bd_businessservice WHEN 'WS' THEN 1 WHEN 'SW' THEN 2 ELSE 3 END
+             CASE bill_data.bd_businessservice WHEN 'WS' THEN 1 WHEN 'SW' THEN 2 ELSE 3 END */
+             SELECT
+              bill_data.*,
+              max.maxcreateddate
+            FROM bill_data
+            INNER JOIN (
+              SELECT
+                MAX(b_createddate) AS maxcreateddate,
+                propertyId,
+                bd_businessservice AS business,
+                bd_consumercode    AS consumercode
+              FROM bill_data
+              GROUP BY propertyId, bd_businessservice, bd_consumercode
+            ) max
+              ON max.maxcreateddate = bill_data.b_createddate
+            AND max.propertyId = bill_data.propertyId
+            AND max.business = bill_data.bd_businessservice
+            AND max.consumercode = bill_data.bd_consumercode
+            ORDER BY
+              bill_data.propertyId,
+              bill_data.relatedswconn,
+              CASE bill_data.bd_businessservice WHEN 'WS' THEN 1 WHEN 'SW' THEN 2 ELSE 3 END;
       searchParams:
         condition: AND
         params:
