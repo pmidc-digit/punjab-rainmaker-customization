@@ -1,0 +1,74 @@
+serviceMaps:
+  serviceName: invest-punjab-integration
+  mappings:
+  - version: 1.0
+    name: invest-punjab-status
+    description: Persists and updates Invest Punjab status update requests across TL, WS, and SW
+    fromTopic: save-invest-punjab-status
+    isTransaction: true
+    queryMaps:
+    - query: >
+        INSERT INTO eg_invest_punjab_status (
+            id, businessservice, tenantid, ipin, appid, statusid, statusdesc, comments,
+            sendername, senderdesignation, receivername, receiverdesignation,
+            clearanceissuedon, clearanceexpiredon, licenseno, clearancefile, statusdate,
+            integrationsource, deemedapproval, intappid, processdays, appactionlogid,
+            actionslno, totalactionsonapplication, response, createdby, lastmodifiedby,
+            createdtime, lastmodifiedtime
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (ipin, appid) DO UPDATE SET
+            businessservice = EXCLUDED.businessservice,
+            tenantid = EXCLUDED.tenantid,
+            statusid = EXCLUDED.statusid,
+            statusdesc = EXCLUDED.statusdesc,
+            comments = EXCLUDED.comments,
+            sendername = EXCLUDED.sendername,
+            senderdesignation = EXCLUDED.senderdesignation,
+            receivername = EXCLUDED.receivername,
+            receiverdesignation = EXCLUDED.receiverdesignation,
+            clearanceissuedon = EXCLUDED.clearanceissuedon,
+            clearanceexpiredon = EXCLUDED.clearanceexpiredon,
+            licenseno = EXCLUDED.licenseno,
+            clearancefile = EXCLUDED.clearancefile,
+            statusdate = EXCLUDED.statusdate,
+            integrationsource = EXCLUDED.integrationsource,
+            deemedapproval = EXCLUDED.deemedapproval,
+            intappid = EXCLUDED.intappid,
+            processdays = EXCLUDED.processdays,
+            appactionlogid = EXCLUDED.appactionlogid,
+            actionslno = EXCLUDED.actionslno,
+            totalactionsonapplication = EXCLUDED.totalactionsonapplication,
+            response = EXCLUDED.response,
+            lastmodifiedby = EXCLUDED.lastmodifiedby,
+            lastmodifiedtime = EXCLUDED.lastmodifiedtime;
+      basePath: InvestPunjabStatus.*
+      jsonMaps:
+      - jsonPath: $.InvestPunjabStatus.*.id
+      - jsonPath: $.InvestPunjabStatus.*.businessservice
+      - jsonPath: $.InvestPunjabStatus.*.tenantid
+      - jsonPath: $.InvestPunjabStatus.*.iPin
+      - jsonPath: $.InvestPunjabStatus.*.AppId
+      - jsonPath: $.InvestPunjabStatus.*.statusId
+      - jsonPath: $.InvestPunjabStatus.*.statusDesc
+      - jsonPath: $.InvestPunjabStatus.*.comments
+      - jsonPath: $.InvestPunjabStatus.*.senderName
+      - jsonPath: $.InvestPunjabStatus.*.senderDesignation
+      - jsonPath: $.InvestPunjabStatus.*.receiverName
+      - jsonPath: $.InvestPunjabStatus.*.receiverDesignation
+      - jsonPath: $.InvestPunjabStatus.*.clearanceIssuedOn
+      - jsonPath: $.InvestPunjabStatus.*.clearanceExpiredOn
+      - jsonPath: $.InvestPunjabStatus.*.licenseNo
+      - jsonPath: $.InvestPunjabStatus.*.clearanceFile
+      - jsonPath: $.InvestPunjabStatus.*.statusDate
+      - jsonPath: $.InvestPunjabStatus.*.integrationSource
+      - jsonPath: $.InvestPunjabStatus.*.deemedApproval
+      - jsonPath: $.InvestPunjabStatus.*.intAppId
+      - jsonPath: $.InvestPunjabStatus.*.processDays
+      - jsonPath: $.InvestPunjabStatus.*.appActionLogId
+      - jsonPath: $.InvestPunjabStatus.*.actionSlno
+      - jsonPath: $.InvestPunjabStatus.*.totalActionsOnApplication
+      - jsonPath: $.InvestPunjabStatus.*.response
+      - jsonPath: $.InvestPunjabStatus.*.createdby
+      - jsonPath: $.InvestPunjabStatus.*.lastmodifiedby
+      - jsonPath: $.InvestPunjabStatus.*.createdtime
+      - jsonPath: $.InvestPunjabStatus.*.lastmodifiedtime
