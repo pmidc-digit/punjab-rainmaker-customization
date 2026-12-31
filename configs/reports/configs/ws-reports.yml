@@ -1,151 +1,171 @@
 ---
 ReportDefinitions:
   - reportName: ReceiptRegisterSW
+    decryptionPathId: MiscReceiptULB_v2
     summary: Receipt Register
     version: 1.0.0
     moduleName: rainmaker-ws
     additionalConfig:
       print:
-        pdfPageSize: A1
+        pdfPageSize: "A1"
     sourceColumns:
-      - name: receiptno
-        label: reports.ws.receiptno
-        type: string
-        source: ws
-        total: false
-      - name: receiptdate1
-        label: reports.ws.receiptdate
-        type: string
-        source: ws
-        total: false
-      - name: service
-        label: reports.ws.serive
-        type: string
-        source: ws
-        total: false
-      - name: connectiontype
-        label: Connection Type
-        type: string
-        source: ws
-        total: false
-      - name: billnumber
-        label: reports.ws.billnumber
-        type: string
-        source: ws
-        total: false
-      - name: billdate1
-        label: reports.ws.billdate
-        type: string
-        source: ws
-        total: false
-      - name: paidby
-        label: reports.ws.paidby
-        type: string
-        source: ws
-        total: false
-      - name: amountpaid
-        label: reports.ws.amountpaid
-        type: string
-        source: ws
-        total: true
-      - name: paymentmode
-        label: reports.ws.paymentmode
-        type: string
-        source: ws
-        total: false
-      - name: paymentstatus
-        label: reports.ws.paymentstatus
-        type: string
-        source: ws
-        total: false
-      - name: ownername
-        label: reports.ws.ownername
-        type: string
-        source: ws
-        total: false
+    - name: receiptno
+      label: receiptno
+      type: string
+      source: ws
+      total: false
+    - name: connectionno
+      label: connectionno
+      type: string
+      source: ws
+      total: false 
+    - name: receiptdate1
+      label: receiptdate
+      type: string
+      source: ws
+      total: false
+    - name: service
+      label: serive
+      type: string
+      source: ws
+      total: false
+    - name: connectiontype
+      label: Connection Type
+      type: string
+      source: ws
+      total: false
+    - name: collectorname
+      label: collectorname
+      type: string
+      source: ws
+      total: false
+    - name: transactiondate
+      label: transactiondate
+      type: string
+      source: ws
+      total: false
+    - name: instrumentnumber
+      label: instrumentnumber
+      type: string
+      source: ws
+      total: false    
+    - name: payername
+      label: payername
+      type: string
+      source: ws
+      total: false
+    - name: amountpaid
+      label: amountpaid
+      type: string
+      source: ws
+      total: true
+    - name: paymentmode
+      label: paymentmode
+      type: string
+      source: ws
+      total: false
+    - name: paymentstatus
+      label: paymentstatus
+      type: string
+      source: ws
+      total: false
+    - name: ownername1
+      label: ownername1
+      type: string
+      source: ws
+      total: false  
+    - name: user
+      label: user
+      type: string
+      source: ws
+      total: false
+    - name: manualreceiptnumber
+      label: manualreceiptnumber
+      type: string
+      source: ws
+      total: false
+    - name: receiptdate
+      label: receiptdate
+      type: epoch
+      source: ws
+      total: false    
     searchParams:
-      - name: fromDate
-        label: reports.pt.fromDate
-        type: epoch
-        source: pt
-        isMandatory: true
-        searchClause: AND pd.receiptdate >= $fromDate
-      - name: toDate
-        label: reports.pt.toDate
-        type: epoch
-        source: pt
-        isMandatory: true
-        searchClause: AND pd.receiptdate <= $toDate
-      - name: serviceType
-        label: serviceType
-        type: singlevaluelist
-        pattern: list://WS%:Water,SW%:Sewerage
-        source: pt
-        isMandatory: true
-        searchClause: AND pd.businessservice like $serviceType
-      - name: receiptNumber
-        label: receiptNumber
-        type: string
-        source: pt
-        isMandatory: false
-        searchClause: AND pd.receiptnumber like $receiptNumber
-      - name: paymentStatus
-        label: paymentStatus
-        type: singlevaluelist
-        pattern: list://NEW:NEW,DEPOSITED:DEPOSITED
-        source: pt
-        isMandatory: false
-        searchClause: AND payment.paymentstatus like $paymentStatus
-      - name: paymentMode
-        label: Payment Mode
-        type: singlevaluelist
-        pattern: list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE NEFT
-        source: pt
-        isMandatory: false
-        searchClause: AND payment.paymentmode like $paymentMode
-    query: >
-      -- Use CTE to force query plan, compute & use CTE later
-
-      WITH sw_ct AS (
-        SELECT DISTINCT ON (k.code) k.code AS consumercode, s.connectiontype
-        FROM eg_sw_connection c
-        INNER JOIN eg_sw_service s ON s.connection_id = c.id
-        CROSS JOIN LATERAL (VALUES (c.connectionno), (c.applicationno)) AS k(code)
-        WHERE c.tenantid = $tenantid AND k.code IS NOT NULL
-        ORDER BY k.code, (CASE WHEN c.status = 'Active' THEN 0 ELSE 1 END), c.lastmodifiedtime DESC NULLS LAST
-      ),
-      ws_ct AS (
-        SELECT DISTINCT ON (k.code) k.code AS consumercode, s.connectiontype
-        FROM eg_ws_connection c
-        INNER JOIN eg_ws_service s ON s.connection_id = c.id
-        CROSS JOIN LATERAL (VALUES (c.connectionno), (c.applicationno)) AS k(code)
-        WHERE c.tenantid = $tenantid AND k.code IS NOT NULL
-        ORDER BY k.code, (CASE WHEN c.status = 'Active' THEN 0 ELSE 1 END), c.lastmodifiedtime DESC NULLS LAST
-      )
-
-      select
-        receiptnumber as receiptno,
-        to_char((To_timestamp(pd.receiptdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as receiptdate1,
-        bill.businessservice as service,
-        COALESCE(sw_ct.connectiontype, ws_ct.connectiontype, 'NA') as connectiontype,
-        billnumber,
-        to_char((To_timestamp(bill.billdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') as billdate1,
-        paidby,
-        amountpaid,
-        paymentmode,
-        paymentstatus,
-        payername as ownername
+    - name: fromDate
+      label: fromDate
+      type: epoch
+      source: pt
+      isMandatory: true
+      searchClause: AND pd.receiptdate >= $fromDate
+    - name: toDate
+      label: toDate
+      type: epoch
+      source: pt
+      isMandatory: true
+      searchClause: AND pd.receiptdate <= $toDate
+    - name: serviceType
+      label: serviceType
+      type: singlevaluelist
+      pattern: 'list://WS%:Water,SW%:Sewerage'
+      source: pt
+      isMandatory: true
+      searchClause: AND pd.businessservice like $serviceType
+    - name: receiptNumber
+      label: receiptNumber
+      type: string
+      source: pt
+      isMandatory: false
+      searchClause: AND pd.receiptnumber like $receiptNumber
+    - name: paymentStatus
+      label: paymentStatus
+      type: singlevaluelist
+      pattern: 'list://NEW:NEW,DEPOSITED:DEPOSITED'
+      source: pt
+      isMandatory: false
+      searchClause: AND payment.paymentstatus like $paymentStatus
+    - name: paymentMode
+      label: paymentMode
+      type: singlevaluelist
+      pattern: 'list://CASH:CASH,CHEQUE:CHEQUE,DD:DD,ONLINE:ONLINE,CARD:CARD,OFFLINE_NEFT:OFFLINE NEFT,BBPS:BBPS'
+      source: pt
+      isMandatory: false
+      searchClause: AND payment.paymentmode like $paymentMode
+    query: |
+      select pd.manualreceiptnumber,pd.manualreceiptdate,
+      pd.receiptnumber AS receiptno,
+      bill.consumercode AS connectionno,     
+      TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate1,
+      bill.businessservice AS service,
+      COALESCE(wss.connectiontype, sws.connectiontype) AS connectiontype,
+      payment.paidby AS payername,
+      pd.amountpaid,
+      payment.paymentmode,
+      payment.paymentstatus,
+      payment.instrumentnumber,
+      to_char((To_timestamp(payment.instrumentdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS transactiondate, 
+      usr.name as collectorname,
+      payername as ownername1,
+      usr.id as user
       from egcl_paymentdetail pd
-
-      inner join egcl_bill as bill on bill.id=pd.billid 
-
-      inner join egcl_payment as payment on payment.id=pd.paymentid and payment.paymentstatus!='CANCELLED'
-
-      left join sw_ct on sw_ct.consumercode = bill.consumercode and bill.businessservice like 'SW%'
-
-      left join ws_ct on ws_ct.consumercode = bill.consumercode and bill.businessservice like 'WS%'
-
-      where payment.tenantid=$tenantid
+      inner join egcl_bill as bill on bill.id = pd.billid and pd.tenantid = $tenantid
+      inner join egcl_payment as payment on payment.id = pd.paymentid
+      left join eg_user as usr on usr.id = payment.createdby::integer
+      left join eg_ws_connection as wsc
+          on wsc.tenantid = bill.tenantid
+        and (
+              (pd.businessservice = 'WS' and wsc.connectionno = bill.consumercode)
+          or (pd.businessservice = 'WS.ONE_TIME_FEE' and wsc.applicationno = bill.consumercode)
+        )
+      left join eg_ws_service as wss on wss.connection_id = wsc.id
+      left join eg_sw_connection as swc
+          on swc.tenantid = bill.tenantid
+        and (
+              (pd.businessservice = 'SW' and swc.connectionno = bill.consumercode)
+          or (pd.businessservice = 'SW.ONE_TIME_FEE' and swc.applicationno = bill.consumercode)
+        )
+      left join eg_sw_service as sws on sws.connection_id = swc.id
+      where bill.tenantid = $tenantid and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE')
+      --and bill.status='ACTIVE'
+      and payment.paymentstatus != 'CANCELLED'
     orderby: order by pd.receiptdate desc
 
   - reportName: ReceiptRegisterSW_OLD
