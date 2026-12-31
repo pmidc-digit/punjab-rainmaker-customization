@@ -3896,7 +3896,6 @@ ReportDefinitions:
     --AND wc.tenantid = $tenantid 
     AND ws.connectiontype = 'Metered'  
     AND wc.connectionno IS NOT NULL)aa48
-       
         
 - reportName: WsDefaulterReport
   summary: Ws Defaulter Report
@@ -3919,6 +3918,11 @@ ReportDefinitions:
     total: false    
   - name: address
     label: address
+    type: string
+    source: ws
+    total: false
+  - name: mobilenumber
+    label: mobilenumber
     type: string
     source: ws
     total: false
@@ -3946,12 +3950,7 @@ ReportDefinitions:
     label: zonecode
     type: string
     source: ws
-    total: false    
-  - name: mobilenumber
-    label: mobilenumber
-    type: string
-    source: ws
-    total: false    
+    total: false
   - name: amtarrear
     label: Enter Amount
     type: string
@@ -3988,51 +3987,82 @@ ReportDefinitions:
       type: epoch
       source: pt
       isMandatory: false
-      searchClause: AND toperiod <= $toDate     
+      searchClause: AND mv.toperiod <= $toDate
     - name: connectiontype
       label: connectiontype
       type: singlevaluelist
       pattern: 'list://Non Metered:Non Metered,Metered:Metered'
       source: ws
       isMandatory: false
-      searchClause: AND connectiontype=$connectiontype      
+      searchClause: AND mv.connectiontype = $connectiontype
     - name: minAmtarrear
       label: From Amount
       type: string 
       source: ws
       isMandatory: false
-      searchClause: AND amtarrear::numeric >= $minAmtarrear::numeric
+      searchClause: AND mv.amtarrear::numeric >= $minAmtarrear::numeric
     - name: maxAmtarrear
       label: To Amount
       type: string 
       source: ws
       isMandatory: false
-      searchClause: AND amtarrear::numeric <= $maxAmtarrear::numeric          
+      searchClause: AND mv.amtarrear::numeric <= $maxAmtarrear::numeric
     - name: usagecategory
       label: usagecategory
       type: singlevaluelist
       pattern: 'list://RESIDENTIAL:RESIDENTIAL,NONRESIDENTIAL.COMMERCIAL:NONRESIDENTIAL.COMMERCIAL,NONRESIDENTIAL.INSTITUTIONAL:NONRESIDENTIAL.INSTITUTIONAL,NONRESIDENTIAL:NONRESIDENTIAL,NONRESIDENTIAL.OTHERS:NONRESIDENTIAL.OTHERS,MIXED:MIXED'
       source: ws
       isMandatory: false
-      searchClause: AND usagecategory=$usagecategory
+      searchClause: AND mv.usagecategory = $usagecategory
     - name: localityArray
       label: zoneList
       type: boundarylist
       source: pt
       wrapper: true
       isMandatory: false
-      searchClause: AND locality IN ($localityArray)  
+      searchClause: AND mv.locality IN ($localityArray)
   query: |
-      select consumercode as consumercode,usagecategory as usagecategory,amtarrear as amtarrear,
-      bill_status as bill_status,connectiontype as connectiontype,
-      finyear as finyear,name as name, wardno as wardno, zonename as zonename,zonecode as zonecode,
-      mobilenumber as mobilenumber,address as address,landarea as landarea,
-      locality as locality, localityname as localityname from public.mv_ws_defaulters
-      WHERE tenantid = $tenantid
-        
+    SELECT
+        mv.consumercode AS consumercode,
+        COALESCE(NULLIF(mv.name, ''), od.name) AS name,
+        mv.address AS address,
+        COALESCE(NULLIF(mv.mobilenumber, ''), od.mobilenumber) AS mobilenumber,
+        mv.usagecategory AS usagecategory,
+        mv.amtarrear AS amtarrear,
+        mv.bill_status AS bill_status,
+        mv.connectiontype AS connectiontype,
+        mv.finyear AS finyear,
+        mv.wardno AS wardno,
+        mv.zonename AS zonename,
+        mv.zonecode AS zonecode,
+        mv.landarea AS landarea,
+        mv.locality AS locality,
+        mv.localityname AS localityname
+    FROM public.mv_ws_defaulters mv
+    LEFT JOIN eg_ws_connection ws
+        ON ws.connectionno = mv.consumercode
+       AND ws.tenantid = mv.tenantid
+    LEFT JOIN eg_pt_property pt
+        ON pt.propertyid = ws.property_id
+       AND pt.tenantid = mv.tenantid
+       AND pt.status IN ('ACTIVE', 'PENDINGWS')
+    LEFT JOIN (
+        SELECT
+            po.propertyid,
+            SPLIT_PART(STRING_AGG(DISTINCT u.name, ', '), ', ', 1) AS name,
+            SPLIT_PART(STRING_AGG(DISTINCT u.mobilenumber, ', '), ', ', 1) AS mobilenumber
+        FROM eg_pt_owner po
+        JOIN eg_user u
+            ON u.uuid = po.userid
+        WHERE po.tenantid = $tenantid
+          AND po.status = 'ACTIVE'
+        GROUP BY po.propertyid
+    ) od ON od.propertyid = pt.id
+    WHERE mv.tenantid = $tenantid
             
 - reportName: SwDefaulterReport
   summary: Sw Defaulter Report
+  decryptionPathId: MiscReceiptULB_v2
   version: 1.0.0
   moduleName: rainmaker-ws
   additionalConfig:
@@ -4051,6 +4081,11 @@ ReportDefinitions:
     total: false    
   - name: address
     label: address
+    type: string
+    source: ws
+    total: false
+  - name: mobilenumber
+    label: mobilenumber
     type: string
     source: ws
     total: false
@@ -4078,12 +4113,7 @@ ReportDefinitions:
     label: zonecode
     type: string
     source: ws
-    total: false    
-  - name: mobilenumber
-    label: mobilenumber
-    type: string
-    source: ws
-    total: false    
+    total: false
   - name: amtarrear
     label: amtarrear
     type: string
@@ -4120,48 +4150,78 @@ ReportDefinitions:
       type: epoch
       source: pt
       isMandatory: false
-      searchClause: AND toperiod <= $toDate          
+      searchClause: AND mv.toperiod <= $toDate
     - name: connectiontype
       label: connectiontype
       type: singlevaluelist
       pattern: 'list://Non Metered:Non Metered,Metered:Metered'
       source: ws
       isMandatory: false
-      searchClause: AND connectiontype=$connectiontype      
+      searchClause: AND mv.connectiontype = $connectiontype
     - name: minAmtarrear
       label: From Amount
-      type: string 
+      type: string
       source: ws
       isMandatory: false
-      searchClause: AND amtarrear::numeric >= $minAmtarrear::numeric
+      searchClause: AND mv.amtarrear::numeric >= $minAmtarrear::numeric
     - name: maxAmtarrear
       label: To Amount
-      type: string 
+      type: string
       source: ws
       isMandatory: false
-      searchClause: AND amtarrear::numeric <= $maxAmtarrear::numeric     
+      searchClause: AND mv.amtarrear::numeric <= $maxAmtarrear::numeric
     - name: usagecategory
       label: usagecategory
       type: singlevaluelist
       pattern: 'list://RESIDENTIAL:RESIDENTIAL,NONRESIDENTIAL.COMMERCIAL:NONRESIDENTIAL.COMMERCIAL,NONRESIDENTIAL.INSTITUTIONAL:NONRESIDENTIAL.INSTITUTIONAL,NONRESIDENTIAL:NONRESIDENTIAL,NONRESIDENTIAL.OTHERS:NONRESIDENTIAL.OTHERS,MIXED:MIXED'
       source: ws
       isMandatory: false
-      searchClause: AND usagecategory=$usagecategory    
+      searchClause: AND mv.usagecategory = $usagecategory
     - name: localityArray
       label: zoneList
       type: boundarylist
       source: pt
       wrapper: true
       isMandatory: false
-      searchClause: AND locality IN ($localityArray)  
-      
+      searchClause: AND mv.locality IN ($localityArray)
   query: |
-      select consumercode as consumercode,usagecategory as usagecategory,amtarrear as amtarrear,
-      bill_status as bill_status,connectiontype as connectiontype,
-      finyear as finyear,name as name, wardno as wardno, zonename as zonename,zonecode as zonecode,
-      mobilenumber as mobilenumber,address as address,landarea as landarea,
-      locality as locality, localityname as localityname from public.mv_sw_defaulters
-      WHERE tenantid = $tenantid
+    SELECT
+        mv.consumercode AS consumercode,
+        COALESCE(NULLIF(mv.name, ''), od.name) AS name,
+        mv.address AS address,
+        COALESCE(NULLIF(mv.mobilenumber, ''), od.mobilenumber) AS mobilenumber,
+        mv.usagecategory AS usagecategory,
+        mv.amtarrear AS amtarrear,
+        mv.bill_status AS bill_status,
+        mv.connectiontype AS connectiontype,
+        mv.finyear AS finyear,
+        mv.wardno AS wardno,
+        mv.zonename AS zonename,
+        mv.zonecode AS zonecode,
+        mv.landarea AS landarea,
+        mv.locality AS locality,
+        mv.localityname AS localityname
+    FROM public.mv_sw_defaulters mv
+    LEFT JOIN eg_sw_connection sw
+        ON sw.connectionno = mv.consumercode
+       AND sw.tenantid = mv.tenantid
+    LEFT JOIN eg_pt_property pt
+        ON pt.propertyid = sw.property_id
+       AND pt.tenantid = mv.tenantid
+       AND pt.status IN ('ACTIVE', 'PENDINGWS')
+    LEFT JOIN (
+        SELECT
+            po.propertyid,
+            SPLIT_PART(STRING_AGG(DISTINCT u.name, ', '), ', ', 1) AS name,
+            SPLIT_PART(STRING_AGG(DISTINCT u.mobilenumber, ', '), ', ', 1) AS mobilenumber
+        FROM eg_pt_owner po
+        JOIN eg_user u
+            ON u.uuid = po.userid
+        WHERE po.tenantid = $tenantid
+          AND po.status = 'ACTIVE'
+        GROUP BY po.propertyid
+    ) od ON od.propertyid = pt.id
+    WHERE mv.tenantid = $tenantid
   
 - reportName: MeterReadingReport
   decryptionPathId: ULBPTDataDumpReport_V2
