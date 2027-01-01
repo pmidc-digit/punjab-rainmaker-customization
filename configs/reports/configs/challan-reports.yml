@@ -1089,7 +1089,6 @@ ReportDefinitions:
         FROM defaulter_challans
         WHERE 1=1 AND tenantid != 'pb.testing'
     orderby: ORDER BY pending_days DESC
-    
   - reportName: ChallanSummaryReport
     decryptionPathId: CHALLANREPORTS
     summary: Summary of challan application with status and total collection per category per tenant.
@@ -1097,8 +1096,7 @@ ReportDefinitions:
     moduleName: rainmaker-ch
     additionalConfig:
       print:
-        pdfPageSize: A4
-        pdfPageOrientation: landscape
+        pdfPageSize: A1
     sourceColumns:
       - name: ulb
         label: Tenant Id
@@ -1162,14 +1160,9 @@ ReportDefinitions:
       WITH emp_designation AS (
         SELECT DISTINCT ON (emp.uuid)
           emp.uuid,
-          COALESCE(d.name, asgn.designation) AS designation
+          asgn.designation
         FROM eg_hrms_employee emp
         LEFT JOIN eg_hrms_assignment asgn ON asgn.employeeid = emp.uuid
-        LEFT JOIN public.designation d
-          ON d.code = asgn.designation
-          AND d.tenantid = 'pb'
-          AND d.modulename = 'common-masters'
-          AND d.active = true
         WHERE emp.tenantid = $tenantid
         ORDER BY emp.uuid, asgn.iscurrentassignment DESC NULLS LAST, asgn.lastmodifieddate DESC NULLS LAST
       ),
@@ -1208,11 +1201,7 @@ ReportDefinitions:
         COUNT(DISTINCT c.challanno) AS total_applications,
         COUNT(DISTINCT CASE WHEN c.challanstatus = 'CHALLAN_GENERATED' THEN c.challanno END) AS challan_generated,
         COUNT(DISTINCT CASE WHEN c.challanstatus = 'PENDING_FOR_SETTLEMENT' THEN c.challanno END) AS pending_for_settlement,
-        COUNT(DISTINCT CASE
-          WHEN c.challanstatus = 'CLOSURE'
-            OR (COALESCE(c.challanstatus, '') = '' AND c.applicationstatus IN ('PAID', 'CANCELLED'))
-          THEN c.challanno
-        END) AS closure,
+        COUNT(DISTINCT CASE WHEN c.challanstatus = 'CLOSURE' THEN c.challanno END) AS closure,
         COALESCE(SUM(p.amountpaid), 0) AS total_collection
       FROM challan_data c
       LEFT JOIN payment_data p ON p.challanno = c.challanno
@@ -1228,8 +1217,7 @@ ReportDefinitions:
     moduleName: rainmaker-ch
     additionalConfig:
       print:
-        pdfPageSize: A4
-        pdfPageOrientation: landscape
+        pdfPageSize: A1
     sourceColumns:
       - name: ulb
         label: Tenant Id
@@ -1300,14 +1288,9 @@ ReportDefinitions:
       WITH emp_designation AS (
         SELECT DISTINCT ON (emp.uuid)
           emp.uuid,
-          COALESCE(d.name, asgn.designation) AS designation
+          asgn.designation
         FROM eg_hrms_employee emp
         LEFT JOIN eg_hrms_assignment asgn ON asgn.employeeid = emp.uuid
-        LEFT JOIN public.designation d
-          ON d.code = asgn.designation
-          AND d.tenantid = 'pb'
-          AND d.modulename = 'common-masters'
-          AND d.active = true
         ORDER BY emp.uuid, asgn.iscurrentassignment DESC NULLS LAST, asgn.lastmodifieddate DESC NULLS LAST
       ),
       challan_data AS (
@@ -1344,11 +1327,7 @@ ReportDefinitions:
         COUNT(DISTINCT c.challanno) AS total_applications,
         COUNT(DISTINCT CASE WHEN c.challanstatus = 'CHALLAN_GENERATED' THEN c.challanno END) AS challan_generated,
         COUNT(DISTINCT CASE WHEN c.challanstatus = 'PENDING_FOR_SETTLEMENT' THEN c.challanno END) AS pending_for_settlement,
-        COUNT(DISTINCT CASE
-          WHEN c.challanstatus = 'CLOSURE'
-            OR (COALESCE(c.challanstatus, '') = '' AND c.applicationstatus IN ('PAID', 'CANCELLED'))
-          THEN c.challanno
-        END) AS closure,
+        COUNT(DISTINCT CASE WHEN c.challanstatus = 'CLOSURE' THEN c.challanno END) AS closure,
         COALESCE(SUM(p.amountpaid), 0) AS total_collection
       FROM challan_data c
       LEFT JOIN payment_data p ON p.challanno = c.challanno
