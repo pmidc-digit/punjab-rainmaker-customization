@@ -130,8 +130,6 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND payment.paymentmode like $paymentMode
   query: |
-
-    with x as (
     select pd.manualreceiptnumber,pd.manualreceiptdate,
     pd.receiptnumber AS receiptno,
     bill.consumercode AS connectionno,
@@ -146,8 +144,7 @@ ReportDefinitions:
     to_char((To_timestamp(payment.instrumentdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS transactiondate, 
     usr.name as collectorname,
     payername as ownername1,
-    usr.id as user,
-     row_number () over (partition by     pd.receiptnumber order by pd.receiptdate desc) as t
+    usr.id as user
     from egcl_paymentdetail pd
     inner join egcl_bill as bill on bill.id = pd.billid and pd.tenantid = $tenantid
     inner join egcl_payment as payment on payment.id = pd.paymentid
@@ -166,10 +163,10 @@ ReportDefinitions:
         or (pd.businessservice = 'SW.ONE_TIME_FEE' and swc.applicationno = bill.consumercode)
       )
     left join eg_sw_service as sws on sws.connection_id = swc.id
-    where bill.tenantid = $tenantid  --and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE')
+    where bill.tenantid = $tenantid and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE')
     --and bill.status='ACTIVE'
     and payment.paymentstatus != 'CANCELLED'
-  orderby: order by pd.receiptdate desc ) select *from x where t=1
+  orderby: order by pd.receiptdate desc
 
 - reportName: ReceiptRegisterSW_mseva
   decryptionPathId: MiscReceiptULB_v2
