@@ -166,8 +166,9 @@ ReportDefinitions:
         or (pd.businessservice = 'SW.ONE_TIME_FEE' and swc.applicationno = bill.consumercode)
       )
     left join eg_sw_service as sws on sws.connection_id = swc.id
-    where bill.tenantid = $tenantid  --and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE')
+    where bill.tenantid = $tenantid and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE')
     --and bill.status='ACTIVE'
+    and wsc.status='ACTIVE' 
     and payment.paymentstatus != 'CANCELLED'
   orderby: order by pd.receiptdate desc ) select *from x where t=1
 
