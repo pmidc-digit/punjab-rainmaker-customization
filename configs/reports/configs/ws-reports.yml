@@ -130,44 +130,94 @@ ReportDefinitions:
     isMandatory: false
     searchClause: AND payment.paymentmode like $paymentMode
   query: |
-    select pd.manualreceiptnumber,pd.manualreceiptdate,
-    pd.receiptnumber AS receiptno,
-    bill.consumercode AS connectionno,
-    TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate1,     
-    bill.businessservice AS service,
-    COALESCE(wss.connectiontype, sws.connectiontype) AS connectiontype,
-    payment.paidby AS payername,
-    pd.amountpaid,
-    payment.paymentmode,
-    payment.paymentstatus,
-    payment.instrumentnumber,
-    to_char((To_timestamp(payment.instrumentdate/1000) at time Zone 'Asia/Kolkata'),'DD-MM-YYYY') AS transactiondate, 
-    usr.name as collectorname,
-    payername as ownername1,
-    usr.id as user
-    from egcl_paymentdetail pd
-    inner join egcl_bill as bill on bill.id = pd.billid and pd.tenantid = $tenantid
-    inner join egcl_payment as payment on payment.id = pd.paymentid
-    left join eg_user as usr on usr.id = payment.createdby::integer
-    left join eg_ws_connection as wsc
-        on wsc.tenantid = bill.tenantid
-      and (
-            (pd.businessservice = 'WS' and wsc.connectionno = bill.consumercode)
-        or (pd.businessservice = 'WS.ONE_TIME_FEE' and wsc.applicationno = bill.consumercode)
-      )
-    left join eg_ws_service as wss on wss.connection_id = wsc.id
-    left join eg_sw_connection as swc
-        on swc.tenantid = bill.tenantid
-      and (
-            (pd.businessservice = 'SW' and swc.connectionno = bill.consumercode)
-        or (pd.businessservice = 'SW.ONE_TIME_FEE' and swc.applicationno = bill.consumercode)
-      )
-    left join eg_sw_service as sws on sws.connection_id = swc.id
-    where bill.tenantid = $tenantid and pd.businessservice in ('WS','SW','WS.ONE_TIME_FEE','SW.ONE_TIME_FEE')
-    --and bill.status='ACTIVE' 
-    and wsc.status='ACTIVE' 
-    and payment.paymentstatus != 'CANCELLED'
-  orderby: order by pd.receiptdate desc
+    SELECT
+      pd.manualreceiptnumber,
+      pd.manualreceiptdate,
+      pd.receiptnumber AS receiptno,
+      bill.consumercode AS connectionno,
+      TO_CHAR(TO_TIMESTAMP(pd.receiptdate / 1000.0) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY') AS receiptdate1,
+      bill.businessservice AS service,
+      COALESCE(wss.connectiontype, sws.connectiontype) AS connectiontype,
+      payment.paidby AS payername,
+      pd.amountpaid,
+      payment.paymentmode,
+      payment.paymentstatus,
+      payment.instrumentnumber,
+      CASE
+        WHEN payment.instrumentdate IS NULL OR payment.instrumentdate <= 0 THEN NULL
+        WHEN payment.instrumentdate > 99999999999 THEN
+          TO_CHAR(TO_TIMESTAMP(payment.instrumentdate / 1000.0) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY')
+        ELSE
+          TO_CHAR(TO_TIMESTAMP(payment.instrumentdate) AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY')
+      END AS transactiondate,
+      usr.name AS collectorname,
+      payment.payername AS ownername1,
+      usr.id AS user
+    FROM egcl_paymentdetail pd
+    INNER JOIN egcl_bill AS bill
+      ON bill.id = pd.billid
+    AND pd.tenantid = bill.tenantid
+    INNER JOIN egcl_payment AS payment
+      ON payment.id = pd.paymentid
+    LEFT JOIN eg_user AS usr
+      ON usr.id = CASE
+        WHEN TRIM(payment.createdby::text) ~ '^[0-9]+$'
+        THEN TRIM(payment.createdby::text)::integer
+      END
+    LEFT JOIN LATERAL (
+      SELECT c.id
+      FROM eg_ws_connection c
+      WHERE c.tenantid = bill.tenantid
+        AND (
+              (pd.businessservice = 'WS' AND c.connectionno = bill.consumercode)
+          OR (pd.businessservice = 'WS.ONE_TIME_FEE' AND c.applicationno = bill.consumercode)
+        )
+      ORDER BY
+        CASE WHEN UPPER(c.status) = 'ACTIVE' THEN 0 ELSE 1 END,
+        c.lastmodifiedtime DESC NULLS LAST,
+        c.createdtime DESC NULLS LAST
+      LIMIT 1
+    ) AS wsc ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT s.connectiontype
+      FROM eg_ws_service s
+      WHERE s.connection_id = wsc.id
+      ORDER BY
+        s.lastmodifiedtime DESC NULLS LAST,
+        s.createdtime DESC NULLS LAST
+      LIMIT 1
+    ) AS wss ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT c.id
+      FROM eg_sw_connection c
+      WHERE c.tenantid = bill.tenantid
+        AND (
+              (pd.businessservice = 'SW' AND c.connectionno = bill.consumercode)
+          OR (pd.businessservice = 'SW.ONE_TIME_FEE' AND c.applicationno = bill.consumercode)
+        )
+      ORDER BY
+        CASE WHEN UPPER(c.status) = 'ACTIVE' THEN 0 ELSE 1 END,
+        c.lastmodifiedtime DESC NULLS LAST,
+        c.createdtime DESC NULLS LAST
+      LIMIT 1
+    ) AS swc ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT s.connectiontype
+      FROM eg_sw_service s
+      WHERE s.connection_id = swc.id
+      ORDER BY
+        s.lastmodifiedtime DESC NULLS LAST,
+        s.createdtime DESC NULLS LAST
+      LIMIT 1
+    ) AS sws ON TRUE
+    WHERE bill.tenantid = $tenantid
+      AND pd.tenantid = $tenantid
+      AND payment.tenantid = $tenantid  
+      AND pd.businessservice IN ('WS', 'SW', 'WS.ONE_TIME_FEE', 'SW.ONE_TIME_FEE')
+      -- AND bill.status = 'ACTIVE'
+      --AND pd.receiptdate >= 1798707636000 AND pd.receiptdate <= 1798828199999
+      AND payment.paymentstatus != 'CANCELLED'
+  orderby: ORDER BY pd.receiptdate asc, pd.receiptnumber asc;
 
 - reportName: ReceiptRegisterSW_mseva
   decryptionPathId: MiscReceiptULB_v2
